@@ -17,9 +17,9 @@ The pilot supports using two reviewers to find concrete defects. It does not est
 
 ## Method
 
-The project [council skill](../../../../.agents/skills/council/SKILL.md) adapts [Theo's council](https://github.com/t3dotgg/tstack/blob/main/skills/council/SKILL.md). The linked [video](https://youtu.be/xq0eB8vxeqk) supplied the user's context; the implementation used the published skill and the user's description, not an independently verified video transcript.
+The project [council skill](../../../../.agents/council/notes.md) adapts [Theo's council](https://github.com/t3dotgg/tstack/blob/main/skills/council/SKILL.md). The linked [video](https://youtu.be/xq0eB8vxeqk) supplied the user's context; the implementation used the published skill and the user's description, not an independently verified video transcript.
 
-Both reviewers used the same [six-dimension rubric](../../../../.agents/skills/council/references/judge.md), source revision, screenshots, comparison captures, and product constraints. Each score is the mean of the assessed dimensions, rounded to one decimal.
+Both reviewers used the same [six-dimension rubric](../../../../.agents/council/references/judge.md), source revision, screenshots, comparison captures, and product constraints. Each score is the mean of the assessed dimensions, rounded to one decimal.
 
 Each round used two fresh subagent contexts. Reviewers were read-only. They did not receive the raw conversation, a desired grade, previous scores, peer reviews, or a change list. The second prompts excluded audit reports and Git history. This reduces score anchoring but does not prove that a model is unbiased.
 
