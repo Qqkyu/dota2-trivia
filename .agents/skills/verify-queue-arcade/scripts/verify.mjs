@@ -82,7 +82,14 @@ function git(...args) {
 /** Hash of HEAD, tracked changes and untracked files, so a build matches the code on disk. */
 function sourceFingerprint() {
   const hash = createHash("sha256");
-  hash.update(git("rev-parse", "HEAD"));
+  // Committed files outside .agents/ and docs/, by blob ID, so a commit that
+  // touches only skills or docs keeps the build.
+  hash.update(
+    git("ls-tree", "-r", "HEAD")
+      .split("\n")
+      .filter((line) => !/\t(\.agents|docs)\//.test(line))
+      .join("\n"),
+  );
   // Skills and docs do not change the build, so editing them keeps the build current.
   hash.update(git("diff", "HEAD", "--binary", "--", ".", ":(exclude).agents", ":(exclude)docs"));
   for (const file of git("ls-files", "--others", "--exclude-standard", "-z").split("\0").filter(Boolean)) {
@@ -579,6 +586,12 @@ async function browserCommand(command, positional, flags) {
       }
       default:
         fail(`unknown command "${command}". Run: verify.mjs help`);
+    }
+    if (["click", "fill", "press"].includes(command)) {
+      // A click can start a navigation that Playwright does not wait for.
+      // Let it begin, then wait for the page to load before printing state.
+      await page.waitForTimeout(300);
+      await page.waitForLoadState("load", { timeout }).catch(() => undefined);
     }
     print(await page.evaluate(PAGE_STATE));
   });

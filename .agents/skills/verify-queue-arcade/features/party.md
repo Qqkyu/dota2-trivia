@@ -27,22 +27,22 @@ Preconditions:
 - A party code that no live party uses, for example `VERIFY` plus two digits.
 
 - **Open party setup.** Run `$V open / --player host` and `$V click --player host --role link --name "Play with friends"`. The heading `Play with friends` and the buttons `Create party` and `Join party` appear.
-- **Create.** Run `$V click --player host --role button --name "Create party"` and `$V fill --player host --role textbox --name "Choose a party code" --value "VERIFY01"`. In the `Choose round types` group, choose at least one type, for example `$V click --player host --role button --name "Classic Trivia"`. Then run `$V click --player host --role button --name "Create" --exact`. `[data-testid=private-room-wait]` appears, and `[data-testid=private-room-code]` reads `VERIFY01`.
-- **Join by link.** Run `$V open "/play?room=VERIFY01" --player guest`. The guest reaches the same wait lobby. Both players' `Party players` lists show two entries.
+- **Create.** Run `$V click --player host --role button --name "Create party"` and `$V fill --player host --role textbox --name "Choose a party code" --value "VERIFY01"`. All ten buttons in the `Choose round types` group start pressed. Click one only to turn it off. Then run `$V click --player host --role button --name "Create" --exact`. The URL becomes `/play?room=VERIFY01`, `[data-testid=private-room-wait]` appears, `[data-testid=private-room-code]` reads `VERIFY01`, and the host's entry in the player list is marked `HOST`.
+- **Join by link.** Run `$V open "/play?room=VERIFY01" --player guest` and `$V wait --player guest --css '[data-testid=private-room-wait]'`. The guest's list `[data-testid=private-room-players]` has two entries: its own (`data-self="true"`, with the textbox `Your name` holding `Guest-<id>`) and the host (`data-host="true"`).
 - **Rename.** Run `$V fill --player guest --role textbox --name "Your name" --value "Verifier"` and `$V press --player guest Enter`. The host's player list shows `Verifier` within one poll (5 s).
 - **Taken name.** Read the host's name from its list, then set the guest's name to the same value. The field shows `That name is taken.` and returns to the old name.
-- **Chat.** Run `$V fill --player guest --role textbox --name "Party chat" --value "gg wp"` and `$V click --player guest --role button --name "Send"`. Run `$V wait --player host --text "gg wp" --timeout 10000`. The host's `Party messages` log shows the line under the guest's name.
+- **Chat.** Run `$V fill --player guest --role textbox --name "Party chat" --value "gg wp"` and `$V click --player guest --role button --name "Send"`. Run `$V wait --player host --text "gg wp" --timeout 10000`. The host's log `Party messages` shows `gg wp` under the guest's name.
 - **Start.** Run `$V click --player host --role button --name "Start"`. Both players see `[data-testid=private-room-countdown]` count 3, 2, 1, then `main.phase` becomes `answering` on both with the same `roundId`.
-- **Play.** Answer with both players as in the public room. After the reveal, `[data-testid=crowd-summary]` reads `2 answered · <p>% got it right`, and `[data-testid=private-room-ranking]` lists both players.
-- **Leave and host pass.** Run `$V click --player host --role link --name "Queue Arcade home"` while playing, or `--role button --name "Leave"` in the wait lobby. The guest's list marks the guest as host.
+- **Play.** Answer with both players as in the public room, for example `$V press --player host A` and `$V press --player guest B`. After the reveal, `[data-testid=crowd-summary]` reads `2 answered · <p>% got it right · most picked <answer>`, and `[data-testid=private-room-ranking]` lists both players with their gold. `main` has `data-party="true"`.
+- **Leave.** While playing, run `$V click --player host --role link --name "Queue Arcade home"`. The host is back in the lobby (`main.phase` `lobby`), and within 20 s the guest's ranking has only the guest. In the wait lobby, the button is `Leave`, and the guest's entry then gets `data-host="true"`. The play dock has no host marker.
 - **Proof.** Snapshot both players at each step: `$V aria --player host --out party/<step>-host.aria.txt` and the same for `guest`. Keep a screenshot of both screens after the start.
 
 ## Gotchas
 
 - The `Create` button name is a prefix of `Create party`. Use `--exact`.
 - A code is free again only after its party ends. Pick a new code for each run.
-- The host picks the code. The field takes 3 to 16 characters and shows them in upper case.
-- Two players in one Chrome share nothing but cookies; the guest ID is per tab. Still use two `--player` names so each has its own storage, like two people.
+- The host picks the code. The field takes 3 to 16 characters and turns them to upper case as you type.
+- The guest ID is stored per tab. Use two `--player` names anyway, so each player also has its own cookies and local storage, like two people.
 - A player whose tab goes silent for 90 s is tagged `Away` but keeps the seat. Only Leave removes a player.
 - Parties are in server memory. `cleanup` and any server restart end them.
 - `Copy link` writes to the clipboard, which headless Chrome may refuse. The link is `<run url>/play?room=<CODE>`.
