@@ -114,20 +114,37 @@ describe("daily sharing and streaks", () => {
 });
 
 describe("daily counters", () => {
-  it("stores counts only", () => {
-    expect(dailyRoundMetrics(0, 3)).toEqual(["start", "slot:0:3"]);
-    expect(dailyRoundMetrics(4, 0)).toEqual(["slot:4:0"]);
-    expect(dailyFinishMetrics({ points: [3, 3, 3, 0, 0, 1], playedYesterday: true, streak: 45 })).toEqual([
-      "finish",
-      "finish:yesterday",
-      "streak:30",
-      "score:10",
-    ]);
-    expect(dailyFinishMetrics({ points: [0, 0, 0, 0, 0, 0], playedYesterday: false, streak: 1 })).toEqual([
-      "finish",
-      "streak:1",
-      "score:0",
-    ]);
+  it("counts players through the stored metrics", () => {
+    const players = [
+      { points: [3, 3, 3, 0, 0, 1], playedYesterday: true, streak: 45 },
+      { points: [0, 0, 0, 0, 0, 0], playedYesterday: false, streak: 1 },
+      { points: [1, 2, 0, 0, 3, 3], playedYesterday: false, streak: 2 },
+    ];
+    const counts = {};
+    for (const player of players) {
+      const metrics = [
+        ...player.points.flatMap((points, slot) => dailyRoundMetrics(slot, points)),
+        ...dailyFinishMetrics(player),
+      ];
+      for (const metric of metrics) counts[metric] = (counts[metric] ?? 0) + 1;
+    }
+    const summary = summarizeDailyCounts(counts, 9);
+    expect(summary.players).toBe(3);
+    expect(summary.averageTotal).toBeCloseTo((10 + 0 + 9) / 3);
+    expect(summary.beatShare).toBeCloseTo(1 / 3);
+    expect(summary.slots[0]).toEqual({ answered: 3, scoredShare: 2 / 3 });
+  });
+
+  it("stores no value that could single out a player", () => {
+    const metrics = new Set();
+    for (let streak = 1; streak <= 1_000; streak += 1) {
+      for (const playedYesterday of [false, true]) {
+        for (const metric of dailyFinishMetrics({ points: [3, 3, 3, 3, 3, 3], playedYesterday, streak })) {
+          metrics.add(metric);
+        }
+      }
+    }
+    expect(metrics.size).toBeLessThanOrEqual(40);
   });
 
   it("summarizes the day for the end screen", () => {

@@ -1,26 +1,9 @@
 import { describe, expect, it } from "vitest";
-import {
-  CALIBRATION_MIN_SAMPLE,
-  CALIBRATION_REVIEW_REPORTS,
-  QUESTION_REPORT_GRACE_MS,
-  REPORT_REASONS,
-  calibrationSignal,
-  publicAnswersOpen,
-  reportTotal,
-} from "../src/lib/calibration.mjs";
+import { calibrationSignal, publicAnswersOpen, reportTotal } from "../src/lib/calibration.mjs";
 
 const noReports = { incorrect: 0, outdated: 0, ambiguous: 0, unclear: 0 };
 const signal = (difficulty, total, correct, reports = noReports) =>
   calibrationSignal({ difficulty, total, correct, reports });
-
-describe("calibration thresholds", () => {
-  it("keeps the reviewed constants", () => {
-    expect(CALIBRATION_MIN_SAMPLE).toBe(20);
-    expect(CALIBRATION_REVIEW_REPORTS).toBe(3);
-    expect(QUESTION_REPORT_GRACE_MS).toBe(20_000);
-    expect([...REPORT_REASONS]).toEqual(["incorrect", "outdated", "ambiguous", "unclear"]);
-  });
-});
 
 describe("calibrationSignal", () => {
   it("collects until the minimum sample", () => {

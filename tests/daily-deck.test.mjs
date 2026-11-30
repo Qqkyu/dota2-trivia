@@ -9,8 +9,18 @@ import {
 import { DAILY_SLOTS, dailyRoundId } from "../src/lib/daily.mjs";
 import { correctAnswerKey } from "../src/lib/keyed-answer";
 import { flashbackYearAnswerKey, flashbackYearFromAnswerKey } from "../src/lib/flashback.mjs";
+import { heroCorrectAnswerKey } from "../src/lib/hero-picker.mjs";
+import { itemPickerCorrectAnswerKey } from "../src/lib/item-picker.mjs";
 
 const labels = { hiddenHero: "Hidden hero", spellLink: "Spell Link" };
+const token = (value) => new RegExp(`(^|[^a-z0-9_])${value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}([^a-z0-9_]|$)`, "i");
+
+function answerNames(question) {
+  const hero = heroCorrectAnswerKey(question);
+  const item = itemPickerCorrectAnswerKey(question);
+  if (!hero && !item) return [];
+  return [hero, hero?.replace(/^npc_dota_hero_/, ""), item, question.answers[question.correctIndex]].filter(Boolean);
+}
 // The first daily: every check runs against a real set from the live catalog.
 const DAY = 1;
 const NOW = Date.UTC(2026, 10, 27, 12);
@@ -30,20 +40,27 @@ describe("daily deck", () => {
   });
 
   it("serves rounds whose ID names only the day and slot, with no answer before the guess", () => {
-    for (let slot = 0; slot < DAILY_SLOTS.length; slot += 1) {
-      const round = dailyRoundPayload(DAY, slot, 1, "en", labels, false, NOW);
-      const text = JSON.stringify(round);
-      const question = dailyQuestion(DAY, slot);
-      if (question) {
-        expect(round.question.id).toBe(dailyRoundId(DAY, slot));
-        expect(round.question.reveal).toBeNull();
-        expect(text).not.toContain(question.id);
-        expect(text).not.toContain(question.explanation);
-      } else {
-        expect(round.estimate.reveal).toBeNull();
-        expect(round.estimate.slider.max).toBeGreaterThan(round.estimate.slider.min);
+    const leaks = [];
+    for (let day = 1; day <= 120; day += 1) {
+      for (let slot = 0; slot < DAILY_SLOTS.length; slot += 1) {
+        const answer = dailyRoundPayload(day, slot, 1, "en", labels, true, NOW);
+        const question = dailyQuestion(day, slot);
+        const secrets = question
+          ? [question.id, question.explanation, ...answerNames(question)]
+          : [answer.estimate.reveal.label, String(answer.estimate.reveal.value)];
+        for (const stage of [1, 2, 3]) {
+          const round = dailyRoundPayload(day, slot, stage, "en", labels, false, NOW);
+          const shown = question ? round.question : { ...round.estimate, slider: undefined };
+          if (question && round.question.id !== dailyRoundId(day, slot)) leaks.push(`${day}/${slot}: round id`);
+          if (shown.reveal !== null) leaks.push(`${day}/${slot}/${stage}: reveal data`);
+          const text = JSON.stringify(shown);
+          for (const secret of secrets) {
+            if (secret && token(secret).test(text)) leaks.push(`${day}/${slot}/${stage}: names ${secret}`);
+          }
+        }
       }
     }
+    expect(leaks).toEqual([]);
   });
 
   it("opens clues only up to the stage the player asked for", () => {

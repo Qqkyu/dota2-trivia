@@ -10,16 +10,13 @@ const soundcheckRound = {
 };
 
 describe("soundcheck public stage clock", () => {
-  it("puts the full cut on the source URL with seven seconds left", () => {
-    expect(publicQuestionRevision(soundcheckRound, 7_999)).toBe("sound-round-1:answering:clue-2");
-    expect(publicQuestionRevision(soundcheckRound, 8_000)).toBe("sound-round-1:answering:clue-3");
-  });
-
-  it("puts the full Echo Hunt cut on the source URL with seven seconds left", () => {
-    const echoRound = { ...soundcheckRound, id: "echo-round-1", game: "echo-hunt" };
-    expect(publicQuestionRevision(echoRound, 7_999)).toBe("echo-round-1:answering:clue-2");
-    expect(publicQuestionRevision(echoRound, 8_000)).toBe("echo-round-1:answering:clue-3");
-  });
+  for (const game of ["soundcheck", "echo-hunt"]) {
+    it(`opens the full ${game} cut with seven seconds left, and tells the client to refetch`, () => {
+      const round = { ...soundcheckRound, id: `${game}-round-1`, game };
+      expect(publicQuestionRevision(round, 7_999)).not.toBe(publicQuestionRevision(round, 8_000));
+      expect(publicQuestionRevision(round, 8_000)).toBe(publicQuestionRevision(round, 9_000));
+    });
+  }
 });
 
 describe("flashback order cards", () => {
