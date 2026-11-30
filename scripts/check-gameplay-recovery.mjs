@@ -105,9 +105,16 @@ async function change(page, expression) {
   await delay(150);
 }
 async function correct(page) {
-  await page.evaluate(
-    `document.querySelectorAll('[data-testid="arcade-answer"]')[${fixtures.trivia.reveal.reveal.correctIndex}].click()`,
+  const index = fixtures.trivia.reveal.reveal.correctIndex;
+  // A room poll sent just before the mock moved on can still land with the
+  // previous round; clicking its disabled cards sends no vote. Wait for the
+  // round the mock now serves.
+  await page.waitFor(
+    `document.querySelector('main')?.dataset.phase === 'answering' &&
+      document.querySelector('main')?.dataset.roundId?.endsWith(':round:' + window.__gameplay.number) &&
+      document.querySelectorAll('[data-testid="arcade-answer"]')[${index}]?.disabled === false`,
   );
+  await page.evaluate(`document.querySelectorAll('[data-testid="arcade-answer"]')[${index}].click()`);
   await page.waitFor(`window.__gameplay.voteCalls === 1`);
 }
 async function reveal(page) {
