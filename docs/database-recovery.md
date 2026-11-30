@@ -91,12 +91,13 @@ that interval, but it also needs a tested restore procedure and a defined retent
 
 ## Repeat the local regression checks
 
-The integration tests create and remove uniquely named databases. `TEST_DATABASE_URL`
-must be an isolated PostgreSQL administrative connection with `CREATEDB`. Never supply
+The integration tests create and remove uniquely named databases. `pnpm test` runs them
+against a disposable PostgreSQL 17 that it starts and deletes. If you set `TEST_DATABASE_URL`,
+it must be an isolated PostgreSQL administrative connection with `CREATEDB`. Never supply
 a live database. A PostgreSQL client of the same or newer major version must be available.
 
 ```bash
-node node_modules/vitest/vitest.mjs run tests/database-backup.test.mjs
+pnpm test tests/database-backup.test.mjs
 ```
 
 The tests cover live account votes during backup, exact restored row hashes, inherited

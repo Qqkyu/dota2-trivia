@@ -46,7 +46,7 @@ through the original pool after PostgreSQL restarts.
 Run these tests when changing the dependency or patch:
 
 ```bash
-pnpm exec vitest run tests/postgres-driver-recovery.test.mjs tests/postgres-store.test.mjs
+pnpm test tests/postgres-driver-recovery.test.mjs tests/postgres-store.test.mjs
 ```
 
 Remove the patch only after a released upstream version passes these tests and the store

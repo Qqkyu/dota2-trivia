@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "reviewedAt": "2026-12-01T20:03:10.551Z",
-  "reviewedBy": "Claude Opus 5.5, 2026-12-01, content review scope limited to catalog and content scripts (#84); prior factual review retained",
+  "reviewedAt": "2026-12-01T20:05:16.782Z",
+  "reviewedBy": "Claude Opus 5.5, 2026-12-01, test-with-database runner added (#74); no catalog or content script changed; prior factual review retained",
   "gameplayPatch": "7.41f",
   "sourceAudit": {
     "patch": "7.41f",
@@ -13,8 +13,8 @@
     "patchTimestamp": 1789455600
   },
   "evidence": {
-    "path": "docs/audits/2026-12-01/content-review-scope.md",
-    "sha256": "f1c87da2aa3e80de6907d34065de3e2dbc601d7d4393441c91304b978e19c3a0"
+    "path": "docs/audits/2026-11-30/database-test-gate-review.md",
+    "sha256": "135b7498fbd302c2d7791849c702305a942123983bd692f566e6d9af3cc16dc9"
   },
   "scope": "Committed catalog and the scripts that build or validate it. Browser checks, smoke and visual scripts, and helpers only they import are out of scope. Original upstream downloads are not pinned by this record.",
   "files": {
@@ -61,6 +61,7 @@
     "scripts/start-production.mjs": "53dc0d474b69613a07f07edeeb7ac74e9faf5a381ee46fe5f8f6c272fee72aa3",
     "scripts/sync-audio-loudness.mjs": "5e9d375557736aee4c208537c95897a8bdb9af9efcef2ba37da76429b01670a6",
     "scripts/sync-dota-data.mjs": "dea7953b9c41d2b86eec08d2e997fdf6b303e5cf90758eac7510d37b1b988f3b",
+    "scripts/test-with-database.mjs": "138f395a76a8c27e3cbe71fb31f0e4c9128c1e0370cbc04eafa02db25e030c69",
     "scripts/validate-aghanim.mjs": "6c1a960d6dee6fc2a2ad8682c9d727a005b10bc4cfec4ed6df7b64be2ca34ee1",
     "scripts/validate-audio-preload.mjs": "f977133111084423262aa9cc7e48e214a5f98664da1f4354067d519a4b11a621",
     "scripts/validate-bandwidth.mjs": "a845a01d2714e6586291366c36a685cb89b351c6b77cf23edcd2c644acaf4d0c",
