@@ -1,0 +1,122 @@
+{
+  "scripts/check-capacity.mjs": {
+    "arcade/no-fixed-sleep": {
+      "count": 1
+    }
+  },
+  "scripts/check-container.mjs": {
+    "arcade/no-fixed-sleep": {
+      "count": 1
+    }
+  },
+  "scripts/check-feedback-sounds.mjs": {
+    "arcade/no-fixed-sleep": {
+      "count": 3
+    }
+  },
+  "scripts/check-gameplay-recovery.mjs": {
+    "arcade/no-fixed-sleep": {
+      "count": 4
+    }
+  },
+  "scripts/check-hero-search.mjs": {
+    "arcade/no-fixed-sleep": {
+      "count": 5
+    }
+  },
+  "scripts/check-layout.mjs": {
+    "arcade/no-fixed-sleep": {
+      "count": 5
+    }
+  },
+  "scripts/check-native-feedback-sounds.mjs": {
+    "arcade/no-fixed-sleep": {
+      "count": 6
+    }
+  },
+  "scripts/check-party-crowd.mjs": {
+    "arcade/no-fixed-sleep": {
+      "count": 3
+    }
+  },
+  "scripts/check-party-ended.mjs": {
+    "arcade/no-fixed-sleep": {
+      "count": 2
+    }
+  },
+  "scripts/check-party-lobby.mjs": {
+    "arcade/no-fixed-sleep": {
+      "count": 16
+    }
+  },
+  "scripts/check-party-nicks.mjs": {
+    "arcade/no-fixed-sleep": {
+      "count": 2
+    }
+  },
+  "scripts/check-party-previews.mjs": {
+    "arcade/no-fixed-sleep": {
+      "count": 10
+    }
+  },
+  "scripts/check-render-snapshot.mjs": {
+    "arcade/no-fixed-sleep": {
+      "count": 2
+    }
+  },
+  "scripts/check-responsive-ui.mjs": {
+    "arcade/no-fixed-sleep": {
+      "count": 2
+    }
+  },
+  "scripts/check-round-accessibility.mjs": {
+    "arcade/no-fixed-sleep": {
+      "count": 3
+    }
+  },
+  "scripts/check-shop-accessibility.mjs": {
+    "arcade/no-fixed-sleep": {
+      "count": 2
+    }
+  },
+  "scripts/check-shop-search.mjs": {
+    "arcade/no-fixed-sleep": {
+      "count": 5
+    }
+  },
+  "scripts/check-ui-recovery.mjs": {
+    "arcade/no-fixed-sleep": {
+      "count": 8
+    }
+  },
+  "scripts/check-user-journeys.mjs": {
+    "arcade/no-fixed-sleep": {
+      "count": 11
+    }
+  },
+  "scripts/lib/journey-browser.mjs": {
+    "arcade/no-fixed-sleep": {
+      "count": 3
+    }
+  },
+  "scripts/multiplayer-smoke.mjs": {
+    "arcade/no-fixed-sleep": {
+      "count": 2
+    }
+  },
+  "scripts/room-resume-smoke.mjs": {
+    "arcade/no-fixed-sleep": {
+      "count": 1
+    }
+  },
+  "scripts/visual-flashback.mjs": {
+    "arcade/no-fixed-sleep": {
+      "count": 4
+    }
+  },
+  "scripts/visual-smoke.mjs": {
+    "arcade/no-fixed-sleep": {
+      "count": 5
+    }
+  }
+}
