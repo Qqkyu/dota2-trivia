@@ -7,6 +7,28 @@ export const ROOM_SYNC_REQUEST_TIMEOUT_MS = 10_000;
 export const ROOM_SYNC_FORCE_REPLACE_AFTER_MS = 1_500;
 export const ROOM_SYNC_DEADLINE_GRACE_MS = 75;
 export const ROOM_SYNC_HEARTBEAT_MS = 5_000;
+// After a phase deadline passes, the page keeps forcing syncs at this gap until
+// a fresh snapshot arrives. Without it, a stalled deadline poll was only
+// replaced by the 10 s timeout, and the room lost most of the next round (#70).
+export const ROOM_SYNC_OVERDUE_RETRY_MS = ROOM_SYNC_FORCE_REPLACE_AFTER_MS;
+
+/**
+ * A forced wake replaces a pending poll only after twice the last successful
+ * poll time, so a slow 3G poll can finish while a stalled one on a fast link
+ * is replaced after 1.5 s. Each forced replacement without a success between
+ * them doubles the wait again, so a link that gets slower still completes a
+ * poll. The 10 s timeout is the upper bound.
+ */
+export function roomSyncForceReplaceAfter(
+  lastDurationMs,
+  forcedReplacements = 0,
+  floorMs = ROOM_SYNC_FORCE_REPLACE_AFTER_MS,
+  timeoutMs = ROOM_SYNC_REQUEST_TIMEOUT_MS,
+) {
+  const base = Number.isFinite(lastDurationMs) && lastDurationMs > 0 ? Math.max(floorMs, lastDurationMs * 2) : floorMs;
+  const backoff = 2 ** Math.min(Math.max(0, forcedReplacements), 8);
+  return Math.min(timeoutMs, base * backoff);
+}
 
 /**
  * A forced wake (a deadline just passed) reuses a poll that is still young:
@@ -56,10 +78,19 @@ export function roomProgressiveClueSyncDeadline(answerDeadline, answerDuration, 
 export function createRoomSyncGate({ timeoutMs = ROOM_SYNC_REQUEST_TIMEOUT_MS } = {}) {
   let generation = 0;
   let pending = null;
+  let lastDurationMs = null;
+  let forcedReplacements = 0;
 
   return {
     begin(now = Date.now(), force = false) {
-      const action = roomSyncAttemptAction(pending?.startedAt ?? null, now, force, timeoutMs);
+      const forceReplaceAfterMs = roomSyncForceReplaceAfter(
+        lastDurationMs,
+        forcedReplacements,
+        ROOM_SYNC_FORCE_REPLACE_AFTER_MS,
+        timeoutMs,
+      );
+      const action = roomSyncAttemptAction(pending?.startedAt ?? null, now, force, timeoutMs, forceReplaceAfterMs);
+      if (action === "replace" && force && now - pending.startedAt < timeoutMs) forcedReplacements += 1;
       if (action === "reuse") {
         return {
           action,
@@ -92,6 +123,13 @@ export function createRoomSyncGate({ timeoutMs = ROOM_SYNC_REQUEST_TIMEOUT_MS } 
     attach(attemptGeneration, promise) {
       if (pending?.generation === attemptGeneration) pending.promise = promise;
       return promise;
+    },
+
+    /** Records how long a successful poll took. */
+    observe(durationMs) {
+      if (!Number.isFinite(durationMs) || durationMs < 0) return;
+      lastDurationMs = durationMs;
+      forcedReplacements = 0;
     },
 
     isCurrent(attemptGeneration) {

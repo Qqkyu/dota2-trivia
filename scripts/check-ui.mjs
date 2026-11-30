@@ -139,6 +139,8 @@ try {
     "check-flashback-ui.mjs",
     "check-ui-recovery.mjs",
     "check-gameplay-recovery.mjs",
+    // A stalled poll and a frozen tab must not cost the next round (#70).
+    "room-resume-smoke.mjs",
     "check-user-journeys.mjs",
     "check-round-accessibility.mjs",
     "check-shop-accessibility.mjs",

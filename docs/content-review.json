@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "reviewedAt": "2026-11-28T07:41:32.962Z",
-  "reviewedBy": "Claude Opus 5.5, 2026-11-28, Queue Daily check scripts; prior factual review retained",
+  "reviewedAt": "2026-11-30T19:53:03.584Z",
+  "reviewedBy": "Claude Opus 5.5, 2026-11-30, room resume check scripts; prior factual review retained",
   "gameplayPatch": "7.41f",
   "sourceAudit": {
     "patch": "7.41f",
@@ -13,8 +13,8 @@
     "patchTimestamp": 1789455600
   },
   "evidence": {
-    "path": "docs/audits/2026-11-27/daily-review.md",
-    "sha256": "ef6302333ff908c5493ebc0c72e15864d44b397259aafa57c6e77fc0176766e5"
+    "path": "docs/audits/2026-11-30/resume-check-review.md",
+    "sha256": "fad63d84c72727bdd50f4d8cdc286cd3adb0cf443559cd2cb5abbaac7a57090c"
   },
   "scope": "Committed catalog and content scripts. Original upstream downloads are not pinned by this record.",
   "files": {
@@ -59,7 +59,7 @@
     "scripts/check-shop-search.mjs": "8c31ecc469e4b171f080f09526aa5fee81870de8c2ee4b196093c98818c2486a",
     "scripts/check-steam-provider.mjs": "aa5ff9e3fc524a262d160cdd9b19c5d8af2cf6614e00002bf00cbd28a91c2ec6",
     "scripts/check-ui-recovery.mjs": "7c4e338544045b0368b7719e9c55b7e5312559089de0c7555c88235c1f351e38",
-    "scripts/check-ui.mjs": "e07ca371f650f69b1bcd137b05fc3fa61ded3342dcc48862852e0a0e666951ad",
+    "scripts/check-ui.mjs": "7b26996777d6168dce3bf28c070dfda3ec21635f06bcf07f8fb0a63808964298",
     "scripts/check-user-journeys.mjs": "366f742a66196a6157893f4b0e6059c3e5bfb68902316af2dcfab3c886701762",
     "scripts/cleanup-db.mjs": "630a6ced2494226ac0aa8e9a220b7cafc99df2a600a576b65d8e172aa57b9720",
     "scripts/client-audit-requirement.mjs": "b235efb3298cdcf0f354509b856e45393dd6a6760c56810b5234414628d4b35d",
@@ -100,7 +100,7 @@
     "scripts/question-quality-audit.mjs": "ced39b30fe16ad686736ee99b2fcf788b10d7503d56aed7ecfb380e06bba405f",
     "scripts/record-check-pass.mjs": "1511204925f7d5ee1ed0376aab129533e178c2197ed723214b9451ceed099f37",
     "scripts/restore-db.mjs": "4ea8c0e5ad5fb896664299fe50d5f487ae01032b3e0ae3b8524e19c1c461b9a2",
-    "scripts/room-resume-smoke.mjs": "03fa4d75415585fd31476df4dde007ef1196c992dd584a7ca65489c71c1b9739",
+    "scripts/room-resume-smoke.mjs": "aed4e492a355881544e8b3b8fbc29a58562f2241cdf32ab10f9951df31e8e9be",
     "scripts/smoke-fixtures.mjs": "5330dbc7868f07193f51d0f6d649d48a890fb42c6b1e82a94a97630749a45218",
     "scripts/soundcheck-audit.mjs": "c676ee7c4ff1ec6fb87a6bb9cfb73d3136abd0e324c68831ad40be57ae7a1d0e",
     "scripts/spell-difficulty.mjs": "8c611582049672de518f79f0591378809b66bb0ff2e8f3d9416c885f5fadf587",

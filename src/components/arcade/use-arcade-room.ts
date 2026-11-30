@@ -681,6 +681,7 @@ export function useArcadeRoom({
             result.identityGeneration !== identityGenerationRef.current
           )
             return;
+          gate.observe(result.receivedAt - result.requestedAt);
           applyRoomSnapshot(result.snapshot, result.clockOffset, result.receivedAt);
           setLastSnapshotRequestedAt(result.requestedAt);
         } catch {

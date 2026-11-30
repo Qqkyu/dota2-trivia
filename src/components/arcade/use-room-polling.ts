@@ -1,7 +1,12 @@
 import { useEffect } from "react";
 import { type PublicArcadeQuestion } from "@/lib/public-question";
 import { PUBLIC_VOTE_ACCEPT_GRACE_MS } from "@/lib/round-timing.mjs";
-import { ROOM_SYNC_HEARTBEAT_MS, roomDeadlineSyncDelay, roomProgressiveClueSyncDeadline } from "@/lib/room-sync.mjs";
+import {
+  ROOM_SYNC_HEARTBEAT_MS,
+  ROOM_SYNC_OVERDUE_RETRY_MS,
+  roomDeadlineSyncDelay,
+  roomProgressiveClueSyncDeadline,
+} from "@/lib/room-sync.mjs";
 import { type GamePhase, type LobbyPulse, normalizeLobbyPulse } from "./shared";
 
 import type { Dispatch, SetStateAction } from "react";
@@ -139,10 +144,16 @@ export function useRoomPolling({
     // deadline is simply stale, so sync again now.
     if (delay === 0 && activeDeadline !== null && lastSnapshotRequestedAt > activeDeadline) return;
 
-    const timeout = window.setTimeout(() => {
+    // Keep forcing syncs until a snapshot changes these inputs. If the deadline
+    // poll itself stalls, nothing else forces a replacement before the 10 s
+    // timeout (#70). The sync gate reuses a poll that is still young.
+    let timeout = 0;
+    const wake = () => {
       setNow(Date.now());
       void syncRoom(true);
-    }, delay);
+      timeout = window.setTimeout(wake, ROOM_SYNC_OVERDUE_RETRY_MS);
+    };
+    timeout = window.setTimeout(wake, delay);
     return () => window.clearTimeout(timeout);
   }, [
     answerDuration,
