@@ -38,6 +38,7 @@ const SAFE_CODES = new Set([
   "CONFIG_RETENTION_INVALID",
 ]);
 
+/** Preserve a known failure category without logging a message, URL, or SQL. */
 export function diagnosticErrorCode(error) {
   if (!error || typeof error !== "object") return undefined;
   if (typeof error.code === "string" && SAFE_CODES.has(error.code)) return error.code;

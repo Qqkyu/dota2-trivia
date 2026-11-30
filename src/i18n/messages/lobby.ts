@@ -1,3 +1,10 @@
+/**
+ * English text for this area. See `en.ts`.
+ *
+ * `[brackets]` mark the highlighted words of a sentence: `splitAccent` in `format.mjs` cuts the
+ * text there, so a translation keeps one whole sentence and can move the highlight.
+ * In plural messages `count` picks the form and a second slot prints the formatted number.
+ */
 export const lobby = {
   "game.trivia.label": "Classic Trivia",
   "game.shopkeeper.label": "Shopkeeper Rush",

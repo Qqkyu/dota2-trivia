@@ -7,6 +7,8 @@ import { anonymousVoterHash } from "./voter-hash";
 
 export { readJsonBody } from "./request-body.mjs";
 
+// Support a 100-player party behind one NAT. The independent address cap still
+// bounds ID rotation. A separate preflight cap protects parsing and auth.
 const IP_LIMIT_MULTIPLIER = 5;
 const MIN_IP_LIMIT = 300;
 
@@ -64,6 +66,8 @@ export function rateLimitRequest(
   });
   if (!addressResult.allowed) return rateLimitResponse(request, addressResult);
 
+  // Share admission across scopes so polling routes cannot fill the process-wide
+  // bucket map by rotating IDs under their larger per-address request allowance.
   const admission = admitRateLimitIdentity({
     key: anonymousVoterHash("rate-limit:identity-admission:ip", address),
     identity: anonymousVoterHash("rate-limit:identity-admission:identity", identity),

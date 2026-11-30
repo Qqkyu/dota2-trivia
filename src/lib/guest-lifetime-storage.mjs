@@ -110,6 +110,8 @@ async function accessLifetime(storage, apply, change) {
             return;
           }
           const mirror = () => {
+            // Publish while this transaction still owns the store. A later transaction
+            // must publish after this one, even when its UI callback arrives sooner.
             for (const key of KEYS) {
               if (values[key] !== undefined) storage.setItem(key, values[key]);
             }
@@ -127,6 +129,8 @@ async function accessLifetime(storage, apply, change) {
     });
   } catch {
     if (callbackFailed) throw callbackError;
+    // Without IndexedDB, retain this page's data only. Do not perform a shared
+    // localStorage read-modify-write that could erase another tab's accepted vote.
     unavailable = true;
     fallbackValues ??= importedValues(storage);
     const nextValues = { ...fallbackValues };

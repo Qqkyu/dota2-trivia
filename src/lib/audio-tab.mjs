@@ -1,5 +1,7 @@
 const AUDIO_TAB_KEY = "queue-arcade:audio-tab:v1";
 
+// The last game tab the player used owns audio. Keep ownership when it is
+// hidden by another application; a second game tab must explicitly take it.
 export function claimAudioTab(onLost, host = window) {
   const token = host.crypto.randomUUID();
   const document = host.document;

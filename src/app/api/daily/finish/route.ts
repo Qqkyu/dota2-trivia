@@ -13,6 +13,10 @@ import { logServerError } from "@/lib/server-diagnostics";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+/**
+ * A finished daily. The browser says whether it also finished yesterday's daily, so the
+ * server can count next-day returns without linking visits. Only counts are stored.
+ */
 export async function POST(request: NextRequest) {
   if (!requestOriginAllowed(request)) {
     return NextResponse.json({ error: "Invalid request origin." }, { status: 403 });

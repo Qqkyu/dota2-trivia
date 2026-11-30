@@ -373,6 +373,7 @@ export function useArcadeRoom({
         {
           cache: "no-store",
           signal,
+          // Ahead of any image still loading: on a slow link the snapshot is what moves the round.
           priority: "high",
         } as RequestInit,
       );
@@ -471,6 +472,8 @@ export function useArcadeRoom({
         previous.round.number === snapshot.round.number &&
         snapshot.serverNow >= previous.round.answerDeadline
       ) {
+        // A data update replaced the public room after this question closed. Keep this
+        // round's reveal; the next round starts on the new room.
         return;
       }
       const identityChanged = adoptPlayerIdentity(snapshot.playerIdentity);
@@ -828,6 +831,7 @@ export function useArcadeRoom({
       if (!snapshot || !settings || snapshot.round.id !== roundIdRef.current) return;
       const voteScope = { playerId: resultVoterId(), roomId: snapshot.room.id };
       const voteIdentityGeneration = identityGenerationRef.current;
+      // Keep recovery metadata before sending: the server can commit after this round ends.
       rememberGuestPendingVote(safeBrowserStorage("session"), snapshot.round.id, voteScope);
 
       try {
@@ -985,6 +989,8 @@ export function useArcadeRoom({
         return;
       }
 
+      // The browser intentionally does not know which catalog entry is correct.
+      // The vote service resolves this opaque key against the private question.
       const answerIndex = 0;
       const timeLeft = Math.max(0, deadlineRef.current - Date.now());
       playSound("lock");

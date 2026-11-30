@@ -1,5 +1,6 @@
 import type { Messages } from "../types";
 
+/** Russian text. Rules: docs/i18n/ru-rules.md. `tests/i18n.test.mjs` checks the keys and slots. */
 export const ru: Messages = {
   "session.nextRoundSeconds": {
     one: "До следующего раунда {count} сек.",

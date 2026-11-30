@@ -53,6 +53,7 @@ export async function POST(request: NextRequest) {
     try {
       await recordDailyCounts(day, dailyRoundMetrics(slot, result.points));
     } catch (error) {
+      // The count is for the owner's figures only; the player still gets the result.
       logServerError("daily.answer.count", error, { day, slot });
     }
     return NextResponse.json({ ...result, round }, { headers: { "Cache-Control": "no-store" } });

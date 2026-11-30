@@ -19,6 +19,7 @@ export function requestLocale(request: Request): Locale {
   return resolveLocale(chosen, request.headers.get("accept-language")) as Locale;
 }
 
+/** English is in the client bundle, so only another language travels with the page. */
 export function messagesFor(locale: Locale): Partial<Messages> | null {
   return locale === "ru" ? ru : null;
 }

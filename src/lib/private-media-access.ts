@@ -3,6 +3,7 @@ import { privateRoomIdentity } from "@/lib/private-room-rounds";
 import { privateRoomCodeFromRoundId, privateRoomMember } from "@/lib/private-rooms.mjs";
 import { logServerError } from "@/lib/server-diagnostics";
 
+/** Private clues use the same membership boundary as the private round. */
 export async function privateMediaAccessResponse(request: Request, roundId: string) {
   const code = privateRoomCodeFromRoundId(roundId);
   if (!code) return null;

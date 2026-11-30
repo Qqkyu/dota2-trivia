@@ -56,6 +56,11 @@ function stablePlayableValue(value) {
 }
 
 /**
+ * Stable identity for the part of a question a player can actually experience.
+ * Release labels, audits, explanations, and seed difficulty may change without
+ * throwing away useful answer history. A changed prompt, option, asset, clue,
+ * or marked answer produces a fresh calibration revision.
+ *
  * @param {object} question
  */
 export function questionCalibrationRevision(question) {

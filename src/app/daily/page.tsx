@@ -10,6 +10,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default function DailyPage() {
+  // The share text links back here, so it must name the public address.
   const siteUrl = (process.env.ARCADE_APP_URL?.trim() || "https://queuearcade.com").replace(/\/$/, "");
   return (
     <SiteChrome>

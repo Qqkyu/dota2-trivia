@@ -49,6 +49,8 @@ function LiveRoom({
   joining: boolean;
 }) {
   const { t, number } = useLocale();
+  // Before the first tick the card renders the server's own clock, so the server
+  // and the client paint the same digits and nothing flickers on load.
   const [now, setNow] = useState<number | null>(null);
 
   useEffect(() => {

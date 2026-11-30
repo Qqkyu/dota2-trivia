@@ -179,6 +179,8 @@ export function EntryWaitLessons() {
               aria-hidden={tip.id !== "heroes"}
               inert={tip.id !== "heroes"}
             >
+              {/* Mounted only while shown: both grids at once put 238 images on
+                  the wire during the wait and starved the room sync on 3G. */}
               {tip.id === "heroes" && (
                 <HeroPicker
                   question={WAIT_HERO_QUESTION}

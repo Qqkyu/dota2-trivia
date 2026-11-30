@@ -5,6 +5,9 @@ export const DOTA_FEEDBACK_SOUNDS = Object.freeze({
       Object.freeze({
         // Native media output fades its first few milliseconds. Keep the click's
         // attack intact by placing 20 ms of silence before the original samples.
+        // The original click sits 6 dB under the other cues (-29 LUFS against
+        // -23), so the runtime file carries the samples at 1.6x and plays at
+        // gain 1: the click lands at the cues' loudness and survives low volume.
         src: "/assets/dota2/sounds/panorama_generic_button_click_01_padded.wav",
         runtimeGain: 1.6,
         source: "sounds/ui/panorama/panorama_generic_button_click_01.wav",

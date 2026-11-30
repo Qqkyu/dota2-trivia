@@ -1,3 +1,11 @@
+/**
+ * The gold shop: see docs/design/gold-shop.md.
+ *
+ * Everything here is derived from the run's round results and the purchases, so a late or
+ * corrected result settles the same way every time. Records keep gold earned; the shop only
+ * changes the gold a player can spend and the streak.
+ */
+
 export const SHOP_ITEMS = Object.freeze({
   aegis: Object.freeze({ price: 300 }),
   rune: Object.freeze({ price: 200, payout: 400 }),
@@ -13,6 +21,7 @@ export function roundNumberFromId(roundId) {
 
 /**
  * @typedef {{ item: "aegis" | "rune", round: number }} ShopPurchase
+ *   `round` is the first round the item covers: the round after the one it was bought in.
  * @typedef {{ id: string, correct: boolean, points: number }} ShopRoundResult
  */
 

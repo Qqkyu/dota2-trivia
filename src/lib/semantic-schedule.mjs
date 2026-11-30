@@ -237,6 +237,11 @@ export function createSemanticSlotPlan(questions, formats, getFormat, seed, slot
   return { context, subjectSlots, counts, targets };
 }
 
+/**
+ * Build any slice of the infinite public schedule directly from its absolute
+ * round numbers. No prior server state is required, so separate API processes
+ * and separate 24-round batches still agree on every question.
+ */
 export function createSemanticPublicDeck(
   questions,
   { formats, getFormat, seed, poolSeedForFormat, length, roundOffset = 0 },

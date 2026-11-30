@@ -126,6 +126,7 @@ async function mutate<T>(operation: (state: AccountState) => T) {
       try {
         await persist(state);
       } catch (error) {
+        // A completed rename is already visible to readers and must also be visible in memory.
         if (error instanceof CommittedFileWriteError) runtime.statePromise = Promise.resolve(state);
         throw error;
       }

@@ -26,6 +26,20 @@ const config = defineConfig([
     },
   },
   {
+    files: ["src/components/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector:
+            "AssignmentExpression[left.property.name='volume']:not([right.callee.name=/^(roundClipVolume|elementClipVolume)$/])",
+          message:
+            "Set a round clip's volume with elementClipVolume or roundClipVolume (src/lib/round-clip-volume.mjs), so the clip's loudness gain survives a canplay or a slider move (b143c53).",
+        },
+      ],
+    },
+  },
+  {
     files: ["scripts/check-*.mjs", "scripts/*-smoke.mjs", "scripts/visual-*.mjs", "scripts/lib/*.mjs"],
     plugins: { arcade: { rules: { "no-fixed-sleep": noFixedSleep } } },
     rules: { "arcade/no-fixed-sleep": "error" },

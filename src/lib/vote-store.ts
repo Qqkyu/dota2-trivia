@@ -309,6 +309,7 @@ async function mutate<T>(operation: (state: PersistentVoteState) => T) {
       try {
         await persist(state);
       } catch (error) {
+        // A completed rename is already visible to readers and must also be visible in memory.
         if (error instanceof CommittedFileWriteError) runtime.statePromise = Promise.resolve(state);
         throw error;
       }
@@ -655,6 +656,7 @@ export async function cleanupVoteStore() {
   }
 }
 
+/** Commits all PostgreSQL records together; file records use a durable, idempotent outbox. */
 export async function recordRoundOutcome(
   input: RoundVoteInput,
   effects: RoundOutcomeEffects,

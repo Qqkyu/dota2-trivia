@@ -7,6 +7,10 @@ import { cachedSteamArt } from "@/lib/steam-art-cache.mjs";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+/**
+ * Valve art served from this site, so a visitor's browser never contacts Valve.
+ * A hero grid alone is 127 icons and parties share one address, hence the high limit.
+ */
 export async function GET(request: NextRequest, { params }: { params: Promise<{ path: string[] }> }) {
   const limited = preflightRateLimit(request, "art", 6_000);
   if (limited) return limited;

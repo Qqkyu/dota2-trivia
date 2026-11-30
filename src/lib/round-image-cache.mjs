@@ -20,6 +20,7 @@ async function loadRoundImage(source) {
   try {
     const info = await file.stat();
     if (!info.isFile() || info.size > MAX_IMAGE_BYTES) throw new Error("Round image exceeds the size limit.");
+    // Read at most the byte cap even if the local file changes after stat.
     const bytes = Buffer.alloc(Math.min(info.size + 1, MAX_IMAGE_BYTES + 1));
     let offset = 0;
     while (offset < bytes.length) {
