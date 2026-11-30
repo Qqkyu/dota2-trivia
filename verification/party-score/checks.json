@@ -1,0 +1,34 @@
+{
+  "spec": "PartyScore.tla",
+  "generator": "code-tables.mjs",
+  "checks": [
+    {
+      "config": "LateVote.cfg",
+      "models": "current",
+      "expect": "pass"
+    },
+    {
+      "config": "NextRound.cfg",
+      "models": "current",
+      "expect": "pass"
+    },
+    {
+      "config": "Bug8e8e411-SettleOnce.cfg",
+      "models": "19a544c..8e8e411^",
+      "expect": "ScoresSettle",
+      "story": "8e8e411: a reveal read settled the round once, so a vote that landed after it never scored"
+    },
+    {
+      "config": "Bug19a544c-MissedReveal.cfg",
+      "models": "810ae0f..19a544c^",
+      "expect": "ScoresSettle",
+      "story": "19a544c: when nobody read the reveal, the next round credited base points and dropped the crowd bonus"
+    },
+    {
+      "config": "Bug810ae0f-SingleSlot.cfg",
+      "models": "42ebb72..810ae0f^",
+      "expect": "ScoresSettle",
+      "story": "810ae0f: when nobody read the reveal, the vote never scored"
+    }
+  ]
+}

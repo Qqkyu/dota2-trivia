@@ -25,7 +25,7 @@ Run the check when the diff touches any of these:
 pnpm check:models
 ```
 
-It needs Java 11 or later. If `java -version` fails, run `mise install java@temurin-25`. The script downloads `tla2tools.jar` 1.7.4 to `~/.cache/tla2tools/` and checks its SHA-256. The run takes about 25 s.
+It needs Java 11 or later. If `java -version` fails, run `mise install java@temurin-25`. The script downloads `tla2tools.jar` 1.7.4 to `~/.cache/tla2tools/` and checks its SHA-256. `node scripts/check-formal-models.mjs room-sync` runs only this model, in about 25 s.
 
 Each line of output is one config in `verification/room-sync/checks.json`:
 

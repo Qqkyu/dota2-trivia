@@ -56,12 +56,13 @@ function cfgIntegers(text) {
 }
 
 async function sourceDrift(dir, manifest) {
+  if (!manifest.source) return [];
   const source = await import(pathToFileURL(path.join(root, manifest.source)).href);
   const problems = [];
   for (const check of manifest.checks.filter((entry) => entry.models === "current")) {
     const values = cfgIntegers(readFileSync(path.join(dir, check.config), "utf8"));
     const tickMs = values[manifest.tickConstant];
-    for (const [constant, exportName] of Object.entries(manifest.msConstants)) {
+    for (const [constant, exportName] of Object.entries(manifest.msConstants ?? {})) {
       const modelMs = values[constant] * tickMs;
       if (modelMs !== source[exportName]) {
         problems.push(
