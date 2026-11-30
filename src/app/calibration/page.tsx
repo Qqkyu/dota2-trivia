@@ -4,11 +4,7 @@ import { CalibrationDashboard } from "@/components/calibration-dashboard";
 import { SiteChrome } from "@/components/site-chrome";
 import { getLocale, getTranslator } from "@/i18n/server";
 import { getUserBySession } from "@/lib/account-store";
-import {
-  getCalibrationSnapshot,
-  getSharedCalibrationSnapshot,
-  publicCalibrationSnapshot,
-} from "@/lib/calibration-data";
+import { getCalibrationSnapshot, getPublicCalibrationSnapshot } from "@/lib/calibration-data";
 import { DEFAULT_GAME_ID, GAME_CATALOGS } from "@/lib/game-catalogs";
 import { isQuestionReviewer } from "@/lib/question-review";
 import { consumeRateLimit, rateLimitDisabled, requestClientAddress } from "@/lib/rate-limit.mjs";
@@ -63,12 +59,6 @@ export default async function CalibrationPage() {
   }
   const snapshot = canReview
     ? await getCalibrationSnapshot(DEFAULT_GAME_ID)
-    : await getSharedCalibrationSnapshot(DEFAULT_GAME_ID);
-  return (
-    <CalibrationDashboard
-      snapshot={canReview ? snapshot : publicCalibrationSnapshot(snapshot, await getLocale())}
-      logoUrl={catalog.logoUrl}
-      canReview={canReview}
-    />
-  );
+    : await getPublicCalibrationSnapshot(DEFAULT_GAME_ID, await getLocale());
+  return <CalibrationDashboard snapshot={snapshot} logoUrl={catalog.logoUrl} canReview={canReview} />;
 }

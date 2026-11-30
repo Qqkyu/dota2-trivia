@@ -5,11 +5,10 @@ import {
   type CalibrationSignal,
   type ReportCounts,
 } from "@/lib/calibration";
-import { hideCalibrationAnswerCounts, publicAnswersOpen } from "@/lib/calibration.mjs";
-import { translatorFor } from "@/i18n/server";
+import { publicAnswersOpen } from "@/lib/calibration.mjs";
 import type { Locale } from "@/i18n/types";
 import { DEFAULT_GAME_ID, GAME_CATALOGS, type GameId } from "@/lib/game-catalogs";
-import { localizeQuestion } from "@/lib/question-locale";
+import { publicCalibrationSnapshot, type PublicCalibrationSnapshot } from "@/lib/public-calibration";
 import { PUBLIC_ROUND_REVEAL_MS, publicRoundClock } from "@/lib/public-rooms";
 import { questionCalibrationRevision } from "@/lib/question-revision.mjs";
 import {
@@ -38,6 +37,7 @@ export interface CalibrationRecord {
   review: {
     status: QuestionReviewStatus;
     storedState: QuestionReviewState | null;
+    reportTotalAtReview: number;
     updatedAt: number;
   };
   updatedAt: number;
@@ -64,25 +64,6 @@ export interface CalibrationSnapshot {
   records: CalibrationRecord[];
 }
 
-export function publicCalibrationSnapshot(snapshot: CalibrationSnapshot, locale: Locale = "en"): CalibrationSnapshot {
-  const questions = new Map(GAME_CATALOGS[snapshot.gameId].questions.map((question) => [question.id, question]));
-  return {
-    ...snapshot,
-    records: snapshot.records.map((record) => {
-      const question = questions.get(record.questionId);
-      const text = question ? localizeQuestion(question, locale) : record;
-      const hidden = hideCalibrationAnswerCounts({
-        ...record,
-        prompt: text.prompt,
-        eyebrow: text.eyebrow,
-      }) as CalibrationRecord;
-      return hidden.eyebrow === "Spell Link"
-        ? { ...hidden, eyebrow: translatorFor(locale)("question.spellLink") }
-        : hidden;
-    }),
-  };
-}
-
 const SHARED_SNAPSHOT_TTL_MS = 30_000;
 const sharedSnapshots = ((
   globalThis as typeof globalThis & {
@@ -99,7 +80,15 @@ const sharedSnapshots = ((
  * one. The one exception is the first read after a restart or a review, when there is
  * no last snapshot.
  */
-export function getSharedCalibrationSnapshot(gameId: GameId = DEFAULT_GAME_ID, now = Date.now()) {
+export async function getPublicCalibrationSnapshot(
+  gameId: GameId,
+  locale: Locale,
+  now = Date.now(),
+): Promise<PublicCalibrationSnapshot> {
+  return publicCalibrationSnapshot(await sharedCalibrationSnapshot(gameId, now), locale);
+}
+
+function sharedCalibrationSnapshot(gameId: GameId, now: number) {
   const cached = sharedSnapshots.get(gameId);
   if (cached && (cached.expiresAt > now || publicAnswersOpen(publicRoundClock(now), PUBLIC_ROUND_REVEAL_MS))) {
     return cached.snapshot;
@@ -164,6 +153,7 @@ export async function getCalibrationSnapshot(gameId: GameId = DEFAULT_GAME_ID): 
           signalStatus: signal.status,
         }),
         storedState: storedReview?.state ?? null,
+        reportTotalAtReview: storedReview?.reportTotalAtReview ?? 0,
         updatedAt: storedReview?.updatedAt ?? 0,
       },
       updatedAt: stats?.updatedAt ?? 0,

@@ -29,36 +29,6 @@ export function publicAnswersOpen(clock, revealMs, marginMs = 2_000) {
   return clock.phase === "answering" || clock.msIntoPhase >= revealMs - marginMs;
 }
 
-/** Anonymous calibration may show totals and reports, not whether answers were right. */
-export function hideCalibrationAnswerCounts(record) {
-  const reports = Math.max(0, Number(record.reportTotal) || 0);
-  const lockedSpellLink = record.game === "spell-link" || record.kind === "spell-owner";
-  return {
-    ...record,
-    questionId: record.questionRevision,
-    ...(lockedSpellLink ? { eyebrow: "Spell Link" } : {}),
-    counts: [0, 0, 0, 0],
-    correct: 0,
-    signal: {
-      status: reports > 0 ? "reported" : "collecting",
-      label: reports > 0 ? (record.signal?.label ?? "Watch reports") : "Collecting",
-      recommendation:
-        reports > 0
-          ? (record.signal?.recommendation ?? "Inspect reports.")
-          : "Collect more answers before calibration.",
-      adviceKey:
-        reports > 0 ? (record.signal?.adviceKey ?? "calibration.advice.inspect") : "calibration.advice.collectMore",
-      adviceVars: reports > 0 ? record.signal?.adviceVars : undefined,
-      accuracy: null,
-      sampleReady: false,
-      expectedMinimum: record.signal?.expectedMinimum ?? 0,
-      expectedMaximum: record.signal?.expectedMaximum ?? 1,
-      reportTotal: reports,
-      priority: reports > 0 ? Math.max(0, Number(record.signal?.priority) || 0) : 0,
-    },
-  };
-}
-
 /**
  * Produces a recommendation only after the sample threshold is met. Reports
  * always remain a manual-review signal and never mutate a live difficulty.
