@@ -88,6 +88,7 @@ jobs:
       - run: pnpm check:content-release
       - run: pnpm validate-data
       - run: pnpm exec vitest run --maxWorkers=2
+      - run: pnpm check:models
       - run: pnpm lint
       - run: pnpm typecheck
       # The rate-limit regression starts a second isolated server from this build.

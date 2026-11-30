@@ -1,24 +1,11 @@
 import { ECHO_HUNT_FINAL_REVEAL_SECONDS, SOUNDCHECK_FINAL_REVEAL_SECONDS } from "./soundcheck.mjs";
 
-// On a 3G link a snapshot can take several seconds while images load beside
-// it; a 5 s timeout plus "force always replaces" aborted poll after poll and
-// left the client stuck on the entry wait.
 export const ROOM_SYNC_REQUEST_TIMEOUT_MS = 10_000;
 export const ROOM_SYNC_FORCE_REPLACE_AFTER_MS = 1_500;
 export const ROOM_SYNC_DEADLINE_GRACE_MS = 75;
 export const ROOM_SYNC_HEARTBEAT_MS = 5_000;
-// After a phase deadline passes, the page keeps forcing syncs at this gap until
-// a fresh snapshot arrives. Without it, a stalled deadline poll was only
-// replaced by the 10 s timeout, and the room lost most of the next round (#70).
 export const ROOM_SYNC_OVERDUE_RETRY_MS = ROOM_SYNC_FORCE_REPLACE_AFTER_MS;
 
-/**
- * A forced wake replaces a pending poll only after twice the last successful
- * poll time, so a slow 3G poll can finish while a stalled one on a fast link
- * is replaced after 1.5 s. Each forced replacement without a success between
- * them doubles the wait again, so a link that gets slower still completes a
- * poll. The 10 s timeout is the upper bound.
- */
 export function roomSyncForceReplaceAfter(
   lastDurationMs,
   forcedReplacements = 0,
@@ -30,11 +17,6 @@ export function roomSyncForceReplaceAfter(
   return Math.min(timeoutMs, base * backoff);
 }
 
-/**
- * A forced wake (a deadline just passed) reuses a poll that is still young:
- * its answer is at most a round trip older than a fresh one would be, and the
- * deadline logic re-syncs if that answer turns out to predate the deadline.
- */
 export function roomSyncAttemptAction(
   pendingStartedAt,
   now,
@@ -125,7 +107,6 @@ export function createRoomSyncGate({ timeoutMs = ROOM_SYNC_REQUEST_TIMEOUT_MS } 
       return promise;
     },
 
-    /** Records how long a successful poll took. */
     observe(durationMs) {
       if (!Number.isFinite(durationMs) || durationMs < 0) return;
       lastDurationMs = durationMs;
