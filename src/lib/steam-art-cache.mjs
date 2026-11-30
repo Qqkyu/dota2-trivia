@@ -1,7 +1,6 @@
 import { fetchMedia, IMAGE_HOSTS, IMAGE_TYPES } from "./media-fetch.mjs";
 import { STEAM_AVATAR_HOSTS } from "./steam-profile.mjs";
 
-/** Every Dota icon and portrait the app uses fits in about 15 MB, so most players hit memory. */
 export const ART_CACHE_MAX_BYTES = 48 * 1024 * 1024;
 const ART_MAX_BYTES = 2 * 1024 * 1024;
 const ART_TTL_MS = 12 * 60 * 60 * 1000;
@@ -17,7 +16,6 @@ function remember(url, entry) {
   }
   cache.entries.set(url, entry);
   cache.bytes += entry.bytes.byteLength;
-  // Map order is insertion order: drop the least recently used first.
   while (cache.bytes > ART_CACHE_MAX_BYTES && cache.entries.size > 1) {
     const [oldest, value] = cache.entries.entries().next().value;
     cache.entries.delete(oldest);
@@ -26,9 +24,6 @@ function remember(url, entry) {
 }
 
 /**
- * Art bytes from memory, or fetched once from Valve with the media limits. Concurrent
- * requests for the same URL share one download. No visitor header is forwarded.
- *
  * @param {string} url an address from steamArtTarget
  * @param {{ now?: number, fetcher?: typeof fetchMedia }} [options]
  */

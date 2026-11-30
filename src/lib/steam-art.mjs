@@ -9,18 +9,14 @@ import { STEAM_AVATAR_HOSTS } from "./steam-profile.mjs";
  */
 export const STEAM_ART_HOSTS = new Set(["cdn.cloudflare.steamstatic.com", "cdn.steamstatic.com"]);
 export const STEAM_ART_PATH_PREFIX = "/apps/dota2/images/";
-/** Older item art carries one fixed version query. */
 export const STEAM_ART_QUERIES = new Set(["", "?t=1593393829403"]);
 const AVATAR_HOSTS = new Set(STEAM_AVATAR_HOSTS);
-/** `<40 hex>_full.jpg`, at the root on current hosts and in a two-letter folder on older ones. */
 const AVATAR_PATH =
   /^\/(?:steamcommunity\/public\/images\/avatars\/[0-9a-f]{2}\/)?[0-9a-f]{40}(?:_medium|_full)?\.jpg$/;
 const SEGMENT = /^[A-Za-z0-9._-]+$/;
 export const ART_ROUTE = "/api/art";
 
 /**
- * The remote URL for an allowed piece of art, or null.
- *
  * @param {unknown} host
  * @param {unknown} segments path segments after the host
  * @param {string} [search] "" or "?…"
@@ -44,9 +40,6 @@ export function steamArtTarget(host, segments, search = "") {
 }
 
 /**
- * This site's address for Valve art or a Steam avatar. Any other source (local files,
- * round media routes) comes back unchanged.
- *
  * @template T
  * @param {T} src
  * @returns {T | string}
@@ -65,9 +58,6 @@ export function firstPartyArtSrc(src) {
 }
 
 /**
- * A copy of a JSON value with every Valve art address replaced by this site's address.
- * The round payload goes through this before it leaves the server.
- *
  * @param {unknown} value
  * @returns {unknown}
  */

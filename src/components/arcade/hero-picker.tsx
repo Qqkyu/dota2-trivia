@@ -67,10 +67,8 @@ export function HeroPicker({
   phase: GamePhase;
   selectedKey: string | null;
   crowd: CrowdResult;
-  /** A party has no Room split card, so the shares go on the grid. */
   showShares: boolean;
   onChoose: (heroKey: string) => void;
-  /** At reveal: the verdict and gold beside the correct hero. */
   resultCallout?: Parameters<typeof revealCalloutKey>[0] | null;
   roundAward?: RoundAward | null;
 }) {
@@ -83,8 +81,6 @@ export function HeroPicker({
   useEffect(() => {
     queryRef.current = query;
   }, [query]);
-  // Briefly highlight the typed filter. Driven from the key handler so no
-  // effect has to call setState on every keystroke.
   const flashSearch = useCallback((active: boolean) => {
     if (flashTimeoutRef.current !== null) window.clearTimeout(flashTimeoutRef.current);
     flashTimeoutRef.current = null;
@@ -135,7 +131,6 @@ export function HeroPicker({
       if (pickerRef.current?.closest("[inert]")) return;
 
       if (event.key === "Enter") {
-        // Enter picks the only hero the typed filter still shows.
         const matches = searchHeroes(queryRef.current);
         if (matches.length !== 1) return;
         event.preventDefault();
@@ -221,7 +216,6 @@ export function HeroPicker({
           </label>
         </>
       )}
-      {/* Answering and locked controls keep their positions. Reveal names the result. */}
       <p
         className={own.heroPickerStatus}
         data-testid="hero-picker-status"

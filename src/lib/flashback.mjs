@@ -2,7 +2,6 @@ import { valueOrderAnswerKey, valueOrderKeysFromAnswerKey } from "./value-order.
 
 export const FLASHBACK_FAMILIES = Object.freeze(["year", "choice", "order"]);
 export const FLASHBACK_CARD_COUNT = 4;
-/** First year in the pool (IceFrog joins Valve). Max is always this calendar year. */
 export const FLASHBACK_YEAR_EPOCH = 2009;
 export const FLASHBACK_YEAR_ANSWER_PREFIX = "year-v1:";
 

@@ -50,7 +50,6 @@ function crowdSummary(
       {
         total: crowd.total,
         rightCount,
-        // Four names in a row are too long for this sentence; the room card shows that order.
         majorityLabel:
           top && !valueOrderKeysFromAnswerKey(top.answerKey)
             ? keyedAnswerLabel(top.answerKey, t("round.crowd.anotherPick"), question)
@@ -76,7 +75,6 @@ function crowdSummary(
   );
 }
 
-/** Named picker results carry their own art. Keep distinct reveal media here. */
 function revealMedia(question: PublicArcadeQuestion) {
   const media = question.reveal?.media;
   if (media && media.kind !== "photo") {
@@ -128,7 +126,6 @@ export function RevealPanel({
           {t(revealCalloutKey(resultCallout))}
         </span>
         {!isValueOrderRound && <p data-testid="reveal-explanation">{currentQuestion.reveal?.explanation}</p>}
-        {/* In the public room the Room split card has these numbers. A party has no side rail. */}
         {partyPlay && (
           <p className={own.crowdLine} data-testid="crowd-summary" data-total={crowd.total}>
             {crowdSummary(currentQuestion, crowd, t, number)}

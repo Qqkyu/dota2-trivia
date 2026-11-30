@@ -24,7 +24,6 @@ export function valueOrderAnswerKey(cardKeys) {
   return `${VALUE_ORDER_ANSWER_PREFIX}${cardKeys.join(",")}`;
 }
 
-/** The cards of an order answer, in the picked order. Order Up and Flashback keep them in different places. */
 export function orderCardsForAnswerKey(question, answerKey) {
   const keys = valueOrderKeysFromAnswerKey(answerKey);
   const cards = question?.valueOrder?.cards ?? question?.flashback?.cards;

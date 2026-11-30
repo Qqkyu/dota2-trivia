@@ -32,12 +32,10 @@ const selfInstance = createHash("sha256")
   .digest("hex")
   .slice(0, 12);
 
-/** A short, stable id for this server process; the live one reports its own. */
 export function instanceId() {
   return selfInstance;
 }
 
-/** The deployed commit, or "local". */
 export function releaseId(env = process.env) {
   return env.RENDER_GIT_COMMIT?.slice(0, 12) || "local";
 }
@@ -78,9 +76,6 @@ const state = (globalThis.__queueArcadeHandoff ??= {
 });
 
 /**
- * Ask the live server for its instance id and open parties. Null means nothing
- * answered as a healthy Queue Arcade server.
- *
  * @param {string} origin
  */
 export async function fetchLiveServer(origin) {
@@ -103,8 +98,6 @@ export async function fetchLiveServer(origin) {
 }
 
 /**
- * Health-check gate for a fresh server. Returns ready=true forever once passed.
- *
  * @param {{
  *   origin: string;
  *   clock: { number: number; phase: "answering" | "reveal"; msIntoPhase: number };

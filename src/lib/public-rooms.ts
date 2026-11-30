@@ -9,7 +9,6 @@ import { deckSeedSecret } from "@/lib/deck-seed.mjs";
 export const PUBLIC_ROUND_REVEAL_MS = 7_000;
 export const PUBLIC_ROOM_BATCH_LENGTH = 24;
 export const PUBLIC_ROUND_ANSWER_MS = 15_000;
-/** Covers lock-click → POST latency so a lock sound still counts. */
 export const PUBLIC_VOTE_ACCEPT_GRACE_MS = voteAcceptGrace;
 
 const DEFAULT_ROUND_EPOCH_MS = Date.UTC(2026, 0, 1);
@@ -22,7 +21,6 @@ function configuredEpoch() {
   return Number.isFinite(parsed) ? parsed : DEFAULT_ROUND_EPOCH_MS;
 }
 
-/** Where the shared public clock is: the round number, its phase, and the time spent in that phase. */
 export function publicRoundClock(now = Date.now()) {
   const cycle = PUBLIC_ROUND_ANSWER_MS + PUBLIC_ROUND_REVEAL_MS;
   const sinceEpoch = Math.max(0, now - configuredEpoch());

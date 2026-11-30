@@ -7,10 +7,6 @@ import { createMediaQueue } from "./media-work.mjs";
 const MAX_AUDIO_BYTES = 4 * 1024 * 1024;
 const encoderQueue = createMediaQueue(2, 8);
 
-/**
- * Cut answering audio to a short prefix. Always delete the work directory,
- * including when the encoder is missing or the cut fails.
- */
 export function cutAudioWithFfmpeg(bytes, seconds, contentType, { signal, timeoutMs = 5_000, startSeconds = 0 } = {}) {
   if (
     !Number.isFinite(seconds) ||
@@ -29,7 +25,6 @@ export function cutAudioWithFfmpeg(bytes, seconds, contentType, { signal, timeou
   return encoderQueue(() => encodeAudio(bytes, seconds, contentType, signal, timeoutMs, startSeconds));
 }
 
-/** Fast path for canonical PCM WAV files. Other WAV layouts use ffmpeg. */
 export function trimPcmWav(bytes, seconds, startSeconds = 0) {
   const buf = Buffer.from(bytes);
   if (

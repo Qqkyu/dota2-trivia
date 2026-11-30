@@ -6,7 +6,6 @@ import styles from "./language-switch.module.css";
 
 const LABELS: Record<string, string> = { en: "EN", ru: "RU" };
 
-/** Plain links keep it working before scripts load; `?lang=` sets the same cookie in the proxy. */
 export function LanguageSwitch() {
   const { locale, t } = useLocale();
   return (

@@ -2,14 +2,12 @@ import { safeBrowserStorage } from "@/lib/browser-storage.mjs";
 import { DAILY_SLOTS, nextDailyStreak } from "@/lib/daily.mjs";
 import type { DailyRoundPayload } from "@/lib/daily-types";
 
-/** The daily lives in this browser only: progress for recent days and the day streak. */
 export const DAILY_STORAGE_KEY = "queue-arcade:daily:v1";
 const KEPT_DAYS = 3;
 
 export interface DailySlotResult {
   points: number;
   correct: boolean;
-  /** What the player answered, so the reveal can show it again. */
   answer: { answerIndex?: number; answerKey?: string; value?: number };
   round: DailyRoundPayload;
 }

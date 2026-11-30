@@ -37,15 +37,6 @@ export function seededShuffle(values, seed) {
 }
 
 /**
- * Deterministically rotates question templates while each template still has
- * candidates. Optional variety keys also balance variants inside one template.
- * Large pools therefore cannot drown out smaller, more distinctive round types
- * at the front of a public-room batch.
- *
- * When a template has no explicit variety key, hidden difficulty tiers become
- * its variants. This keeps approachable and demanding questions moving without
- * exposing separate player queues.
- *
  * @template {{ kind: string, varietyKey?: string, difficulty?: number }} T
  * @param {readonly T[]} values
  * @param {string} seed

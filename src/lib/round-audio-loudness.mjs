@@ -1,9 +1,6 @@
 import loudness from "../data/audio-loudness.json" with { type: "json" };
 
 /**
- * Gain that brings a round clip down to the feedback cues' loudness. Measured
- * once by `scripts/sync-audio-loudness.mjs`; unknown clips play at full gain.
- * A gain only ever attenuates, so a quiet clip is left alone.
  * @param {string | undefined} source
  */
 export function roundClipGain(source) {

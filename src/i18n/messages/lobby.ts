@@ -1,12 +1,4 @@
-/**
- * English text for this area. See `en.ts`.
- *
- * `[brackets]` mark the highlighted words of a sentence: `splitAccent` in `format.mjs` cuts the
- * text there, so a translation keeps one whole sentence and can move the highlight.
- * In plural messages `count` picks the form and a second slot prints the formatted number.
- */
 export const lobby = {
-  // Round type names: the round header, the lobby list, party setup and format previews.
   "game.trivia.label": "Classic Trivia",
   "game.shopkeeper.label": "Shopkeeper Rush",
   "game.spellLink.label": "Spell Link",
@@ -38,7 +30,6 @@ export const lobby = {
   "game.orderUp.hint": "Rank four, low to high",
   "game.flashback.hint": "Dota history and TI",
 
-  // Site header and footer of the arcade.
   "shell.header.home": "Queue Arcade home",
   "shell.header.tagline": "Dota 2 trivia",
   "shell.header.patch": "{game} · Patch {patch}",
@@ -54,7 +45,6 @@ export const lobby = {
   "shell.footer.legal":
     "Dota 2 is a trademark of Valve Corporation. Game assets belong to their respective rights holders. This project is not affiliated with Valve.",
 
-  // Lobby.
   "session.communityShare": "All players in this round type: {share}% right",
   "lobby.title": "Dota side quests",
   "lobby.titleAccent": "between matches",
@@ -79,7 +69,6 @@ export const lobby = {
   "lobby.live.joinNextRound": "Play now to join the next round.",
   "lobby.live.sameQuestion": "Connecting…",
 
-  // Room state, in the lobby and beside a round. One shape for any room size.
   "roomStatus.playing": { one: "{players} playing now", other: "{players} playing now" },
   "roomStatus.open": "Room open",
   "roomStatus.connectionInterrupted": "Connection lost · retrying",
@@ -89,7 +78,6 @@ export const lobby = {
   "roomStatus.voteFailed": "Answer not sent · try again",
   "roomStatus.voteDelayed": "Answer not confirmed yet · checking",
 
-  // Round frame and session rail.
   "session.round": "Round {number}",
   "session.roundGame": "Round {number} · {game}",
   "session.announcement": "Round {number}. {prompt}",
@@ -124,7 +112,6 @@ export const lobby = {
   "session.correctAverage": "Correct avg",
   "session.best": "Best",
 
-  // Shop instruction during a round.
   "shopAction.finishedItem": "Choose the finished item",
   "shopAction.recipeNotNeeded": "Pick the items, then press Build.",
   "shopAction.recipeIncluded": "Pick the items, then press Build.",
@@ -132,7 +119,6 @@ export const lobby = {
   "shopAction.sharedPart": "Choose the shared component",
   "shopAction.directUpgrade": "Choose the direct upgrade",
 
-  // Wait before the first full round. `{field}` is the name of the shop search field.
   "wait.heading": "Waiting for the next round",
   "wait.hint": "Until the next round",
   "wait.reconnecting": "Waiting to reconnect",
@@ -150,7 +136,6 @@ export const lobby = {
   "wait.demo.imageAlt": "Blink Dagger item icon",
   "wait.demo.gold": "{amount} gold",
 
-  // Format previews on party and profile cards.
   "preview.targetItem": "Target item",
   "preview.abilityDescription": "Ability description",
   "preview.fog": "Fog {number}",

@@ -77,7 +77,6 @@ function formatCountdown(milliseconds: number) {
   return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
 }
 
-/** Plays a round's clips in order. The clue stage sets how much of each clip the server sends. */
 function SoundButton({ round }: { round: DailyRoundPayload }) {
   const { t } = useLocale();
   const [playing, setPlaying] = useState(false);
@@ -395,7 +394,6 @@ export function DailyArcade({ siteUrl }: { siteUrl: string }) {
     [today],
   );
 
-  // Load the open round at the clue stage the player has reached.
   useEffect(() => {
     if (!today || !day || revealSlot !== null || nextSlot < 0) return;
     const controller = new AbortController();
@@ -417,7 +415,6 @@ export function DailyArcade({ siteUrl }: { siteUrl: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [today, nextSlot, stage, revealSlot, attempt]);
 
-  // Finish once, then show today's figures.
   useEffect(() => {
     if (!finishedAll || !today || !state || !day) return;
     const points = day.results.map((result) => result?.points ?? 0);

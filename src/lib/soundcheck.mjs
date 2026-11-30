@@ -25,15 +25,10 @@ function progressiveCutDuration(duration, stage, stages, profiles) {
   return Math.min(profile.maximum, Math.max(duration * profile.ratio, minimum));
 }
 
-/**
- * Returns the playable prefix, in seconds, for one audited Soundcheck clip.
- * Floors keep very short effects audible; caps stop long sounds becoming giveaways.
- */
 export function soundcheckCutDuration(duration, stage) {
   return progressiveCutDuration(duration, stage, SOUNDCHECK_REVEAL_STAGES, SOUNDCHECK_CUT_PROFILES);
 }
 
-/** Keep the source duration for audit checks, but skip any reviewed silent prefix. */
 export function soundcheckClipTiming(clip) {
   const startSeconds = clip?.startSeconds ?? 0;
   const sourceDuration = clip?.duration;
@@ -50,10 +45,6 @@ export function soundcheckClipTiming(clip) {
   return { startSeconds, duration: sourceDuration - startSeconds };
 }
 
-/**
- * The complete final pass needs a little more than one third of a 15-second
- * round so even the longest reviewed two-sound sequence can finish.
- */
 function timedAudioRevealStage(timeRemainingMs, roundDurationMs, finalSeconds) {
   if (timeRemainingMs <= finalSeconds * 1_000) return 3;
   if (timeRemainingMs <= (roundDurationMs * 2) / 3) return 2;
@@ -64,15 +55,10 @@ export function soundcheckRevealStage(timeRemainingMs, roundDurationMs) {
   return timedAudioRevealStage(timeRemainingMs, roundDurationMs, SOUNDCHECK_FINAL_REVEAL_SECONDS);
 }
 
-/** The complete Echo line needs the same seven-second window as Soundcheck. */
 export function echoHuntRevealStage(timeRemainingMs, roundDurationMs) {
   return timedAudioRevealStage(timeRemainingMs, roundDurationMs, ECHO_HUNT_FINAL_REVEAL_SECONDS);
 }
 
-/**
- * Echo Hunt opens with two deliberately terse fragments. The final stage
- * reveals the complete response so every round remains solvable.
- */
 export function echoHuntCutDuration(duration, stage) {
   return progressiveCutDuration(duration, stage, ECHO_HUNT_REVEAL_STAGES, ECHO_HUNT_CUT_PROFILES);
 }

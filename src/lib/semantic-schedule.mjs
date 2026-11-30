@@ -1,10 +1,5 @@
 import { seededShuffle, varietyShuffle } from "./variety.mjs";
 
-/**
- * A subject may return after twelve rounds, but never inside the previous eleven.
- * Twelve is coprime with the thirteen-format public rotation, so every format gets
- * an opportunity to use every subject slot.
- */
 export const SEMANTIC_REPEAT_GAP_ROUNDS = 11;
 export const SEMANTIC_SLOT_COUNT = SEMANTIC_REPEAT_GAP_ROUNDS + 1;
 export const SEMANTIC_SCHEDULE_CACHE_MAX = 64;
@@ -21,7 +16,6 @@ const ABILITY_VALUE_KINDS = new Set(["ability-damage", "cooldown", "mana-cost"])
 const ABILITY_HERO_PREFIX_ALIASES = new Map([["sandking", "sand_king"]]);
 const preparedScheduleCache = new WeakMap();
 
-/** Coprime cadence and slot counts let every format visit every subject slot. */
 export function semanticSlotCountForFormats(formats) {
   const gcd = (left, right) => (right ? gcd(right, left % right) : left);
   let count = SEMANTIC_SLOT_COUNT;
@@ -61,7 +55,6 @@ function heroKeyFromArtwork(src) {
   return typeof src === "string" ? (src.match(/\/heroes\/([^/?]+)\.png(?:[?#]|$)/)?.[1] ?? null) : null;
 }
 
-/** Build the small lookup needed to connect an ability sound back to its hero. */
 export function createSemanticSubjectContext(questions) {
   const abilityOwnerByKey = new Map();
   const heroSubjectByInternalKey = new Map();
@@ -102,10 +95,6 @@ export function createSemanticSubjectContext(questions) {
   return { abilityOwnerByKey };
 }
 
-/**
- * Return the main thing a player is being tested on. Different question IDs
- * about the same hero or item deliberately resolve to the same subject.
- */
 export function semanticSubjectForQuestion(question, context) {
   if (!question) return null;
 
@@ -179,11 +168,6 @@ function slotTargets(formatIndex, questionCount, formatCount, slotCount) {
   return targets;
 }
 
-/**
- * Give every semantic subject one global slot. A hero assigned to slot 4 can
- * therefore only appear on rounds whose number is 4 modulo the slot count, regardless
- * of which question family asks about that hero.
- */
 export function createSemanticSlotPlan(questions, formats, getFormat, seed, slotCount = SEMANTIC_SLOT_COUNT) {
   const context = createSemanticSubjectContext(questions);
   const formatIndexes = new Map(formats.map((format, index) => [format, index]));
@@ -253,11 +237,6 @@ export function createSemanticSlotPlan(questions, formats, getFormat, seed, slot
   return { context, subjectSlots, counts, targets };
 }
 
-/**
- * Build any slice of the infinite public schedule directly from its absolute
- * round numbers. No prior server state is required, so separate API processes
- * and separate 24-round batches still agree on every question.
- */
 export function createSemanticPublicDeck(
   questions,
   { formats, getFormat, seed, poolSeedForFormat, length, roundOffset = 0 },

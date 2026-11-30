@@ -5,7 +5,6 @@ import { triviaQuestions } from "@/lib/trivia";
 
 const previews = new Map<Locale, ReturnType<typeof formatPreviewsFromQuestions>>();
 
-/** Built once per language, from the same questions as the live rounds. */
 export function localizedFormatPreviews(locale: Locale) {
   let built = previews.get(locale);
   if (!built) {

@@ -61,16 +61,11 @@ function cleanupExpired(now) {
   }
 }
 
-/** Local Next and tests should not trip the production request cap. */
 export function rateLimitDisabled(env = process.env.NODE_ENV) {
   return env !== "production";
 }
 
 /**
- * Bound distinct identities admitted by one address across all route scopes.
- * Store admission in the same bounded map so its memory has no separate growth
- * path. Existing identities keep their budgets when admission is full.
- *
  * @param {{ key: string; identity: string; windowMs?: number; now?: number }} input
  */
 export function admitRateLimitIdentity(input) {
@@ -107,9 +102,6 @@ export function admitRateLimitIdentity(input) {
 }
 
 /**
- * In-process limit. Deployments with multiple instances must also enforce
- * shared limits at their ingress or in shared storage.
- *
  * @param {{ scope: string; key: string; limit: number; windowMs?: number; now?: number }} input
  */
 export function consumeRateLimit(input) {

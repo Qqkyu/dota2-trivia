@@ -9,10 +9,6 @@ import { logServerError } from "@/lib/server-diagnostics";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-/**
- * Check one daily answer on the server, then send the round with its answer. The player
- * gets one answer per round; the browser keeps the result, as the daily has no account.
- */
 export async function POST(request: NextRequest) {
   if (!requestOriginAllowed(request)) {
     return NextResponse.json({ error: "Invalid request origin." }, { status: 403 });
@@ -57,7 +53,6 @@ export async function POST(request: NextRequest) {
     try {
       await recordDailyCounts(day, dailyRoundMetrics(slot, result.points));
     } catch (error) {
-      // The count is for the owner's figures only; the player still gets the result.
       logServerError("daily.answer.count", error, { day, slot });
     }
     return NextResponse.json({ ...result, round }, { headers: { "Cache-Control": "no-store" } });

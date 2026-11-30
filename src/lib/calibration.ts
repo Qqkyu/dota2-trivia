@@ -18,7 +18,6 @@ export const REPORT_REASON_LABELS: Record<ReportReason, string> = {
   unclear: "Unclear",
 };
 
-/** What a player reads. The English labels above stay for the /ops dashboard. */
 export const REPORT_REASON_LABEL_KEYS: Record<ReportReason, MessageKey> = {
   incorrect: "round.report.reason.incorrect",
   outdated: "round.report.reason.outdated",
@@ -44,7 +43,6 @@ export interface CalibrationSignal {
   status: CalibrationStatus;
   label: string;
   recommendation: string;
-  /** The recommendation as a message, for the public dashboard. */
   adviceKey: MessageKey;
   adviceVars?: MessageVars;
   accuracy: number | null;

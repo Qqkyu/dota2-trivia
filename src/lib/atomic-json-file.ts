@@ -2,7 +2,6 @@ import { mkdir, open, rename, unlink } from "node:fs/promises";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 
-/** Rename committed the new file, but its durability could not be confirmed. */
 export class CommittedFileWriteError extends Error {
   constructor(cause: unknown) {
     super("The store file was replaced, but its directory could not be synchronized.", { cause });
@@ -38,7 +37,6 @@ export async function writeJsonAtomically(filePath: string, state: unknown) {
   }
 }
 
-/** Checks the same directory, write, sync, and rename operations used by the store. */
 export async function checkFileStoreWritable(filePath: string) {
   const probe = path.join(path.dirname(filePath), `.queue-arcade-health-${process.pid}-${randomUUID()}`);
   try {

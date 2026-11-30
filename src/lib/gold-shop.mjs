@@ -1,11 +1,3 @@
-/**
- * The gold shop: see docs/design/gold-shop.md.
- *
- * Everything here is derived from the run's round results and the purchases, so a late or
- * corrected result settles the same way every time. Records keep gold earned; the shop only
- * changes the gold a player can spend and the streak.
- */
-
 export const SHOP_ITEMS = Object.freeze({
   aegis: Object.freeze({ price: 300 }),
   rune: Object.freeze({ price: 200, payout: 400 }),
@@ -21,7 +13,6 @@ export function roundNumberFromId(roundId) {
 
 /**
  * @typedef {{ item: "aegis" | "rune", round: number }} ShopPurchase
- *   `round` is the first round the item covers: the round after the one it was bought in.
  * @typedef {{ id: string, correct: boolean, points: number }} ShopRoundResult
  */
 
@@ -45,7 +36,6 @@ export function goldShopState(records, purchases) {
   for (const record of records) {
     earned += record.points;
     const number = roundNumberFromId(record.id) ?? 0;
-    // A rune settles on the first round the player plays after buying it.
     for (const rune of runes) {
       if (rune.settledOn || number < rune.round) continue;
       rune.settledOn = record.id;
@@ -56,7 +46,6 @@ export function goldShopState(records, purchases) {
       streak += 1;
       continue;
     }
-    // The first miss after buying Aegis uses it, whatever the streak was.
     const shield = shields.find((entry) => !entry.usedOn && number >= entry.round);
     if (shield) shield.usedOn = record.id;
     else streak = 0;

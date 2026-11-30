@@ -37,7 +37,6 @@ function mac(secret, purpose, values) {
   return createHmac("sha256", key).update(JSON.stringify(values)).digest("hex");
 }
 
-/** Operator-side request signing. It does not change a trust policy. */
 export function ingressProbeAuthorization(env, nonce, expiresAt) {
   const config = settings(env);
   if (!config || !validNonce(nonce) || !Number.isSafeInteger(expiresAt))
@@ -46,7 +45,6 @@ export function ingressProbeAuthorization(env, nonce, expiresAt) {
   return `ArcadeIngress v1.${expiresAt}.${nonce}.${signature}`;
 }
 
-/** A response binds only this request's received Cloudflare header, never a raw address. */
 export function ingressProbeProof(env, nonce, address) {
   const config = settings(env);
   if (!config || !validNonce(nonce) || typeof address !== "string" || address.length > 256) return null;

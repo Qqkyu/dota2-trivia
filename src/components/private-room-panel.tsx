@@ -40,7 +40,6 @@ export interface PrivateRoomPlayer {
   host: boolean;
   self: boolean;
   score: number;
-  /** Nobody has heard from this tab for a while; seat and score are kept. */
   away: boolean;
 }
 
@@ -81,7 +80,6 @@ interface PrivateRoomPayload {
   };
   presence?: { activePlayers?: number };
   error?: string;
-  /** Machine-readable cause; `error` is in the player's language. */
   reason?: string;
 }
 
@@ -288,9 +286,7 @@ export function PrivateRoomPanel({
   onStarted: (code: string) => void;
   onWaitingChange?: (waiting: boolean) => void;
   onClose?: () => void;
-  /** The server no longer knows this party (it restarted, for example for a deploy). */
   onEnded?: () => void;
-  /** Message key, shown on the choose screen until the player acts. */
   notice?: string | null;
   onDismissNotice?: () => void;
 }) {
@@ -429,7 +425,6 @@ export function PrivateRoomPanel({
     (payload: PrivateRoomPayload) => {
       const next = asRoomView(payload);
       if (!next) return null;
-      // A response captured before the start must not return a running party to its lobby.
       if (next.waiting && (playActive || startedRef.current)) return null;
       const selfName = next.players.find((player) => player.self)?.name ?? "";
       if (selfName && !nameEditingRef.current) {
@@ -595,8 +590,6 @@ export function PrivateRoomPanel({
       } catch (cause) {
         if (abort.signal.aborted) return;
         if (cause instanceof Error && cause.name === "AbortError") return;
-        // A party this tab is in, or is playing, that the server no longer knows has ended:
-        // parties live in server memory, so a restart ends them. Two misses in a row rule out a fluke.
         if ((trackedCode || playActive) && (cause as { status?: number }).status === 404) {
           partyMissesRef.current += 1;
           if (partyMissesRef.current >= PARTY_GONE_AFTER_MISSES) {

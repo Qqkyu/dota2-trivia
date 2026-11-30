@@ -49,7 +49,6 @@ export function ShopkeeperStore({
   phase: GamePhase;
   selectedKey: string | null;
   crowd: CrowdResult;
-  /** A party has no Room split card, so the shares go on the grid. */
   showShares: boolean;
   onChoose: (itemKey: string) => void;
   onPick?: () => void;
@@ -156,8 +155,6 @@ export function ShopkeeperStore({
     setTooltip(null);
   };
 
-  // Enter picks the only item the search still shows. With no search and a
-  // full recipe draft, Enter builds it.
   const pickSingleMatch = useCallback(() => {
     const matches = searchShopItems(queryRef.current);
     if (matches.length === 1) {

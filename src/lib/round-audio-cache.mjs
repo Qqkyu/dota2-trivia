@@ -27,7 +27,6 @@ export function warmRoundAudio(roundId, clip, source) {
   return roundAudioCache.load(key, () => loadRoundAudio(source));
 }
 
-/** Cache each finite clue cut, including work that has not finished yet. */
 export function cachedAudioCut(source, seconds, contentType, cut, startSeconds = 0) {
   return cutAudioCache.load(JSON.stringify([source, seconds, contentType, startSeconds]), async () => ({
     bytes: await cut(),

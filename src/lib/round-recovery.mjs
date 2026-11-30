@@ -2,7 +2,6 @@ export const RECOVERY_ROUND_MAX = 24;
 export const RECOVERY_ROUND_ID_MAX = 512;
 export const RECOVERY_PARAM_MAX = RECOVERY_ROUND_MAX * (RECOVERY_ROUND_ID_MAX + 1);
 
-/** Ignore invalid recovery metadata without stopping the current round. */
 export function recoveryRoundNumbers(value, roomId, currentRoundNumber, privateStartedAt) {
   if (typeof value !== "string" || value.length > RECOVERY_PARAM_MAX) return [];
   const prefix = `${roomId}:round:`;

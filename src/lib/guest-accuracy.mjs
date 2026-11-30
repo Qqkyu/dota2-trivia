@@ -88,7 +88,6 @@ export function guestRoundIsSettled(storage, roundId, scope = {}) {
   );
 }
 
-/** Deduplicate lifetime persistence for this voter, independently of a tab's session. */
 export function markGuestRoundSettled(storage, roundId, scope = {}) {
   if (!storage || !validRoundId(roundId)) return false;
   forgetGuestPendingVote(storage, roundId, scope);
@@ -125,7 +124,6 @@ export function applyGuestLifetimeStats(stats, { correct, startedRun, nextScore 
   };
 }
 
-/** Keep recent run scores editable when a late vote changes the crowd bonus. */
 export function reconcileGuestRunBest(storage, runId, nextScore, previousBest) {
   let saved;
   try {

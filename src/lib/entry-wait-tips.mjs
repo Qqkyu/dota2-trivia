@@ -1,7 +1,4 @@
 /**
- * One tip at a time, like the Dota pause screen. Visuals use the live boards.
- * `body` is a message key.
- *
  * @type {readonly { id: string, body: import("../i18n/types").MessageKey }[]}
  */
 export const ENTRY_WAIT_TIPS = Object.freeze([

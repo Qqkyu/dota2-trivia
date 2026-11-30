@@ -1,7 +1,6 @@
 import type { DAILY_ESTIMATE_FAMILIES, DAILY_SLOTS } from "@/lib/daily.mjs";
 import type { PublicArcadeQuestion } from "@/lib/public-question";
 
-/** Daily shapes shared by the server and the browser. No catalog data lives here. */
 export type DailyGame = (typeof DAILY_SLOTS)[number];
 export type EstimateFamily = keyof typeof DAILY_ESTIMATE_FAMILIES;
 

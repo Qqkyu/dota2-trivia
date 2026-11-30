@@ -39,7 +39,6 @@ export async function GET(request: Request) {
       getAccountStoreHealth(),
       getAlphaStoreHealth(),
     ]);
-    // A fresh server takes traffic only when the switch cannot cut a party or a question.
     const now = Date.now();
     const handoff = await handoffReadiness({
       origin: configuredApplicationOrigin(request),

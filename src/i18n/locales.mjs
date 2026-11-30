@@ -1,6 +1,5 @@
 export const LOCALES = Object.freeze(["en", "ru"]);
 export const DEFAULT_LOCALE = "en";
-/** A language the player chose. Kept for a year; it holds nothing but the language code. */
 export const LOCALE_COOKIE = "queue_arcade_lang";
 export const LOCALE_COOKIE_MAX_AGE_SECONDS = 365 * 24 * 60 * 60;
 
@@ -10,8 +9,6 @@ export function isLocale(value) {
 }
 
 /**
- * The first language in Accept-Language that the site has, in the browser's order.
- *
  * @param {string | null | undefined} header
  */
 export function localeFromAcceptLanguage(header) {
@@ -30,8 +27,6 @@ export function localeFromAcceptLanguage(header) {
 }
 
 /**
- * A chosen language wins over the browser's.
- *
  * @param {string | null | undefined} cookieValue
  * @param {string | null | undefined} acceptLanguage
  */

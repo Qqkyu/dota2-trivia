@@ -31,8 +31,6 @@ export async function GET(request: NextRequest) {
 
   try {
     if (peek) {
-      // Only says whether the code is in use. The roster and chat stay with members:
-      // a party code can be three letters, so it is not a secret.
       const rateLimited = rateLimitRequest(request, "private-rooms-peek", code, 60);
       if (rateLimited) return rateLimited;
       if (!getPrivateRoom(code, Date.now())) {

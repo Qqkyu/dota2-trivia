@@ -21,17 +21,12 @@ function configuredRetentionDays() {
   return ALPHA_SESSION_RETENTION_DAYS;
 }
 
-/** A visit counts on its own; see alphaSessionKey in alpha-store.ts. */
 function hashesFor(identity: AlphaIdentity) {
   if ("sessionHash" in identity) return identity;
   const sessionHash = anonymousVoterHash("alpha-session", identity.sessionId);
   return { sessionHash, visitorHash: sessionHash };
 }
 
-/**
- * Stops a visit counting a round twice. A plain round ID would let a join with a player's
- * saved results link their visits, so the table keeps only this hash of visit and round.
- */
 function alphaRoundKey(sessionHash: string, roundId: string) {
   return `r1_${anonymousVoterHash("alpha-round", `${sessionHash}:${roundId}`)}`;
 }
@@ -212,7 +207,6 @@ export async function getAlphaSummary(now = Date.now()): Promise<ReturnType<type
   };
 }
 
-/** Add one to each counter for this daily. */
 export async function recordDailyCounts(day: number, metrics: string[]) {
   await ensureSchema();
   if (!metrics.length) return;

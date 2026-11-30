@@ -32,7 +32,6 @@ export interface StoredAlphaSession {
 interface AlphaFileState {
   version: 1;
   sessions: Record<string, StoredAlphaSession>;
-  /** Daily counters by daily number. Counts only; see daily.mjs. */
   daily?: Record<string, Record<string, number>>;
 }
 
@@ -172,7 +171,6 @@ async function mutate<T>(operation: (state: AlphaFileState) => T) {
       try {
         await persist(state);
       } catch (error) {
-        // A completed rename is already visible to readers and must also be visible in memory.
         if (error instanceof CommittedFileWriteError) runtime.statePromise = Promise.resolve(state);
         throw error;
       }
@@ -313,7 +311,6 @@ export async function deleteAlphaVisitor(voterId: string) {
   return fileDeleteVisitor(voterId);
 }
 
-/** Add one to each counter for this daily. */
 export async function recordDailyCounts(day: number, metrics: string[]) {
   if (usesPostgres()) return (await postgresStore()).recordDailyCounts(day, metrics);
   await mutate((state) => {
@@ -322,7 +319,6 @@ export async function recordDailyCounts(day: number, metrics: string[]) {
   });
 }
 
-/** Counters for each daily from `firstDay` to `lastDay`, inclusive. */
 export async function getDailyCounts(
   firstDay: number,
   lastDay: number,

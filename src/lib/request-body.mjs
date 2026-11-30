@@ -8,8 +8,6 @@ function cancelBody(body) {
 }
 
 /**
- * Read a small JSON request without buffering an unbounded stream.
- *
  * @param {Request} request
  * @param {{ maxBytes?: number; timeoutMs?: number }} [options]
  * @returns {Promise<{body: unknown} | {response: Response}>}

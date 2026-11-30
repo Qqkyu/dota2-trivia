@@ -29,7 +29,6 @@ function allowedUrl(source, hosts) {
   return url;
 }
 
-/** Enforce the same host, byte and time limits across every redirect and chunk. */
 export async function fetchMedia(source, { hosts, types, maxBytes, timeoutMs = 8_000, signal }) {
   const controller = new AbortController();
   const abort = () => controller.abort(signal.reason ?? new Error("Media request aborted."));
@@ -73,7 +72,6 @@ export async function fetchMedia(source, { hosts, types, maxBytes, timeoutMs = 8
   } finally {
     clearTimeout(timer);
     signal?.removeEventListener("abort", abort);
-    // Cancellation does not wait for an uncooperative remote stream to close.
     if (reader) void reader.cancel().catch(() => undefined);
     else void upstream?.body?.cancel().catch(() => undefined);
     controller.abort();

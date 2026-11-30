@@ -80,11 +80,6 @@ function estimateSubjects(questions: readonly TriviaQuestion[]) {
   return [...subjects.values()];
 }
 
-/**
- * Each slot walks through its own fixed order of the catalog, one question a day, so a
- * question repeats only after the whole pool has been used. The order is seeded with the
- * server secret: the catalog is public, but tomorrow's set must not be.
- */
 function dailyPools() {
   const secret = deckSeedSecret();
   if (cachedPools && cachedPools.secret === secret) return cachedPools.pools;
@@ -110,7 +105,6 @@ function dailyEntry(day: number, slot: number) {
   return pool[(day - 1) % pool.length];
 }
 
-/** The catalog question behind a daily round. Server only: media routes use it. */
 export function dailyQuestion(day: number, slot: number): TriviaQuestion | null {
   const entry = dailyEntry(day, slot);
   return DAILY_SLOTS[slot] === "estimate" ? null : (entry as TriviaQuestion);
@@ -140,11 +134,6 @@ function estimatePayload(subject: EstimateSubject, locale: Locale, revealed: boo
   }) as DailyEstimate;
 }
 
-/**
- * The only daily shape that reaches the browser. Recognition rounds go through the same
- * allow-list serializer as the live room. Before the player answers, nothing names the
- * right answer; `revealed` is set only after the answer is checked.
- */
 export function dailyRoundPayload(
   day: number,
   slot: number,
@@ -186,7 +175,6 @@ export function dailyRoundPayload(
   return { day, slot, game, stage: shownStage, maxStage: top, question };
 }
 
-/** Check one answer on the server and score it. Returns null for a malformed answer. */
 export function gradeDailyAnswer(
   day: number,
   slot: number,
@@ -219,10 +207,6 @@ export function gradeDailyAnswer(
   return { points, correct };
 }
 
-/**
- * The daily round behind a media request, for the image and audio routes. The player
- * chooses the clue stage; an image or clip never names the answer.
- */
 export function dailyMediaRound(roundId: string, stageParam: string | null, now = Date.now()) {
   const parsed = parseDailyRoundId(roundId);
   if (!parsed || !isOpenDailyNumber(parsed.day, now)) return null;

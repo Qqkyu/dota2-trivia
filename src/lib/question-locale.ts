@@ -20,7 +20,6 @@ interface QuestionText {
   valueOrder?: { cards?: Record<string, CardText>; values?: Record<string, { label?: string }> };
 }
 
-/** The fields this module changes; everything else on a question passes through. */
 interface LocalizableQuestion {
   id: string;
   eyebrow: string;
@@ -97,11 +96,6 @@ function translated<Question extends LocalizableQuestion>(question: Question, te
   return copy as Question;
 }
 
-/**
- * The question in the player's language. Identity, answers' order and the right answer never
- * change, so every player shares one round, one crowd and one score. The Russian text stays on
- * the server, like the catalog itself.
- */
 export function localizeQuestion<Question extends LocalizableQuestion>(question: Question, locale: Locale): Question {
   if (locale === "en") return question;
   const text = overlay[question.id];

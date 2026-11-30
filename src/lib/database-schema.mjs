@@ -161,7 +161,6 @@ async function createInitialSchema(sql) {
 
 /** @param {import("postgres").TransactionSql} sql */
 async function addRevealTimeAndAlphaOwnership(sql) {
-  // Existing results predate reveal filtering and must remain visible.
   await sql`
     ALTER TABLE queue_arcade_player_rounds
     ADD COLUMN reveal_at BIGINT NOT NULL DEFAULT 0
@@ -199,7 +198,6 @@ async function addRevealTimeAndAlphaOwnership(sql) {
 
 /** @param {import("postgres").TransactionSql} sql */
 async function addDailyCounts(sql) {
-  // Counts only, per daily number: no visit, player or answer is stored with them.
   await sql`
     CREATE TABLE queue_arcade_daily_counts (
       day INTEGER NOT NULL CHECK (day >= 1),
@@ -235,7 +233,6 @@ function validateMigrationVersions(rows) {
 }
 
 /**
- * Check deployment migrations using only SELECT privileges on the migration ledger.
  * @param {import("postgres").Sql} sql
  * @returns {Promise<void>}
  */
@@ -261,8 +258,6 @@ export async function verifyDatabaseSchema(sql) {
 }
 
 /**
- * Apply migrations under one database lock. All changes and ledger entries commit together.
- * The lock must precede table creation, including the migration ledger itself.
  * @param {import("postgres").Sql} sql
  * @returns {Promise<number[]>} Versions applied by this call.
  */
@@ -294,9 +289,6 @@ export async function migrateDatabase(sql) {
 }
 
 /**
- * Share initialization within a process and retry failures on the next request.
- * Production checks the ledger without DDL unless ARCADE_AUTO_MIGRATE=true.
- * Development migrations use a database lock to cover other processes too.
  * @param {import("postgres").Sql} sql
  * @returns {Promise<void>}
  */
@@ -333,10 +325,6 @@ export function databaseRetention(env = process.env) {
 export const REPORTER_RETENTION_DAYS = 90;
 
 /**
- * Run after migrations. Dry runs use a read-only transaction and do not create tables.
- * Saved player results and aggregate question statistics are not raw session data.
- * Reporter hashes only stop one player reporting a question twice; the report counts
- * live in the question statistics and stay.
  * @param {import("postgres").Sql} sql
  * @param {{ now?: number; roundRetentionHours?: number; alphaRetentionDays?: number; dryRun?: boolean }} options
  */
@@ -388,8 +376,6 @@ export async function cleanupDatabase(sql, options = {}) {
     const steamNonces = await transaction`DELETE FROM queue_arcade_steam_nonces WHERE expires_at <= ${now}`;
     const reporters =
       await transaction`DELETE FROM queue_arcade_question_reporters WHERE submitted_at < ${reportersBefore}`;
-    // Visits written before they were unlinked keep their links until they expire, about
-    // 2026-12-07. Both statements match nothing after that and can be removed.
     await transaction`
       UPDATE queue_arcade_alpha_sessions
       SET user_id = NULL, visitor_hash = session_hash

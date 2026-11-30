@@ -50,7 +50,6 @@ export function useSessionScore({
 
   const [shop, setShop] = useState<GoldShop>(EMPTY_SHOP);
 
-  /** The shop is derived from the results and purchases, so a late result settles the same way. */
   const refreshShop = useCallback((records: SessionRoundResult[]) => {
     const next = goldShopState(records, purchasesRef.current);
     setShop(next);

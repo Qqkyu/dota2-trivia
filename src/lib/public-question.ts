@@ -57,7 +57,6 @@ export interface PublicArcadeQuestion {
   audio?: {
     src: string;
     clips?: string[];
-    /** Per-clip attenuation to the feedback cues' loudness; see scripts/sync-audio-loudness.mjs. */
     gains?: number[];
   };
   soundcheck?: {
@@ -106,7 +105,6 @@ interface PublicQuestionRound {
   game: RoundGame;
   answerDeadline: number;
   answerDuration: number;
-  /** Set for a daily round, where the player opens each clue instead of a clock. */
   clueStage?: 1 | 2 | 3;
 }
 
