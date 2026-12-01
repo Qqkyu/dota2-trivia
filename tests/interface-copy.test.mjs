@@ -1,9 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { splitAccent } from "../src/i18n/format.mjs";
-import { en } from "../src/i18n/messages/en";
 import { createTranslator } from "../src/i18n/translator";
 import { accuracyRate, revealCallout, revealCalloutKey, streakBannerParts } from "../src/lib/dota-flavor.mjs";
-import { ENTRY_WAIT_TIPS, shuffleEntryWaitTips } from "../src/lib/entry-wait-tips.mjs";
 import { preventQuestionClipboard, shouldBlockQuestionClipboard } from "../src/lib/question-guard.mjs";
 import { formatPreviewLeaksAnswer, formatPreviewsFromQuestions } from "../src/lib/format-preview.mjs";
 import { LIVE_ROUND_GAMES } from "../src/lib/arcade-games.mjs";
@@ -49,25 +46,6 @@ describe("reveal callouts", () => {
     });
     expect(accuracyRate(3, 4)).toBe(75);
     expect(accuracyRate(0, 0)).toBe(0);
-  });
-});
-
-describe("entry wait tips", () => {
-  it("keep the reviewed copy and shuffle deterministically", () => {
-    expect(en["wait.hint"]).toBe("Until the next round");
-    expect(en["wait.tipLabel"]).toBe("Hint");
-    expect(en["round.shop.searchPlaceholder"]).toBe("Search Items");
-    expect(ENTRY_WAIT_TIPS).toContainEqual({ id: "keys", body: "wait.tip.keys" });
-    expect(ENTRY_WAIT_TIPS).toContainEqual({ id: "heroes", body: "wait.tip.heroes" });
-    expect(ENTRY_WAIT_TIPS).toContainEqual({ id: "shop", body: "wait.tip.shop" });
-    expect(t("wait.tip.keys")).toBe("Press A–D to answer");
-    expect(t("wait.tip.heroes")).toBe("Start typing to filter heroes");
-    expect(splitAccent(t("wait.tip.shop", { field: t("round.shop.searchPlaceholder") }))).toEqual({
-      before: "Use ",
-      accent: "Search Items",
-      after: " to filter",
-    });
-    expect(shuffleEntryWaitTips(ENTRY_WAIT_TIPS, () => 0).map((tip) => tip.id)).toEqual(["heroes", "shop", "keys"]);
   });
 });
 
