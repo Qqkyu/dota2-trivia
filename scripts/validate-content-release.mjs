@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
-import { dirname, join, resolve } from "node:path";
+import { basename, dirname, join, normalize, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { CLIENT_CONSTANT_AUDIT } from "./client-constant-audit.mjs";
 
@@ -32,11 +32,33 @@ async function collectFiles(root, directory, extension) {
   return paths;
 }
 
+const BROWSER_CHECK_ENTRY = /^(check-.*|visual-.*|.*-smoke)\.mjs$/;
+const RELATIVE_IMPORT = /(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)["'](\.{1,2}\/[^"']+)["']/g;
+
+async function contentScripts(root) {
+  const all = await collectFiles(root, "scripts", ".mjs");
+  const imports = new Map();
+  for (const path of all) {
+    const source = await readFile(join(root, path), "utf8");
+    imports.set(
+      path,
+      [...source.matchAll(RELATIVE_IMPORT)].map((match) => normalize(join(dirname(path), match[1]))),
+    );
+  }
+  const imported = new Set([...imports.values()].flat());
+  const pending = all.filter((path) => !imported.has(path) && !BROWSER_CHECK_ENTRY.test(basename(path)));
+  const reached = new Set();
+  while (pending.length) {
+    const path = pending.pop();
+    if (reached.has(path) || !imports.has(path)) continue;
+    reached.add(path);
+    pending.push(...imports.get(path));
+  }
+  return [...reached];
+}
+
 async function snapshot(root) {
-  const paths = [
-    ...(await collectFiles(root, "src/data", ".json")),
-    ...(await collectFiles(root, "scripts", ".mjs")),
-  ].sort();
+  const paths = [...(await collectFiles(root, "src/data", ".json")), ...(await contentScripts(root))].sort();
   const files = {};
   for (const path of paths) files[path] = sha256(await readFile(join(root, path)));
   const metadata = JSON.parse(await readFile(join(root, "src/data/trivia-meta.generated.json"), "utf8"));
@@ -64,7 +86,8 @@ export async function recordContentReview(root, { reviewedBy, evidence }) {
     gameplayPatch: current.gameplayPatch,
     sourceAudit: CLIENT_CONSTANT_AUDIT,
     evidence: { path: evidence, sha256: sha256(evidenceBytes) },
-    scope: "Committed catalog and content scripts. Original upstream downloads are not pinned by this record.",
+    scope:
+      "Committed catalog and the scripts that build or validate it. Browser checks, smoke and visual scripts, and helpers only they import are out of scope. Original upstream downloads are not pinned by this record.",
     files: current.files,
   };
   await mkdir(dirname(join(root, MANIFEST_PATH)), { recursive: true });
