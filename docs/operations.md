@@ -115,8 +115,9 @@ Sources: [Render Blueprints](https://render.com/docs/blueprint-spec),
 production build, private-data bundle boundary, and browser flows. It includes both native
 PulseAudio output and Web Audio sound checks. Install Chrome and ffmpeg on the test host,
 plus `pulseaudio` and `pulseaudio-utils` on Linux or a Docker engine on macOS. Native audio is recorded through a private null sink;
-no speaker output is needed. Set `TEST_DATABASE_URL` to a disposable Postgres database to
-include database migration and account-store regression tests.
+no speaker output is needed. The unit tests include the database migration and account-store
+regression tests. They run against a disposable PostgreSQL 17 that `pnpm test` starts, so install
+`postgresql@17`.
 
 The GitHub workflow additionally builds and scans the production image, runs its packaged
 migration CLI, boots that image against disposable Postgres, and checks headers, runtime

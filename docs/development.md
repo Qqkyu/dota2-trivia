@@ -238,7 +238,7 @@ pnpm exec playwright install chromium firefox webkit
 colima start --vm-type vz --cpu 6 --memory 8
 ```
 
-Use Node 22 (`.nvmrc`). The checks start the installed Google Chrome; `CHROME_BIN` selects another binary. `pnpm test` skips the PostgreSQL tests unless `TEST_DATABASE_URL` and `LAUNCH_DATABASE_TEST_URL` name a disposable PostgreSQL 17 database with password login, as in `.github/workflows/ci.yml`. Put `/opt/homebrew/opt/postgresql@17/bin` in `PG_BIN_DIR`.
+Use Node 22 (`.nvmrc`). The checks start the installed Google Chrome; `CHROME_BIN` selects another binary. `pnpm test` starts a disposable PostgreSQL 17 from `/opt/homebrew/opt/postgresql@17/bin`, runs the PostgreSQL tests against it, and deletes it after the run, also after a failure or Ctrl-C. `PG_BIN_DIR` selects another PostgreSQL 17 bin directory. To use your own disposable PostgreSQL 17 database with password login, set both `TEST_DATABASE_URL` and `LAUNCH_DATABASE_TEST_URL`, as in `.github/workflows/ci.yml`. `pnpm test` fails when it cannot get PostgreSQL 17. Without arguments, it also fails when a test skips. Arguments go to Vitest, for example `pnpm test tests/postgres-store.test.mjs`.
 
 With `pnpm dev` running, use `pnpm check:sounds` for feedback sound changes. It opens its own muted Chrome,
 uses real mouse and keyboard input, and checks both native PulseAudio output and decoded Web Audio samples. Install Chrome and ffmpeg on the test host, plus `pulseaudio` and `pulseaudio-utils` on Linux or a Docker engine on macOS. It covers

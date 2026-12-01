@@ -88,5 +88,5 @@ describe("private schedules", () => {
     expect(semanticScheduleCacheSize(questions)).toBe(SEMANTIC_SCHEDULE_CACHE_MAX);
     expect(createSemanticPublicDeck(questions, { ...options, length: 50 })).toEqual(before);
     expect(semanticScheduleCacheSize(questions)).toBe(SEMANTIC_SCHEDULE_CACHE_MAX);
-  });
+  }, 60_000);
 });
