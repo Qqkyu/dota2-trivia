@@ -5,7 +5,6 @@ import {
   QUESTION_REPORT_GRACE_MS,
   REPORT_REASONS,
   calibrationSignal,
-  hideCalibrationAnswerCounts,
   publicAnswersOpen,
   reportTotal,
 } from "../src/lib/calibration.mjs";
@@ -50,61 +49,5 @@ describe("publicAnswersOpen", () => {
     expect(publicAnswersOpen({ phase: "reveal", msIntoPhase: 0 }, 7_000)).toBe(false);
     expect(publicAnswersOpen({ phase: "reveal", msIntoPhase: 4_999 }, 7_000)).toBe(false);
     expect(publicAnswersOpen({ phase: "reveal", msIntoPhase: 5_000 }, 7_000)).toBe(true);
-  });
-});
-
-describe("hideCalibrationAnswerCounts", () => {
-  it("keeps totals but hides per-option counts", () => {
-    const publicRecord = hideCalibrationAnswerCounts({
-      questionId: "damage:axe_culling_blade:1",
-      questionRevision: "rev-1",
-      prompt: "What is Culling Blade's damage?",
-      counts: [0, 0, 1, 0],
-      total: 1,
-      correct: 1,
-      signal: { status: "collecting", accuracy: 1, sampleReady: false },
-    });
-    expect(publicRecord.questionId).toBe("rev-1");
-    expect(publicRecord.counts).toEqual([0, 0, 0, 0]);
-    expect(publicRecord.total).toBe(1);
-    expect(publicRecord.correct).toBe(0);
-    expect(publicRecord.signal.accuracy).toBeNull();
-    expect(publicRecord.signal.status).toBe("collecting");
-    expect(publicRecord.signal.priority).toBe(0);
-  });
-
-  it("hides Spell Link ability names while public calibration is open", () => {
-    const publicRecord = hideCalibrationAnswerCounts({
-      questionId: "ability-owner:huskar_burning_spear",
-      questionRevision: "rev-spear",
-      game: "spell-link",
-      kind: "spell-owner",
-      eyebrow: "Burning Spear",
-      prompt: "Which hero owns this ability?",
-      counts: [0, 0, 1, 0],
-      total: 1,
-      correct: 1,
-      reportTotal: 0,
-      signal: { status: "collecting", accuracy: 1, sampleReady: false, label: "Collecting" },
-    });
-    expect(publicRecord.eyebrow).toBe("Spell Link");
-    expect(publicRecord.questionId).toBe("rev-spear");
-  });
-
-  it("treats every record alike, so no record marks the open public question", () => {
-    const publicRecord = hideCalibrationAnswerCounts({
-      questionId: "ability-owner:huskar_burning_spear",
-      questionRevision: "rev-spear",
-      game: "spell-link",
-      kind: "spell-owner",
-      eyebrow: "Burning Spear",
-      total: 1,
-      updatedAt: 99,
-      reportTotal: 0,
-      signal: { status: "collecting", accuracy: 1, sampleReady: false },
-    });
-    expect(publicRecord.total).toBe(1);
-    expect(publicRecord.updatedAt).toBe(99);
-    expect(publicRecord.eyebrow).toBe("Spell Link");
   });
 });

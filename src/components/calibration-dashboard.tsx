@@ -21,6 +21,9 @@ import { SiteFooter } from "@/components/site-footer";
 import { useLocale } from "@/i18n/provider";
 import { REPORT_REASON_LABEL_KEYS, type ReportReason } from "@/lib/calibration";
 import type { CalibrationRecord, CalibrationSnapshot } from "@/lib/calibration-data";
+import type { PublicCalibrationRecord, PublicCalibrationSnapshot } from "@/lib/public-calibration";
+
+type CalibrationRow = CalibrationRecord | PublicCalibrationRecord;
 import type { QuestionReviewState } from "@/lib/question-review";
 import styles from "./calibration-dashboard.module.css";
 import { firstPartyArtSrc } from "@/lib/steam-art.mjs";
@@ -33,18 +36,18 @@ function percentage(value: number | null) {
   return value === null ? "—" : `${Math.round(value * 100)}%`;
 }
 
-function expectedBand(record: CalibrationRecord) {
+function expectedBand(record: CalibrationRow) {
   return `${Math.round(record.signal.expectedMinimum * 100)}–${Math.round(record.signal.expectedMaximum * 100)}%`;
 }
 
-function leadingReport(record: CalibrationRecord) {
+function leadingReport(record: CalibrationRow) {
   const result = (Object.entries(record.reports) as Array<[ReportReason, number]>).sort(
     (left, right) => right[1] - left[1],
   )[0];
   return result && result[1] > 0 ? result[0] : null;
 }
 
-function matchesFilter(record: CalibrationRecord, filter: CalibrationFilter) {
+function matchesFilter(record: CalibrationRow, filter: CalibrationFilter) {
   if (filter === "review") return record.review.status === "open";
   if (filter === "reported") return record.reportTotal > 0;
   if (filter === "reviewed") return record.review.status === "reviewed";
@@ -57,7 +60,7 @@ export function CalibrationDashboard({
   logoUrl,
   canReview,
 }: {
-  snapshot: CalibrationSnapshot;
+  snapshot: CalibrationSnapshot | PublicCalibrationSnapshot;
   logoUrl: string;
   canReview: boolean;
 }) {
@@ -65,7 +68,7 @@ export function CalibrationDashboard({
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<CalibrationFilter>("all");
   const [page, setPage] = useState(0);
-  const [records, setRecords] = useState(snapshot.records);
+  const [records, setRecords] = useState<CalibrationRow[]>(snapshot.records);
   const [savingQuestion, setSavingQuestion] = useState<string | null>(null);
   const [reviewError, setReviewError] = useState<string | null>(null);
   const normalizedQuery = query.trim().toLowerCase();
@@ -95,7 +98,7 @@ export function CalibrationDashboard({
     [records],
   );
 
-  async function updateReview(record: CalibrationRecord, state: QuestionReviewState) {
+  async function updateReview(record: CalibrationRow, state: QuestionReviewState) {
     setSavingQuestion(record.questionId);
     setReviewError(null);
     try {

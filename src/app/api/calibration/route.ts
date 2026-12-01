@@ -4,8 +4,7 @@ import { preflightRateLimit, rateLimitRequest, readJsonBody, requestOriginAllowe
 import {
   forgetSharedCalibrationSnapshot,
   getCalibrationSnapshot,
-  getSharedCalibrationSnapshot,
-  publicCalibrationSnapshot,
+  getPublicCalibrationSnapshot,
 } from "@/lib/calibration-data";
 import { DEFAULT_GAME_ID, GAME_CATALOGS, isGameId } from "@/lib/game-catalogs";
 import { questionCalibrationRevision } from "@/lib/question-revision.mjs";
@@ -28,8 +27,10 @@ export async function GET(request: NextRequest) {
   try {
     const user = await sessionUserForRequest(request).catch(() => null);
     const reviewer = isQuestionReviewer(user);
-    const snapshot = reviewer ? await getCalibrationSnapshot(candidate) : await getSharedCalibrationSnapshot(candidate);
-    return NextResponse.json(reviewer ? snapshot : publicCalibrationSnapshot(snapshot, requestLocale(request)), {
+    const snapshot = reviewer
+      ? await getCalibrationSnapshot(candidate)
+      : await getPublicCalibrationSnapshot(candidate, requestLocale(request));
+    return NextResponse.json(snapshot, {
       headers: {
         "Cache-Control": "no-store",
       },
