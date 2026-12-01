@@ -10,13 +10,11 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const failures = [];
 const read = (path) => readFile(join(root, path), "utf8");
 
-const [profile, steamAvatar, nextConfig, roundsRoute, roundAudioRoute, roundAudioCache] = await Promise.all([
+const [profile, steamAvatar, nextConfig, roundsRoute] = await Promise.all([
   read("src/app/profile/page.tsx"),
   read("src/components/steam-avatar.tsx"),
   read("next.config.mjs"),
   read("src/app/api/rounds/route.ts"),
-  read("src/app/api/round-audio/route.ts"),
-  read("src/lib/round-audio-cache.mjs"),
 ]);
 
 if (ROOM_SYNC_HEARTBEAT_MS !== 5_000) {
@@ -55,13 +53,6 @@ if (
 
 if (!roundsRoute.includes('"Cache-Control": "no-store"')) {
   failures.push("Player-specific live-round snapshots must remain uncacheable.");
-}
-
-if (
-  !roundAudioRoute.includes('"Cache-Control": "private, max-age=60"') ||
-  !roundAudioCache.includes('"Cache-Control": "private, max-age=60"')
-) {
-  failures.push("Answer-sensitive round audio must remain private rather than entering a shared cache.");
 }
 
 if (failures.length) {

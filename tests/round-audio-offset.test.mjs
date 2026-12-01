@@ -134,6 +134,16 @@ describe("round audio during answering", () => {
   });
 });
 
+describe("round audio caching", () => {
+  it.each(["answering", "reveal"])("keeps %s audio out of shared caches", async (phase) => {
+    const request = setup({ phase });
+    for (const response of [await GET(request()), await GET(request("", { Range: "bytes=44-45" }))]) {
+      expect(response.status).toBeLessThan(300);
+      expect(response.headers.get("cache-control")).toBe("private, max-age=60");
+    }
+  });
+});
+
 describe("round audio after the reveal", () => {
   it("applies byte ranges to the trimmed clip, and HEAD warms it with an empty 204", async () => {
     const request = setup({ phase: "reveal" });
