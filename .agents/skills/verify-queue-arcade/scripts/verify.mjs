@@ -4,7 +4,17 @@
 
 import { execFileSync, spawn } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
-import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  closeSync,
+  existsSync,
+  mkdirSync,
+  openSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { createServer } from "node:net";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -172,6 +182,17 @@ async function stopGroup(pid) {
 const runDir = (run) => path.join(RUN_ROOT, `${RUN_PREFIX}${run}`);
 const statePath = (run) => path.join(runDir(run), "state.json");
 
+/** True when the run folder is this checkout, or one holds the other, so cleanup would delete the checkout. */
+function runDirOverlapsRepo(run) {
+  const dir = path.join(realpathSync(RUN_ROOT), `${RUN_PREFIX}${run}`);
+  const repo = realpathSync(REPO);
+  return dir === repo || repo.startsWith(dir + path.sep) || dir.startsWith(repo + path.sep);
+}
+
+const overlapAdvice = (run) =>
+  `the run folder ${runDir(run)} is this checkout (${REPO}), and cleanup deletes the run folder. ` +
+  `Use another --run, or put the git worktree at a path that does not start with ${RUN_ROOT}/${RUN_PREFIX}.`;
+
 function allRuns() {
   return readdirSync(RUN_ROOT)
     .filter((name) => name.startsWith(RUN_PREFIX) && existsSync(path.join(RUN_ROOT, name, "state.json")))
@@ -241,6 +262,7 @@ async function launch(flags) {
   const run = typeof flags.run === "string" ? flags.run : new Date().toISOString().replace(/\D/g, "").slice(2, 14);
   if (!/^[\w-]+$/.test(run)) fail("--run may contain only letters, digits, - and _.");
   if (existsSync(statePath(run))) fail(`run "${run}" already exists. Use another --run or clean it up.`);
+  if (runDirOverlapsRepo(run)) fail(overlapAdvice(run));
   const dir = runDir(run);
   const evidence = path.join(EVIDENCE_ROOT, run);
   mkdirSync(path.join(dir, "data"), { recursive: true });
@@ -378,6 +400,7 @@ async function cleanup(flags) {
     const state = readState(run);
     for (const player of Object.values(state.players)) await stopGroup(player.pid);
     await stopGroup(state.server?.pid);
+    if (runDirOverlapsRepo(run)) fail(`stopped run "${run}", but kept its folder: ${overlapAdvice(run)}`);
     rmSync(runDir(run), { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     const evidence = existsSync(state.evidenceDir)
       ? readdirSync(state.evidenceDir, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile())
