@@ -144,9 +144,6 @@ export function useRoomPolling({
     // deadline is simply stale, so sync again now.
     if (delay === 0 && activeDeadline !== null && lastSnapshotRequestedAt > activeDeadline) return;
 
-    // Keep forcing syncs until a snapshot changes these inputs. If the deadline
-    // poll itself stalls, nothing else forces a replacement before the 10 s
-    // timeout (#70). The sync gate reuses a poll that is still young.
     let timeout = 0;
     const wake = () => {
       setNow(Date.now());

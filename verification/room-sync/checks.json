@@ -1,0 +1,42 @@
+{
+  "spec": "RoomSync.tla",
+  "generator": "code-tables.mjs",
+  "source": "src/lib/room-sync.mjs",
+  "tickConstant": "TickMs",
+  "msConstants": {
+    "TimeoutTicks": "ROOM_SYNC_REQUEST_TIMEOUT_MS",
+    "FloorTicks": "ROOM_SYNC_FORCE_REPLACE_AFTER_MS",
+    "RetryTicks": "ROOM_SYNC_OVERDUE_RETRY_MS",
+    "HeartbeatTicks": "ROOM_SYNC_HEARTBEAT_MS"
+  },
+  "checks": [
+    {
+      "config": "StalledDeadlinePoll.cfg",
+      "models": "current",
+      "expect": "pass"
+    },
+    {
+      "config": "SlowLink.cfg",
+      "models": "current",
+      "expect": "pass"
+    },
+    {
+      "config": "Bug70-StalledDeadlinePoll.cfg",
+      "models": "3b37bd9..23e67f2^",
+      "expect": "FreshByBound",
+      "story": "#70: a stalled poll at the deadline was replaced only by the 10 s timeout"
+    },
+    {
+      "config": "Bug42-SlowLink.cfg",
+      "models": "fd5dfbc..3b37bd9^",
+      "expect": "FreshByBound",
+      "story": "#42: the 5 s timeout aborted every 6 s poll on a 3G link"
+    },
+    {
+      "config": "NoBackoff-SlowLink.cfg",
+      "models": "23e67f2 without the doubling in roomSyncForceReplaceAfter",
+      "expect": "FreshByBound",
+      "story": "the #70 retry loop without backoff aborts every 3 s poll"
+    }
+  ]
+}
