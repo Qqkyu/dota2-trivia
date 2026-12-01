@@ -2320,46 +2320,6 @@
     "patch": "7.41f"
   },
   {
-    "id": "aghanim-upgrade:doom_bringer:scepter",
-    "kind": "aghanim-upgrade",
-    "varietyKey": "aghanim:scepter:existing",
-    "category": "Abilities",
-    "difficulty": 2,
-    "eyebrow": "Upgrade effect",
-    "prompt": "Whose upgrade is this?",
-    "answers": [
-      "Tusk",
-      "Bristleback",
-      "Earthshaker",
-      "Doom"
-    ],
-    "answerImages": [
-      "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/tusk.png",
-      "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/bristleback.png",
-      "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/earthshaker.png",
-      "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/doom_bringer.png"
-    ],
-    "answerImageKind": "hero",
-    "correctIndex": 3,
-    "explanation": "Doom's Aghanim's Scepter upgrades Doom. The ultimate applies Break and also affects enemies near its target; self-cast instead affects enemies around the caster.",
-    "aghanim": {
-      "effect": "The ultimate applies Break and also affects enemies near its target; self-cast instead affects enemies around the caster.",
-      "upgradeType": "scepter",
-      "upgradeMode": "existing",
-      "abilityName": "Doom",
-      "audit": {
-        "clientAbilityKey": "doom_bringer_doom",
-        "clientBuild": "6882",
-        "reviewedAt": "2026-10-06"
-      }
-    },
-    "source": {
-      "label": "Valve hero data: Doom",
-      "url": "https://www.dota2.com/datafeed/herodata?language=english&hero_id=69"
-    },
-    "patch": "7.41f"
-  },
-  {
     "id": "aghanim-upgrade:spirit_breaker:shard",
     "kind": "aghanim-upgrade",
     "varietyKey": "aghanim:shard:new",

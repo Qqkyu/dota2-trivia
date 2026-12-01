@@ -38,11 +38,16 @@ function answerChoices(record, recordIndex) {
   return { ordered, correctIndex };
 }
 
-const questions = source.upgrades.map((record, index) => {
+// The last clue shows the ability name. When it is also the hero's name, the round names its answer (#77).
+const namesItsHero = (record, hero) => record.abilityName.toLowerCase() === hero?.name.toLowerCase();
+
+const questions = source.upgrades.flatMap((record, index) => {
   if (!record.source?.url || !record.sourceSha256 || !record.sourceRetrievedAt) {
     throw new Error(`${record.heroKey} is missing its reviewed Valve source.`);
   }
   const hero = heroesByKey.get(record.heroKey);
+  if (namesItsHero(record, hero)) return [];
+  // The source index keeps every other question's answer order stable.
   const { ordered, correctIndex } = answerChoices(record, index);
   const upgradeLabel = record.upgradeType === "scepter" ? "Aghanim's Scepter" : "Aghanim's Shard";
   const action = record.upgradeMode === "new" ? "grants" : "upgrades";
