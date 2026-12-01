@@ -577,7 +577,23 @@ async function browserCommand(command, positional, flags) {
             timeout,
           });
         } else if (typeof flags.expr === "string") {
-          await page.waitForFunction(flags.expr, null, { timeout });
+          // waitForFunction with a string builds a function in the page, which the app's CSP blocks.
+          // page.evaluate with a string runs outside that CSP, so poll it instead.
+          const deadline = Date.now() + timeout;
+          let last;
+          for (;;) {
+            let value = false;
+            try {
+              value = await page.evaluate(flags.expr);
+              last = value;
+            } catch (error) {
+              last = String(error.message ?? error).split("\n")[0];
+            }
+            if (value) break;
+            if (Date.now() >= deadline)
+              fail(`wait --expr timed out after ${timeout} ms. Last value: ${JSON.stringify(last)}`);
+            await delay(250);
+          }
         } else {
           await requireLocator(page, flags, command).first().waitFor({ state: "visible", timeout });
         }
