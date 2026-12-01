@@ -95,8 +95,6 @@ export function SessionRail({
 }: SessionRailProps) {
   const { t, number } = useLocale();
   const answered = number(crowd.total);
-  // The same shape for a room of one as for a full room; no "only you" copy.
-  // Populated reveals use this same rail position for the single Room split card.
   const roomLine =
     phase === "answering" ? t("session.lockedSoFar", { count: crowd.total, answers: answered }) : "\u00a0";
   const showSplit = phase === "reveal" && crowd.total > 0;
@@ -115,7 +113,6 @@ export function SessionRail({
         </div>
       </div>
 
-      {/* Always rendered with the same size, so nothing moves between phases. */}
       <div className={own.shop} role="group" aria-label={t("shop.region")} data-testid="gold-shop">
         {(["aegis", "rune"] as const).map((item) => {
           const atReveal = phase === "reveal";

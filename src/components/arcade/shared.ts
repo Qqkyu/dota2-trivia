@@ -119,12 +119,10 @@ export interface LobbyPulse {
     answerDuration: number;
     nextGame: RoundGame | null;
   } | null;
-  /** The server clock when this pulse was produced; rendered as-is until the client ticks. */
   serverNow: number;
   serverOffset: number;
 }
 
-/** What the server sends: the page embeds one of these so the first paint has the real clock. */
 export interface LobbyPulsePayload {
   activePlayers: number;
   serverNow: number;

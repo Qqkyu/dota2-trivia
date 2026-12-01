@@ -6,7 +6,6 @@ import { localizedFormatPreviews } from "@/lib/format-preview-locale";
 import { getLocale } from "@/i18n/server";
 import { lobbyPulseSnapshot } from "@/lib/lobby-pulse";
 
-// Canonical for the lobby only; every other page sets its own or opts out of indexing.
 export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 interface HomeProps {

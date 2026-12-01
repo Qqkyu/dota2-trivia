@@ -11,7 +11,6 @@ type RoundFeedbackProps = Pick<
 > &
   Pick<ReturnType<typeof deriveRoundView>, "resultCallout" | "liveAward">;
 
-/** A reserved line keeps the outcome beside the clock and the header height stable. */
 export function RoundFeedback({
   phase,
   roundAward,

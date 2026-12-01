@@ -16,7 +16,6 @@ import { REVEAL_DURATION_MS } from "./shared";
 
 import type { useArcadeRoom } from "./use-arcade-room";
 
-/** Values the round views derive from room state on every render. */
 export function deriveRoundView(room: ReturnType<typeof useArcadeRoom>) {
   const {
     phase,

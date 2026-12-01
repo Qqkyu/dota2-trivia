@@ -321,7 +321,6 @@ export function QueueArcade({
                 data-urgent={phase === "answering" && answerRemaining <= 5_000 ? "true" : "false"}
                 data-phase={phase}
               >
-                {/* Always rendered, so the clock does not move at the reveal. */}
                 <span className={styles.timerLabel} data-visible={phase === "reveal" ? "true" : "false"}>
                   <span className={styles.timerLabelFull}>{t("lobby.live.nextRoundIn")}</span>
                   <span className={styles.timerLabelShort}>{t("session.nextRoundShort")}</span>

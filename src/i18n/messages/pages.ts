@@ -1,9 +1,6 @@
-/** English text for this area. See `en.ts`. */
 export const pages = {
-  // Shared by API routes.
   "api.rateLimited": "Too many requests. Please wait a moment.",
 
-  // Party panel.
   "party.chat.log": "Party messages",
   "party.chat.empty": "No messages yet.",
   "party.chat.placeholder": "Message",
@@ -38,7 +35,6 @@ export const pages = {
   "party.chooseRounds": "Choose round types",
   "party.ended": "The server restarted, so this party ended.",
 
-  // Party errors the panel writes itself.
   "party.error.requestFailed": "Request failed.",
   "party.error.timeout": "Request timed out. Try again.",
   "party.error.nameTaken": "That name is taken.",
@@ -55,7 +51,6 @@ export const pages = {
   "party.error.codeFormat": "Use {min}-{max} letters or numbers.",
   "party.error.nameEmpty": "Type a name.",
 
-  // Party errors from /api/private-rooms. The panel shows `error` as it arrives.
   "party.error.origin": "Invalid request origin.",
   "party.error.fields": "Missing private-room fields.",
   "party.error.chatFields": "Missing chat fields.",
@@ -79,7 +74,6 @@ export const pages = {
   "party.error.pickCode": "Pick a party code.",
   "party.error.updateRoom": "Could not update the private room.",
 
-  // Profile.
   "profile.eyebrow": "Personal records",
   "profile.unavailable.title": "Your profile is unavailable.",
   "profile.unavailable.body": "We could not load your records. Try again when the connection returns.",
@@ -126,7 +120,6 @@ export const pages = {
   "profile.clue.2": "Second clue",
   "profile.clue.3": "Third clue",
 
-  // Sample cards for /profile?recordsPreview=short|long.
   "profile.sample.category.items": "Items",
   "profile.sample.category.recipes": "Recipes",
   "profile.sample.category.abilities": "Abilities",
@@ -146,7 +139,6 @@ export const pages = {
   "profile.sample.flashback.eyebrow": "The first Aegis",
   "profile.sample.flashback.prompt": "Who won the first The International?",
 
-  // Calibration lab.
   "calibration.busy.title": "Calibration Lab is busy.",
   "calibration.busy.body": "It was opened many times in the last minute. Try again in a minute.",
   "calibration.brand": "Calibration lab",
@@ -231,7 +223,6 @@ export const pages = {
   "calibration.empty.body": "Try a broader search or another calibration filter.",
   "calibration.footer": "Aggregates only · no raw player IDs · {count} reviewed",
 
-  // Privacy page. Slots marked {email}, {link} and so on hold links or code.
   "privacy.title": "Privacy, without fog.",
   "privacy.intro":
     "Queue Arcade is a free fan project. You can play without an account. This page lists what the site stores, why, who else processes it, and for how long.",
@@ -300,7 +291,6 @@ export const pages = {
     "You can also complain to a data protection authority, such as the Polish {uodo} or the authority where you live.",
   "privacy.updated": "Last updated {date}.",
 
-  // Site frame.
   "site.tagline": "Dota 2 trivia",
   "footer.tagline": "Queue Arcade",
   "footer.profile": "Profile",
@@ -309,7 +299,6 @@ export const pages = {
   "footer.legal":
     "Dota 2 is a trademark of Valve Corporation. Game assets belong to their respective rights holders. This project is not affiliated with Valve.",
 
-  // Crash screens.
   "crash.app.eyebrow": "Arcade interrupted",
   "crash.app.title": "That round crashed.",
   "crash.app.body": "Your connected records are safe. Retry the view or return to the lobby.",
@@ -320,7 +309,6 @@ export const pages = {
   "crash.lobby": "Return to lobby",
   "crash.reference": "Reference · {digest}",
 
-  // Page metadata.
   "meta.title": "Queue Arcade — Dota 2 trivia and minigames between matches",
   "meta.description":
     "Free Dota 2 trivia for the wait between Find Match and Accept: 15-second rounds on heroes, items, spells, voice lines and patch history, with the whole room's answers at every reveal.",

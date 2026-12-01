@@ -3,10 +3,6 @@ export function accuracyRate(correct, answered) {
   return Math.round((correct / answered) * 100);
 }
 
-/**
- * Live reveal line. First Blood is the session's first correct; then the kill-streak announcer.
- * The result is a stable id for logic and `data-callout`. `revealCalloutKey` gives the text a player reads.
- */
 export function revealCallout({ correct, timedOut, firstBlood, streak }) {
   if (timedOut) return "Time expired";
   if (!correct) return "Incorrect";
@@ -29,8 +25,6 @@ const REVEAL_CALLOUT_KEYS = Object.freeze({
 });
 
 /**
- * The text of a result callout. Kill-streak ids have no text of their own: they read as the banner.
- *
  * @param {string} callout
  * @returns {import("../i18n/types").MessageKey}
  */
@@ -51,8 +45,6 @@ const STREAK_BANNER_KEYS = Object.freeze({
 });
 
 /**
- * Kill-feed sentence from dota_english.txt, with the colored phrase split out.
- *
  * @param {string} callout
  * @param {unknown} playerName
  * @param {import("../i18n/translator").Translate} t

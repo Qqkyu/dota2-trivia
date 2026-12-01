@@ -1,4 +1,3 @@
-/** The round identities shown inside the one public arcade. */
 export const LIVE_ROUND_GAMES = Object.freeze([
   "trivia",
   "shopkeeper",
@@ -12,7 +11,6 @@ export const LIVE_ROUND_GAMES = Object.freeze([
   "flashback",
 ]);
 
-/** Message keys for the name of each round identity. */
 export const ROUND_GAME_LABEL_KEYS = Object.freeze({
   trivia: "game.trivia.label",
   shopkeeper: "game.shopkeeper.label",
@@ -26,7 +24,6 @@ export const ROUND_GAME_LABEL_KEYS = Object.freeze({
   flashback: "game.flashback.label",
 });
 
-/** Message keys for the shorter names in the lobby list. */
 export const ROUND_GAME_SHORT_LABEL_KEYS = Object.freeze({
   trivia: "game.trivia.short",
   shopkeeper: "game.shopkeeper.short",
@@ -40,7 +37,6 @@ export const ROUND_GAME_SHORT_LABEL_KEYS = Object.freeze({
   flashback: "game.flashback.short",
 });
 
-/** A few words on what each round asks, for players who have not seen it yet. */
 export const ROUND_GAME_HINT_KEYS = Object.freeze({
   trivia: "game.trivia.hint",
   shopkeeper: "game.shopkeeper.hint",
@@ -54,16 +50,9 @@ export const ROUND_GAME_HINT_KEYS = Object.freeze({
   flashback: "game.flashback.hint",
 });
 
-/** Queue Arcade has one shared public room. Round identities are not separate queues. */
 export const PUBLIC_ARCADE_MODE = "mixed";
 export const LIVE_ARCADE_MODES = Object.freeze([PUBLIC_ARCADE_MODE]);
 
-/**
- * A thirteen-round cadence based on genuinely different question loops rather than
- * old lobby modes. Related Classic and Shopkeeper templates share a slot, so a
- * one-loop challenge can no longer receive the weight of an entire question
- * library. The order deliberately separates rounds from the same family.
- */
 export const PUBLIC_ROUND_FORMATS = Object.freeze([
   "classic-ability-values",
   "fogged-vision",
@@ -144,7 +133,6 @@ export function isLiveRoundGame(value) {
   return LIVE_ROUND_GAMES.includes(value);
 }
 
-/** Map ticked round identities onto the 13-format cadence. Empty means the full mix. */
 export function formatsForRoundGames(games) {
   const wanted = new Set(Array.isArray(games) ? games : []);
   const formats = PUBLIC_ROUND_FORMATS.filter((format) => wanted.has(ROUND_GAME_BY_FORMAT[format]));

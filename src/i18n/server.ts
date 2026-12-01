@@ -4,13 +4,11 @@ import { ru } from "./messages/ru";
 import { createTranslator } from "./translator";
 import type { Locale, Messages } from "./types";
 
-/** The language of this page render. */
 export async function getLocale(): Promise<Locale> {
   const [cookieStore, headerList] = await Promise.all([cookies(), headers()]);
   return resolveLocale(cookieStore.get(LOCALE_COOKIE)?.value, headerList.get("accept-language")) as Locale;
 }
 
-/** The language of an API request. */
 export function requestLocale(request: Request): Locale {
   const chosen = request.headers
     .get("cookie")

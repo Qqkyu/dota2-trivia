@@ -3,9 +3,6 @@ export const PROGRESSIVE_CLUE_PENALTY = 40;
 export const SPELL_CLUE_PENALTY = PROGRESSIVE_CLUE_PENALTY;
 
 /**
- * Keeps the full speed value during an optional reading window, then fades it
- * linearly through the remaining round time.
- *
  * @param {number} timeRemaining
  * @param {number} duration
  * @param {number} [grace]
@@ -57,7 +54,6 @@ export function crowdScoreMultiplier(correctCount, total) {
   return correctCount > 0 && total > 0 && correctCount / total < 0.5 ? 2 : 1;
 }
 
-/** Recover one accepted vote after its reveal was never read. */
 export function missedRoundResult(roundId, crowd) {
   if (typeof roundId !== "string" || !roundId || !crowd?.playerVote) return null;
   const points = Math.max(0, Math.round(Number(crowd.scoreSummary?.playerPoints) || 0));

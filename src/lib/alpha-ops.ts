@@ -40,20 +40,16 @@ export interface DailyDayFigures {
   day: number;
   starts: number;
   finishes: number;
-  /** Finishers who also finished the day before, as their browser reported it. */
   backFromYesterday: number;
-  /** backFromYesterday as a share of the day before's finishers. Null without a day before. */
   nextDayReturn: number | null;
   averageScore: number | null;
 }
 
 export interface DailyFigures {
   days: DailyDayFigures[];
-  /** Next-day return over the whole window: returns divided by the day-before finishes. */
   nextDayReturn: number | null;
 }
 
-/** The owner judges the daily over four weeks after the launch post. */
 export const DAILY_OPS_WINDOW_DAYS = 28;
 
 export function summarizeDailyFigures(

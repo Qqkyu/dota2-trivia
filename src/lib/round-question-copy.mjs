@@ -1,4 +1,3 @@
-/** Message keys for in-round chrome that is hardcoded in the live arcade, not the format look-cue. */
 export const LIVE_QUESTION_COPY = Object.freeze(
   /** @type {const} */ ({
     "spell-link": {

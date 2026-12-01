@@ -28,7 +28,6 @@ export function CrowdSplitBar({
   total: number;
   correct?: boolean;
   selected?: boolean;
-  /** The marker is the whole answer: four cards in order. Their names do not fit in the rail. */
   ordered?: boolean;
 }) {
   const { t } = useLocale();

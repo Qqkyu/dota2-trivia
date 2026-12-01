@@ -24,7 +24,6 @@ export function lobbyPulseSnapshot(serverNow = Date.now()): LobbyPulsePayload {
           answerDeadline: live.round.answerDeadline,
           revealDeadline: live.round.revealDeadline,
           answerDuration: live.round.answerDuration,
-          // The schedule is fixed, so the lobby can name the next format before the round turns.
           nextGame: liveRoundAt(settings, live.round.number + 1, serverNow)?.game ?? null,
         }
       : null;

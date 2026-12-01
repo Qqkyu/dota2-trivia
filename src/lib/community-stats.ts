@@ -62,8 +62,6 @@ function latestStats(now = Date.now()) {
   return state.stats;
 }
 
-/** Visits with at least one answer in the last 24 hours. Visits are not linked, so these are not people. */
-/** All-time share of right answers for a round type, once there are enough answers to mean something. */
 export function roundTypeAccuracy(game: RoundGame, now = Date.now()) {
   const entry = latestStats(now)?.roundTypes.get(game);
   if (!entry || entry.total < MIN_ROUND_TYPE_ANSWERS) return null;

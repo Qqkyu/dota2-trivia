@@ -20,7 +20,6 @@ interface QuestionText {
   valueOrder?: { cards?: Record<string, CardText>; values?: Record<string, { label?: string }> };
 }
 
-/** The fields this module changes; everything else on a question passes through. */
 interface LocalizableQuestion {
   id: string;
   eyebrow: string;

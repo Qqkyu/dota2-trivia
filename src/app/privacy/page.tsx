@@ -17,10 +17,8 @@ export const dynamic = "force-dynamic";
 
 const CONTACT = "contact@queuearcade.com";
 const UPDATED: Record<string, string> = { en: "27 November 2026", ru: "27 ноября 2026" };
-/** ARCADE_DATA_COUNTRIES is English; a Russian sentence needs the prepositional case. */
 const RUSSIAN_COUNTRIES: Record<string, string> = { Germany: "Германии" };
 
-/** Puts links or code into the `{name}` slots of a message, so each sentence stays one message. */
 function fill(message: string, slots: Record<string, ReactNode>) {
   return message.split(/(\{\w+\})/).map((part, index) => {
     const slot = /^\{(\w+)\}$/.exec(part)?.[1];

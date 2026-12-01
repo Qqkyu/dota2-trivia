@@ -131,7 +131,6 @@ export function useArcadeRoom({
   const entryRequestRef = useRef<AbortController | null>(null);
 
   const { t } = useLocale();
-  // Message keys, so the text follows the language at render and no callback depends on it.
   const [roomErrorKey, setRoomError] = useState<MessageKey | null>(null);
 
   const [voteErrorKey, setVoteError] = useState<MessageKey | null>(null);
@@ -142,7 +141,6 @@ export function useArcadeRoom({
 
   const [activePlayers, setActivePlayers] = useState(initialPulse?.activePlayers ?? 0);
 
-  /** When the latest applied snapshot was requested; a deadline wake that finds it older than the deadline re-syncs at once. */
   const [lastSnapshotRequestedAt, setLastSnapshotRequestedAt] = useState(0);
 
   const [lobbyPulse, setLobbyPulse] = useState<LobbyPulse | null>(() =>
@@ -1075,7 +1073,6 @@ export function useArcadeRoom({
     ],
   );
 
-  /** The server lost the party (a restart): back to the party screen, saying why. */
   const endParty = useCallback(() => {
     returnToLobby("none");
     setPartyNotice(PARTY_ENDED_NOTICE);

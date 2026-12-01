@@ -66,7 +66,6 @@ function LiveRoom({
   const answering = round !== null && answerLeft > 0;
   const joinsThisRound = answering && answerLeft >= FRESH_ROUND_MIN_REMAINING_MS;
   const period = round ? round.answerDuration + Math.max(1, round.revealDeadline - round.answerDeadline) : 1;
-  // One number that only counts down: the seconds until the next round starts.
   const clockMs = nextRoundIn;
   const clockSpan = period;
 
@@ -159,7 +158,6 @@ export function ArcadeLobby({
               data-testid="start-arcade"
               className={own.lobbyFriends}
               onClick={() => {
-                // The button sits below the daily; the room screen starts at the top.
                 window.scrollTo({ top: 0, left: 0, behavior: "instant" });
                 privateCodeRef.current = "";
                 setPartyOpen(false);

@@ -8,7 +8,6 @@ import { logServerError } from "@/lib/server-diagnostics";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-/** One daily round at the clue stage the player has opened. The answer is never in it. */
 export async function GET(request: NextRequest) {
   const limited = preflightRateLimit(request, "daily-round", 240);
   if (limited) return limited;

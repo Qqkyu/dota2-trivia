@@ -24,11 +24,6 @@ function describe(event: AudioEvent) {
     .join(" ");
 }
 
-/**
- * Sound diagnostics, on at `?audio-debug=1`. Shows what the arcade asked the
- * browser to play and what the browser answered, lets the player fire the four
- * cues in a row, and copies the whole log as JSON for a bug report.
- */
 export function AudioDiagnosticsPanel({
   playSound,
   soundEnabled,

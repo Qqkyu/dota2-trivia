@@ -23,17 +23,10 @@ import { dailyMediaRound } from "@/lib/daily-deck";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-// Answer audio stays private: "Cache-Control": "private, max-age=60"
-
 function audioSources(question: TriviaQuestion | undefined) {
   return question?.audio?.clips ?? (question?.audio?.src ? [question.audio.src] : []);
 }
 
-/**
- * Resolve the live round the audio belongs to. A private-room round ID carries
- * its party code, so the party's own clock and deck are used; otherwise the
- * one public room is used. Returns null when the round cannot be current.
- */
 function liveRoundForRoundId(roundId: string) {
   const gameId = roundId.split(":", 1)[0];
   if (!isGameId(gameId)) return null;
@@ -133,7 +126,6 @@ export async function GET(request: NextRequest) {
   const denied = await privateMediaAccessResponse(request, roundId);
   if (denied) return denied;
 
-  // A daily round has no clock: the player's opened clue sets the cut.
   const daily = dailyMediaRound(roundId, searchParams.get("stage"));
   let question: TriviaQuestion | undefined;
   let round: {
@@ -145,7 +137,6 @@ export async function GET(request: NextRequest) {
   };
   if (daily) {
     question = daily.question;
-    // Stage 3 plays the whole clip, as a reveal does.
     round = {
       id: roundId,
       game: daily.game,

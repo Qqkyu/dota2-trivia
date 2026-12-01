@@ -37,7 +37,6 @@ export interface ShopkeeperCatalog {
 export const SHOPKEEPER_RECIPE_IMAGE =
   "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/recipe.png";
 
-/** A group the generator adds later has no message yet, and shows the catalog's English label. */
 export const SHOPKEEPER_GROUP_LABEL_KEYS: Partial<Record<string, MessageKey>> = {
   consumables: "round.shop.group.consumables",
   attributes: "round.shop.group.attributes",

@@ -25,7 +25,6 @@ function activeRoom(roomId, now) {
   return room;
 }
 
-/** Drop every expired room now and then, so closed parties do not keep their maps. */
 function sweepRooms(now) {
   if (now < (globalPresence.__queueArcadePresenceSweepAt ?? 0)) return;
   globalPresence.__queueArcadePresenceSweepAt = now + SWEEP_INTERVAL_MS;

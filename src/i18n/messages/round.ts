@@ -1,6 +1,4 @@
-/** English text for this area. See `en.ts`. */
 export const round = {
-  // The question block.
   "round.prompt.targetItem": "Target item",
   "round.prompt.spell.prompt": "Which hero owns this ability?",
   "round.prompt.spell.iconLockedAria": {
@@ -32,11 +30,9 @@ export const round = {
   "round.prompt.quote.cluesAria": "Identity clue stage {stage} of 3",
   "round.prompt.quote.unlocks": "Clue at {seconds}s",
 
-  // Fixed times on the format previews, which never run a clock.
   "round.preview.spell.nameUnlocks": "Ability name at 10s",
   "round.preview.spell.iconUnlocks": "Icon at 5s",
 
-  // Answer rows and the line under them.
   "round.answers.aria": "Answer choices",
   "round.answers.firstSound": "First sound",
   "round.answers.secondSound": "Second sound",
@@ -61,7 +57,6 @@ export const round = {
   "round.helper.locked": "Answer locked",
   "round.helper.worth": "Worth {points} gold if correct",
 
-  // The hero grid.
   "round.heroPicker.filterAria": "Filter heroes",
   "round.heroPicker.placeholder": "Search heroes",
   "round.heroPicker.answer": "Answer: [{name}]",
@@ -84,7 +79,6 @@ export const round = {
   "round.heroPicker.groupAria.intelligence": "Intelligence heroes",
   "round.heroPicker.groupAria.universal": "Universal heroes",
 
-  // The shop.
   "round.shop.sectionAria": "Shop section",
   "round.shop.tab.basics": "basics",
   "round.shop.tab.upgrades": "upgrades",
@@ -129,7 +123,6 @@ export const round = {
   "round.shop.group.weapons": "Weapons",
   "round.shop.group.artifacts": "Armaments",
 
-  // Order Up and Flashback boards.
   "round.order.correct": "Correct order",
   "round.order.yours": "Your order",
   "round.order.cardsAria": "Cards to order",
@@ -143,7 +136,6 @@ export const round = {
   "round.flashback.lock": "Lock",
   "round.flashback.locked": "Locked",
 
-  // The reveal.
   "round.callout.correct": "Correct",
   "round.callout.incorrect": "Incorrect",
   "round.callout.timeExpired": "Time expired",
@@ -154,7 +146,6 @@ export const round = {
   "round.reveal.gold": "gold",
   "round.feedback.result": "{result} · +{points} gold",
 
-  // `count` picks the plural form. `total` is the same number written for display.
   "round.crowd.summary": {
     one: "{total} answered · {share}% got it right",
     other: "{total} answered · {share}% got it right",
@@ -175,7 +166,6 @@ export const round = {
   "round.split.otherPicks": "Other picks",
   "round.split.unknownPick": "Unknown pick",
 
-  // Question reports.
   "round.report.button": "Report question",
   "round.report.reported": "Reported · {reason}",
   "round.report.sending": "Sending…",
@@ -190,7 +180,6 @@ export const round = {
   "round.report.reason.ambiguous": "Ambiguous",
   "round.report.reason.unclear": "Unclear",
 
-  // Kill-feed banner. `{accent}` is the colored phrase, written by the matching `.accent` message.
   "round.streak.firstBlood.you": "You drew {accent}",
   "round.streak.firstBlood.named": "{name} drew {accent}",
   "round.streak.firstBlood.accent": "first blood",

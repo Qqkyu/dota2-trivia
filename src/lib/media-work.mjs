@@ -5,7 +5,6 @@ export class MediaBusyError extends Error {
   }
 }
 
-/** Bound both running work and the number of waiting callers. */
 export function createMediaQueue(concurrency, maxWaiting) {
   let active = 0;
   const waiting = [];

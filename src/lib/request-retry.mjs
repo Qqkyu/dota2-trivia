@@ -1,4 +1,4 @@
-/** A finite entry attempt. Cancellation also stops retry delays and hung requests.
+/**
  * @template T
  * @param {(signal: AbortSignal) => Promise<T>} request
  * @param {{ signal?: AbortSignal, attempts?: number, timeoutMs?: number, retryDelayMs?: number, onRetry?: () => void }} options

@@ -18,7 +18,6 @@ import own from "./entry-wait-lessons.module.css";
 export function ClassicChoiceBoard({ question, active }: { question: PublicArcadeQuestion; active: boolean }) {
   const { t } = useLocale();
   const [pick, setPick] = useState<{ index: number; active: boolean } | null>(null);
-  // A pick made while this tip was active clears itself when the tip changes or after a short beat.
   const selectedIndex = pick && pick.active === active ? pick.index : null;
   const setSelectedIndex = useCallback(
     (index: number | null) => setPick(index === null ? null : { index, active }),

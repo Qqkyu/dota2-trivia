@@ -12,7 +12,6 @@ const locks = (globalLocks.__queueArcadeAccountLocks ??= {
 });
 const { queues, held: heldLocks } = locks;
 
-/** Coordinates account deletion and its writes in the single-process file store. */
 export async function withAccountDataLock<T>(userId: string, operation: () => Promise<T>): Promise<T> {
   const held = heldLocks.getStore();
   if (held?.has(userId)) return operation();

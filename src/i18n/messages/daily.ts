@@ -1,4 +1,3 @@
-/** Queue Daily: one shared set of six rounds a day. */
 export const daily = {
   "meta.daily.title": "Daily",
   "daily.title": "Queue Daily #{number}",

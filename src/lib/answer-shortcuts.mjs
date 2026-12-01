@@ -13,8 +13,6 @@ const INTERACTIVE_TARGETS = [
 ].join(", ");
 
 /**
- * Keep answer shortcuts out of browser commands and focused controls.
- * A search field can opt in through its own key handler with allowedInput.
  * @param {{ defaultPrevented?: boolean, ctrlKey?: boolean, metaKey?: boolean, altKey?: boolean, isComposing?: boolean, keyCode?: number, target?: EventTarget | null }} event
  * @param {{ allowedInput?: EventTarget | null }} [options]
  */

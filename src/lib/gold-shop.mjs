@@ -45,7 +45,6 @@ export function goldShopState(records, purchases) {
   for (const record of records) {
     earned += record.points;
     const number = roundNumberFromId(record.id) ?? 0;
-    // A rune settles on the first round the player plays after buying it.
     for (const rune of runes) {
       if (rune.settledOn || number < rune.round) continue;
       rune.settledOn = record.id;
@@ -56,7 +55,6 @@ export function goldShopState(records, purchases) {
       streak += 1;
       continue;
     }
-    // The first miss after buying Aegis uses it, whatever the streak was.
     const shield = shields.find((entry) => !entry.usedOn && number >= entry.round);
     if (shield) shield.usedOn = record.id;
     else streak = 0;

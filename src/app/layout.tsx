@@ -19,8 +19,6 @@ const geistMono = localFont({
   weight: "100 900",
   display: "swap",
 });
-// Subset of radiance-bold.otf (Latin, digits, punctuation) as WOFF2: 16 KB
-// instead of 48 KB on the wire, and text paints in the fallback until it lands.
 const radianceBold = localFont({
   src: "./fonts/radiance-bold.woff2",
   variable: "--font-radiance",

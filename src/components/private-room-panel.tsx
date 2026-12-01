@@ -40,7 +40,6 @@ export interface PrivateRoomPlayer {
   host: boolean;
   self: boolean;
   score: number;
-  /** Nobody has heard from this tab for a while; seat and score are kept. */
   away: boolean;
 }
 
@@ -81,7 +80,6 @@ interface PrivateRoomPayload {
   };
   presence?: { activePlayers?: number };
   error?: string;
-  /** Machine-readable cause; `error` is in the player's language. */
   reason?: string;
 }
 
@@ -288,9 +286,7 @@ export function PrivateRoomPanel({
   onStarted: (code: string) => void;
   onWaitingChange?: (waiting: boolean) => void;
   onClose?: () => void;
-  /** The server no longer knows this party (it restarted, for example for a deploy). */
   onEnded?: () => void;
-  /** Message key, shown on the choose screen until the player acts. */
   notice?: string | null;
   onDismissNotice?: () => void;
 }) {

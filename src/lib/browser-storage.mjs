@@ -1,4 +1,3 @@
-/** Keep the current tab usable when browser storage is blocked or full. */
 export function createSafeStorage(resolveStorage) {
   const fallback = new Map();
   let unavailable = false;

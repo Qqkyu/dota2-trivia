@@ -1,9 +1,4 @@
 /**
- * The public room runs on a fixed period, so the lobby can keep its own clock
- * between polls: when the round it last heard about has ended, step forward to
- * the round that is live now. The format of a stepped round is unknown until
- * the next poll, so `game` is null and `known` is false.
- *
  * @param {{ number: number, game: string, nextGame?: string | null, phase: "answering" | "reveal", answerDeadline: number, revealDeadline: number, answerDuration: number }} round
  * @param {number} serverNow
  */

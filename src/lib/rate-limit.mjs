@@ -61,7 +61,6 @@ function cleanupExpired(now) {
   }
 }
 
-/** Local Next and tests should not trip the production request cap. */
 export function rateLimitDisabled(env = process.env.NODE_ENV) {
   return env !== "production";
 }

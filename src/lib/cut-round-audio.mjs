@@ -29,7 +29,6 @@ export function cutAudioWithFfmpeg(bytes, seconds, contentType, { signal, timeou
   return encoderQueue(() => encodeAudio(bytes, seconds, contentType, signal, timeoutMs, startSeconds));
 }
 
-/** Fast path for canonical PCM WAV files. Other WAV layouts use ffmpeg. */
 export function trimPcmWav(bytes, seconds, startSeconds = 0) {
   const buf = Buffer.from(bytes);
   if (

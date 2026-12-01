@@ -161,7 +161,6 @@ async function createInitialSchema(sql) {
 
 /** @param {import("postgres").TransactionSql} sql */
 async function addRevealTimeAndAlphaOwnership(sql) {
-  // Existing results predate reveal filtering and must remain visible.
   await sql`
     ALTER TABLE queue_arcade_player_rounds
     ADD COLUMN reveal_at BIGINT NOT NULL DEFAULT 0
@@ -235,7 +234,6 @@ function validateMigrationVersions(rows) {
 }
 
 /**
- * Check deployment migrations using only SELECT privileges on the migration ledger.
  * @param {import("postgres").Sql} sql
  * @returns {Promise<void>}
  */
@@ -333,10 +331,6 @@ export function databaseRetention(env = process.env) {
 export const REPORTER_RETENTION_DAYS = 90;
 
 /**
- * Run after migrations. Dry runs use a read-only transaction and do not create tables.
- * Saved player results and aggregate question statistics are not raw session data.
- * Reporter hashes only stop one player reporting a question twice; the report counts
- * live in the question statistics and stay.
  * @param {import("postgres").Sql} sql
  * @param {{ now?: number; roundRetentionHours?: number; alphaRetentionDays?: number; dryRun?: boolean }} options
  */

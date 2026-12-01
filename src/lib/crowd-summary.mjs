@@ -1,9 +1,4 @@
 /**
- * One sentence about the room at reveal, in the same shape whatever the size
- * of the room: the count, the share that got it right, and the wrong majority
- * when there was one. No special wording for a small room; a room of one is
- * reported like a room of a thousand.
- *
  * @param {{
  *   total: number,
  *   rightCount: number,
