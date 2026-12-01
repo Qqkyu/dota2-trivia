@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "reviewedAt": "2026-11-30T21:01:52.143Z",
-  "reviewedBy": "Claude Opus 5.5, 2026-11-30, room resume and gameplay recovery check scripts; prior factual review retained",
+  "reviewedAt": "2026-12-01T11:06:53.898Z",
+  "reviewedBy": "Claude Opus 5.5, 2026-12-01, removal of the Doom Scepter Aghanim question (#77); prior factual review retained",
   "gameplayPatch": "7.41f",
   "sourceAudit": {
     "patch": "7.41f",
@@ -13,8 +13,8 @@
     "patchTimestamp": 1789455600
   },
   "evidence": {
-    "path": "docs/audits/2026-11-30/resume-check-review.md",
-    "sha256": "9768e28ca4c349d31b4d83247f78317414e947cc339409757ae7fc9da65895fe"
+    "path": "docs/audits/2026-12-01/doom-scepter-removal-review.md",
+    "sha256": "df0a6f44cbca897cd01a034555300eb23f1720dbf97db3c93c1454c9ec12dea2"
   },
   "scope": "Committed catalog and content scripts. Original upstream downloads are not pinned by this record.",
   "files": {
@@ -69,7 +69,7 @@
     "scripts/database-backup.mjs": "f4060a7274dc009df6438c699cb57824fd1ea93c5cd9ef9e916340693ee2266b",
     "scripts/database-runtime-grants.mjs": "daff662cdd93f519447c5e2670f83700028d306bb7fc8debf16fbdcc57d6ef02",
     "scripts/deploy-production.mjs": "d95ad4d50c1ca30d5038a7e9ebe67346baabb192eb3155c8d5595b822f1224f5",
-    "scripts/generate-aghanim.mjs": "5bf4f55569ee19b7676369bbb8404ca5fbc7ad668554a0caad77c7612a005788",
+    "scripts/generate-aghanim.mjs": "df79ca4e3153cde7d1a819415779c6b6cb49818b5ec44d734ec2c10ff91f74d5",
     "scripts/generate-hero-picker.mjs": "e48ee68fea01a1738dce8089166aaefb2f0283e0c8c7340aae348b25db443641",
     "scripts/generate-shopkeeper.mjs": "7c09ed125bba0398d6e823e3554406e66ed58cb0873679e3cdddf35656acb98f",
     "scripts/generate-soundcheck.mjs": "947723ab4d24b0df2ac8f0abad5a1122d59a9f7e79b5bd14bf0279955fcb113e",
@@ -109,7 +109,7 @@
     "scripts/start-production.mjs": "53dc0d474b69613a07f07edeeb7ac74e9faf5a381ee46fe5f8f6c272fee72aa3",
     "scripts/sync-audio-loudness.mjs": "5e9d375557736aee4c208537c95897a8bdb9af9efcef2ba37da76429b01670a6",
     "scripts/sync-dota-data.mjs": "dea7953b9c41d2b86eec08d2e997fdf6b303e5cf90758eac7510d37b1b988f3b",
-    "scripts/validate-aghanim.mjs": "6ce6a2de3908d0feede7f8685ce00df46b2f3f1d185f253114bbf8dfb9f36499",
+    "scripts/validate-aghanim.mjs": "6c1a960d6dee6fc2a2ad8682c9d727a005b10bc4cfec4ed6df7b64be2ca34ee1",
     "scripts/validate-audio-preload.mjs": "f977133111084423262aa9cc7e48e214a5f98664da1f4354067d519a4b11a621",
     "scripts/validate-bandwidth.mjs": "a845a01d2714e6586291366c36a685cb89b351c6b77cf23edcd2c644acaf4d0c",
     "scripts/validate-client-bundle.mjs": "c6f7952f5e9f7027e095fea5a255bc723ec520fd7c31df55c042a7711728041d",
@@ -134,14 +134,14 @@
     "scripts/visual-flashback.mjs": "9c09bbda13ee605ab252f39296950e36aced6788492cd612b96a172821a038ba",
     "scripts/visual-smoke.mjs": "8f0165576d010a03cc8f36a02e059ed7b3a4b22ba170ea16c458fee84c61826f",
     "src/data/ability-text-overrides.json": "c67a922160843be2f70af20c5febc5078f8a27e8d16d851d77aa2f3b03d55dab",
-    "src/data/aghanim-questions.json": "7cbe040efd07b0b676c05b25235f53baa124d2bfe43abd5b758c7a8acbfc001e",
+    "src/data/aghanim-questions.json": "17979114991ca7f175c051f4a42a9e3e5a5d4b32bb3c1c3e2e5bb90b95d21f50",
     "src/data/aghanim-upgrades.json": "1dff4dcee3c9214273a49fba7f53d96318dbb4a87f285634386669dbcb350665",
     "src/data/audio-loudness.json": "527f17793481a1392aecf0ae0a5860f71ee40634180789807231e9b54e4b90b0",
     "src/data/client-audit-snapshot.json": "3da9facb2bf97666801c319864f149bdaabeb506a11a624b3bbc1a3723993376",
     "src/data/client-patch-deltas.json": "04e461e885e29fe0e8b03f968b1959dff72c8b3b7ec7d1bbce0a0a342a4b21dc",
     "src/data/flashback-questions.json": "84d082bc96edc30ff1bc86a19698e3e1be7ba097bea42bf64c30bee3a526751f",
     "src/data/hero-picker.json": "8f62cdb5ab1e5e626ca3dc5a71e7132406f9b3751ebe08e8648f1e004bda5ad6",
-    "src/data/i18n/questions.ru.json": "ff14111b6c8ec9ca3b6804dc5118f6f307020725cf4b339ff28a4b1219ba6e2c",
+    "src/data/i18n/questions.ru.json": "d00545903c32df1bd366864c928092f2c65dacf99b7ec429953fccdb8f9b326a",
     "src/data/i18n/ru.units.json": "0f15a03808a54aab8a7341a327130dd0e866e49286790ced0ef85d03555e8065",
     "src/data/i18n/search-aliases.ru.json": "feeb23f8a94098a2c33765f380f0dd885c5b8dda42532cae830eeb1f63b94225",
     "src/data/questions.generated.json": "ca5c19f0b2d5b9b8c72a751d46e11530809475f05cb544d3760de8f6ca8f9f98",

@@ -7,10 +7,6 @@ import { publicQuestionForRound } from "../src/lib/public-question.ts";
 import { gameForQuestion } from "../src/lib/trivia.ts";
 
 const NOW = 100_000;
-// The owner decides these in the linked issue. Each entry must still fail without it.
-const KNOWN_GIVEAWAYS = new Map([
-  ["aghanim-upgrade:doom_bringer:scepter at clue stage 3: names the answer Doom", "#77"],
-]);
 const questions = Object.values(GAME_CATALOGS).flatMap((catalog) => catalog.questions);
 
 function answering(question, clueStage) {
@@ -85,8 +81,6 @@ describe("answering payload", () => {
   });
 
   it("never reveals the answer, at any clue stage", () => {
-    const found = questions.flatMap(leaks);
-    expect(found.filter((leak) => !KNOWN_GIVEAWAYS.has(leak))).toEqual([]);
-    expect([...KNOWN_GIVEAWAYS.keys()].filter((leak) => !found.includes(leak))).toEqual([]);
+    expect(questions.flatMap(leaks)).toEqual([]);
   });
 });

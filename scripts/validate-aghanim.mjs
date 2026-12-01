@@ -49,7 +49,17 @@ record(
   source.upgrades.length >= 80,
   `Aghanim's Lab needs at least 80 reviewed upgrades (found ${source.upgrades.length}).`,
 );
-record(questions.length === source.upgrades.length, "The generated Aghanim question count does not match its source.");
+// The last clue shows the ability name. When it is also the hero's name, the round names its answer (#77),
+// so generate-aghanim.mjs leaves that upgrade out of the catalog.
+const namesItsHero = (upgrade) =>
+  upgrade.abilityName.toLowerCase() === heroesByKey.get(upgrade.heroKey)?.name.toLowerCase();
+const questionId = (upgrade) =>
+  `aghanim-upgrade:${upgrade.heroKey.replace(/^npc_dota_hero_/, "")}:${upgrade.upgradeType}`;
+const questionsById = new Map(questions.map((question) => [question.id, question]));
+record(
+  questions.length === source.upgrades.filter((upgrade) => !namesItsHero(upgrade)).length,
+  "The generated Aghanim question count does not match its source.",
+);
 
 const heroKeys = new Set();
 const questionIds = new Set();
@@ -57,10 +67,10 @@ const effectSignatures = new Set();
 const typeCounts = { scepter: 0, shard: 0 };
 const modeCounts = { new: 0, existing: 0 };
 
-for (const [index, upgrade] of source.upgrades.entries()) {
+for (const upgrade of source.upgrades) {
   const label = `${upgrade.heroKey}:${upgrade.upgradeType}`;
   const hero = heroesByKey.get(upgrade.heroKey);
-  const question = questions[index];
+  const question = questionsById.get(questionId(upgrade));
   const effectWords = words(upgrade.effect);
   const signature = upgrade.effect
     .toLocaleLowerCase("en-US")
@@ -103,6 +113,10 @@ for (const [index, upgrade] of source.upgrades.entries()) {
   record(/^[a-f0-9]{64}$/.test(upgrade.sourceSha256 ?? ""), `${label}: missing Valve response hash.`);
   record(upgrade.sourceRetrievedAt === source.reviewedAt, `${label}: source retrieval and review dates differ.`);
 
+  if (namesItsHero(upgrade)) {
+    record(!question, `${label}: the ability shares the hero's name, so its last clue names the answer.`);
+    continue;
+  }
   record(Boolean(question), `${label}: generated question is missing.`);
   if (!question || !hero) continue;
   record(!questionIds.has(question.id), `${question.id}: duplicate generated question ID.`);

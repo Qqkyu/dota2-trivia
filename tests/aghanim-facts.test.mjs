@@ -158,7 +158,8 @@ const valveRoot = process.env.DOTA_VALVE_HERO_DATA_ROOT;
 describe("Aghanim facts reviewed against Valve data", () => {
   it("keeps all 84 correct heroes, ability names, and upgrade types from the primary source", () => {
     expect(source.upgrades).toHaveLength(84);
-    expect(questions).toHaveLength(84);
+    // Doom's Scepter upgrades Doom: its last clue would name the answer (#77), so it has no question.
+    expect(questions).toHaveLength(83);
     for (const [heroKey, [heroId, heroName, abilityKey, abilityName, upgradeType, upgradeMode]] of Object.entries(
       valveFacts,
     )) {
@@ -166,6 +167,10 @@ describe("Aghanim facts reviewed against Valve data", () => {
       expect(record, heroKey).toMatchObject({ clientAbilityKey: abilityKey, abilityName, upgradeType, upgradeMode });
       const id = "aghanim-upgrade:" + heroKey.replace("npc_dota_hero_", "") + ":" + upgradeType;
       const question = questions.find((candidate) => candidate.id === id);
+      if (abilityName === heroName) {
+        expect(question, id).toBeUndefined();
+        continue;
+      }
       expect(question.answers[question.correctIndex], id).toBe(heroName);
       expect(question.aghanim, id).toMatchObject({ abilityName, upgradeType, upgradeMode });
       expect(question.source.url, id).toBe(
