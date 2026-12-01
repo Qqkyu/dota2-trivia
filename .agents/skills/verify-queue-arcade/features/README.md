@@ -43,7 +43,7 @@ Keep implementation details out. Name only player paths, stable handles, require
 - [Public room](./public-room.md): join, answer, lock, reveal, crowd split, report a question, leave, and recovery after a stalled request or a frozen tab.
 - [Queue Daily](./daily.md): six rounds, clues, reveals, the share text, the day streak and a reload.
 - [Party](./party.md): create, invite by link, rename, chat, start, play and leave, with two players.
-- [Profile and privacy](./profile-privacy.md): the guest profile, the Steam sign-in entry and the privacy page.
+- [Profile and privacy](./profile-privacy.md): the guest profile, the Steam sign-in entry, the privacy page and the Question stats page.
 
 ## Deterministic checks for the same features
 
