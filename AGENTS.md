@@ -19,8 +19,12 @@ Lock click, pick silence, wrong-answer cave/echo, or `pnpm check:sounds`: follow
 
 ### Verification
 
-After any code change, follow the `verify-queue-arcade` skill
-(`.agents/skills/verify-queue-arcade/SKILL.md`) before you merge. Drive the app
-with its own helper, `scripts/verify.mjs`. In the PR and in your final report,
-name the skill and the evidence path (`.local/verify/<run>/`). If a step could
-not run, name it and give the reason.
+Verify every code change with the `verify-queue-arcade` skill
+(`.agents/skills/verify-queue-arcade/SKILL.md`) and its own helper,
+`scripts/verify.mjs`, before you merge. Choose the depth to match the risk. A
+big feature gets full passes through each affected path in the app. A small fix
+gets one targeted check of the behavior it changes.
+
+In the PR and in your final report, state what you verified, the evidence path
+(`.local/verify/<run>/`), and why that depth was enough. If a check could not
+run, name it and give the reason.
