@@ -1,18 +1,19 @@
 # Profile and privacy
 
-A guest's profile at `/profile` explains what a Steam connection adds and offers `Sign in with Steam`. The privacy page at `/privacy` says who runs the site, what stays in the browser and what the server stores. Steam sign-in itself leaves the site, so a run can verify only the first step.
+A guest's profile at `/profile` explains what a Steam connection adds and offers `Sign in with Steam`. The privacy page at `/privacy` says who runs the site, what stays in the browser and what the server stores. The Question stats page at `/calibration` shows answer rates and player reports for every question. Steam sign-in itself leaves the site, so a run can verify only the first step.
 
 ## Sub-features
 
 - `profile-guest` shows the guest profile with the Steam sign-in link.
 - `profile-steam-entry` starts Steam sign-in and stops at the redirect to Steam.
 - `privacy-page` shows the privacy sections.
+- `question-stats` shows the answer and report counts, with filters.
 
 ## How to get to it (user POV)
 
-- Choose `Profile` or `Privacy` in the footer of the lobby.
+- Choose `Profile`, `Privacy` or `Question stats` in the footer of the lobby.
 - Choose `Sign in with Steam` in the lobby or on the profile.
-- Open `/profile` or `/privacy` directly.
+- Open `/profile`, `/privacy` or `/calibration` directly.
 
 ## Driving it with verify.mjs
 
@@ -24,10 +25,15 @@ Preconditions:
 - **Guest profile.** Run `$V open / --player prof1` and `$V click --player prof1 --role link --name "Profile"`. `state` shows the URL `/profile`. `<main>` has `data-authenticated="false"`, the heading is `Keep your streak.`, and the link `Sign in with Steam` exists.
 - **Steam entry.** Read where the link goes without leaving the site. Run `$V eval --player prof1 "document.querySelector('[data-testid=steam-sign-in]').href"`. The value is `<run url>/api/auth/steam?returnTo=%2Fprofile`. Then run `curl -s -o /dev/null -w '%{http_code} %{redirect_url}\n' '<that URL>'`. Expect a redirect to `https://steamcommunity.com/openid/login`.
 - **Privacy.** Run `$V click --player prof1 --role link --name "Privacy"`. The headings include `Privacy, without fog.`, `Who is responsible`, `What stays in your browser` and `What the server stores`.
+- **Question stats.** Run `$V open / --player prof1` and `$V click --player prof1 --role link --name "Question stats"`. The URL is `/calibration`, `<main>` has `data-testid="calibration-dashboard"`, and the heading is `Question calibration`. The region `Calibration overview` counts the answers and reports this run made. Choose `Reported` in the group `Calibration filter`. The list shows each question that a player reported, for example after the report step in `public-room.md`.
 - **Proof.** Run `$V aria --player prof1 --out profile/privacy.aria.txt` and `$V shot --player prof1 --out profile/privacy.png --full`.
 
 ## Gotchas
 
-- The run has no `STEAM_WEB_API_KEY` and cannot finish an OpenID sign-in. Report the signed-in profile, `Sign out` and `Delete profile` as not verified. `pnpm check:multiplayer` against Postgres covers them.
+- A run cannot finish a Steam sign-in. That needs a real Steam login on steamcommunity.com and a callback to the run's `127.0.0.1` URL. The empty `STEAM_WEB_API_KEY` is not the cause: the key only loads the Steam name and avatar after sign-in. Report the signed-in profile, the lobby avatar link, `Sign out` and `Delete profile` as not verified.
+- `pnpm check:multiplayer` (`APP_URL` of a running app with `DATABASE_URL` set) covers the signed-in `/profile` page and `DELETE /api/me` by HTTP. It does not click `Sign out` or `Delete profile`, and nothing scripted covers `Sign out`.
 - Do not click `Sign in with Steam` in the browser. The page leaves for steamcommunity.com, and the player is no longer on the run.
-- The footer link `Profile` and the header avatar link both go to `/profile`. A guest sees only the footer link.
+- The lobby's `Sign in with Steam` goes to `/api/auth/steam?returnTo=%2F`. Only the profile's link uses `returnTo=%2Fprofile`.
+- A signed-in player sees an avatar link `[data-testid=profile-action]` to `/profile` in the lobby's account slot. A guest sees `Sign in with Steam` there, and reaches `/profile` through the footer link `Profile`.
+- On `/profile` and `/privacy`, the footer shows the current page as plain text, not a link.
+- `/ops` and the review controls on `/calibration` need a signed-in Steam account on the reviewer list. A guest gets the sign-in gate on `/ops`. Report them as not verified.

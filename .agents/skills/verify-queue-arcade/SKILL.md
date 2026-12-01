@@ -26,6 +26,7 @@ $V launch            # prints {run, url, evidenceDir, runDir}
 - Launch returns only when `/api/health` reports `ready` and `/play` answers 200.
 - `.next` is untouched, so `pnpm dev` and `pnpm check` keep working beside a run.
 - Several runs can share one build. A run that needs a rebuild refuses while another live run serves `.next-verify`. To verify two versions at once, use a second git worktree.
+- The run folder is `/tmp/dota2-trivia-verify-<run>`, and cleanup deletes it. Do not put a git worktree at that path. Launch refuses a run ID whose folder is the checkout, and cleanup then keeps the folder.
 
 ## Doctor
 
