@@ -33,7 +33,7 @@ if (!fault && !process.argv.includes("--skip-controls")) {
         output += data;
       });
       child.on("error", reject);
-      child.on("exit", (code) => resolve({ code, output }));
+      child.on("close", (code) => resolve({ code, output }));
     });
     assert(
       result.code === 1 && result.output.includes("NATIVE PCM FAIL"),

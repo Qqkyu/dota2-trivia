@@ -71,7 +71,7 @@ async function command(binary, parameters, { input, log, env, allowFailure = fal
   child.stdin.end(input);
   const status = await new Promise((resolveExit, reject) => {
     child.once("error", reject);
-    child.once("exit", (code) => resolveExit(code));
+    child.once("close", (code) => resolveExit(code));
   });
   if (stream) await new Promise((resolveClose) => stream.end(resolveClose));
   if (status !== 0 && !allowFailure) {

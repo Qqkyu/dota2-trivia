@@ -11,6 +11,7 @@ import {
   parseDatabaseConnection,
   readBackup,
   restoreDatabase,
+  runPostgresTool,
 } from "../scripts/database-backup.mjs";
 import { sourceStores, resetStoreGlobals } from "./helpers/source-store-loader.mjs";
 
@@ -42,6 +43,26 @@ describe("backup connection contract", () => {
       timeout: 10,
       target: "read-write",
     });
+  });
+});
+
+describe("PostgreSQL tool output", () => {
+  let binDirectory;
+  afterEach(async () => {
+    vi.unstubAllEnvs();
+    if (binDirectory) await rm(binDirectory, { recursive: true, force: true });
+  });
+
+  it("returns all captured output when the tool exits before its output pipe closes", async () => {
+    binDirectory = await mkdtemp(path.join(os.tmpdir(), "queue-fake-pg-bin-"));
+    await writeFile(
+      path.join(binDirectory, "pg_restore"),
+      '#!/bin/sh\n(sleep 0.3; echo "2; 1259 16390 TABLE public queue_arcade_schema_migrations") &\necho "1; head"\n',
+      { mode: 0o700 },
+    );
+    vi.stubEnv("PG_BIN_DIR", binDirectory);
+    const output = await runPostgresTool("pg_restore", ["--list", "unused.dump"], { captureOutput: true });
+    expect(output).toBe("1; head\n2; 1259 16390 TABLE public queue_arcade_schema_migrations\n");
   });
 });
 
