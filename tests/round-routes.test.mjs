@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { roundScoreSummary } from "../src/lib/scoring.mjs";
 import { RECOVERY_PARAM_MAX } from "../src/lib/round-recovery.mjs";
+import { LIVE_ROUND_GAMES } from "../src/lib/arcade-games.mjs";
 import {
   createPrivateRoom,
   getPrivateRoom,
@@ -75,8 +76,8 @@ function party() {
   };
 }
 
-function read(playerId = hostId, pending = "") {
-  const query = new URLSearchParams({ gameId: "dota2", privateCode: code, playerId, pendingRoundIds: pending });
+function read(playerId = hostId, pending = "", privateCode = code) {
+  const query = new URLSearchParams({ gameId: "dota2", privateCode, playerId, pendingRoundIds: pending });
   return readRounds(new NextRequest(`${origin}/api/rounds?${query}`));
 }
 
@@ -183,5 +184,28 @@ describe("private rounds through the real routes", () => {
     expect((await read(hostId, forbidden.join(","))).status).toBe(200);
     expect(vi.mocked(getRoundCrowd).mock.calls.map((call) => call[0])).toEqual([room.roundId(30), room.roundId(29)]);
     expect((await read(hostId, "x".repeat(RECOVERY_PARAM_MAX + 1))).status).toBe(200);
+  });
+
+  it("serves Valve art only through the first-party art route", async () => {
+    createPrivateRoom({
+      hostId,
+      gameId: "dota2",
+      contentVersion: GAME_CATALOGS.dota2.contentVersion,
+      code: "ARTCHECK",
+      games: [...LIVE_ROUND_GAMES],
+      now,
+    });
+    expect(startPrivateRoom("ARTCHECK", hostId, now).ok).toBe(true);
+    const startedAt = getPrivateRoom("ARTCHECK", now).startedAt;
+    let firstPartyArt = 0;
+    for (let number = 0; number < 24; number += 1) {
+      for (const offset of [1_000, 16_000]) {
+        now = startedAt + number * 22_000 + offset;
+        const body = await (await read(hostId, "", "ARTCHECK")).text();
+        expect(body).not.toMatch(/(?:https?:)?\/\/[^"]*(?:steamstatic|steamcdn|akamaihd)/);
+        firstPartyArt += body.split('"/api/art/').length - 1;
+      }
+    }
+    expect(firstPartyArt).toBeGreaterThan(0);
   });
 });
