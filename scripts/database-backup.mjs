@@ -170,7 +170,7 @@ export async function runPostgresTool(name, args, { connectionString, outputFd, 
       });
     child.stderr.resume();
     child.once("error", () => reject(backupError(`${name.toUpperCase()}_UNAVAILABLE`)));
-    child.once("exit", (code, signal) => {
+    child.once("close", (code, signal) => {
       if (code === 0) resolve(output);
       else reject(backupError(`${name.toUpperCase()}_${signal ? "INTERRUPTED" : "FAILED"}`));
     });
