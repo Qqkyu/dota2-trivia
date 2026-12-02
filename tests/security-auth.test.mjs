@@ -245,6 +245,16 @@ describe("Steam assertion identity", () => {
     expect(() => steamVerificationBody(params)).toThrow(/Duplicate/);
   });
 
+  it("sends Steam exactly the assertion it validated, with only the mode changed", async () => {
+    const { params, state } = assertion();
+    const response = await steamCallback(callbackRequest(params, state));
+    expect(response.headers.get("location")).toBe(`${origin}/profile`);
+    const sent = Object.fromEntries(fetch.mock.calls[0][1].body);
+    const validated = Object.fromEntries([...params].filter(([key]) => key.startsWith("openid.")));
+    expect(sent).toEqual({ ...validated, "openid.mode": "check_authentication" });
+    expect(stores.consumeNonce).toHaveBeenCalledOnce();
+  });
+
   it("keeps the assertion immutable after parsing", () => {
     const { params, returnTo } = assertion();
     const fields = steamCallbackParameters(params);
