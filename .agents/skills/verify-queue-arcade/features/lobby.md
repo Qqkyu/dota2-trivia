@@ -28,7 +28,7 @@ Preconditions:
 - **Volume.** Focus the slider and step it down. Run `$V press --player lobby1 ArrowLeft --role slider --name "Game volume"`. `aria-valuetext` on `[data-testid=game-volume]` drops by 5, for example from `70 percent` to `65 percent`.
 - **Mute.** Choose `Mute game sounds`. Run `$V click --player lobby1 --role button --name "Mute game sounds"`. The same button is now named `Enable game sounds` and is no longer pressed. `localStorage` key `queue-arcade:settings:v4` holds `"soundEnabled":false`.
 - **Persistence.** Reload with `$V open / --player lobby1`. The button still reads `Enable game sounds`, and the slider keeps the new value.
-- **Language.** Choose Russian in the `Language` navigation. Run `$V click --player lobby1 --css '[data-testid=language-ru]'`, then `$V state --player lobby1`. The page reloads with the Russian heading on two lines. `state` lists it as `Квесты по Dotaмежду матчами`, and `innerText` is upper case. Match `Квесты по Dota` without case. and `$V eval --player lobby1 "document.cookie"` contains `queue_arcade_lang=ru`. Switch back with `--css '[data-testid=language-en]'`.
+- **Language.** Choose Russian in the `Language` navigation. Run `$V click --player lobby1 --css '[data-testid=language-ru]'`, then `$V state --player lobby1`. The page reloads with the Russian heading on two lines. `state` lists it as `Квесты по Dotaмежду матчами`, and `innerText` is upper case. Match `Квесты по Dota` without case. `$V eval --player lobby1 "document.cookie"` contains `queue_arcade_lang=ru`. Switch back with `--css '[data-testid=language-en]'`.
 - **Proof.** Run `$V shot --player lobby1 --out lobby/after-settings.png` and keep the two snapshots.
 
 ## Gotchas
