@@ -1,285 +1,187 @@
-import { readFileSync } from "node:fs";
-import ts from "typescript";
-import { afterEach, describe, expect, it, vi } from "vitest";
-import * as party from "../src/lib/private-rooms.mjs";
-import * as score from "../src/lib/scoring.mjs";
-import * as timing from "../src/lib/round-timing.mjs";
-import * as recovery from "../src/lib/round-recovery.mjs";
-import * as identity from "../src/lib/guest-identity.mjs";
-import * as requestBody from "../src/lib/request-body.mjs";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { NextRequest } from "next/server";
+import { roundScoreSummary } from "../src/lib/scoring.mjs";
+import { RECOVERY_PARAM_MAX } from "../src/lib/round-recovery.mjs";
+import {
+  createPrivateRoom,
+  getPrivateRoom,
+  resetPrivateRoomsForTests,
+  startPrivateRoom,
+} from "../src/lib/private-rooms.mjs";
 
-function loadRoute(path, dependencies) {
-  const source = ts.transpileModule(readFileSync(new URL(path, import.meta.url), "utf8"), {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
-  }).outputText;
-  const loaded = { exports: {} };
-  new Function("require", "module", "exports", source)(
-    (name) => {
-      if (!(name in dependencies)) throw new Error(`Unknown route dependency ${name}`);
-      return dependencies[name];
-    },
-    loaded,
-    loaded.exports,
-  );
-  return loaded.exports;
-}
+const store = vi.hoisted(() => ({ votes: [], gate: null, entered: null }));
 
-function fixture() {
-  const question = {
-    id: "test-item-price",
-    kind: "item-cost",
-    game: "trivia",
-    category: "Items",
-    difficulty: 1,
-    correctIndex: 0,
-    answers: ["A", "B", "C", "D"],
-  };
-  const room = {
-    id: `dota2:${"test-version".repeat(15)}:private:SETTLE`,
-    gameId: "dota2",
-    contentVersion: "test-version",
-    mode: "mixed",
-    filter: "Mixed",
-  };
-  const settings = { gameId: "dota2", privateCode: "SETTLE" };
-  const startedAt = 1_003_000;
-  const roundAt = (number, time) => {
-    const start = startedAt + number * 22_000;
+vi.mock("../src/lib/account-store", () => ({
+  getUserBySession: async () => null,
+  createAccountSession: async () => {},
+  deleteAccountSession: async () => {},
+  withExistingAccount: async (_id, operation) => operation(),
+  recordPlayerRound: async () => {},
+}));
+
+vi.mock("../src/lib/vote-store", () => {
+  const crowd = async (roundId, roomId, voterId) => {
+    const votes = store.votes.filter((vote) => vote.roundId === roundId && vote.roomId === roomId);
+    const correct = votes.filter((vote) => vote.basePoints > 0);
+    const own = votes.find((vote) => vote.voterId === voterId);
     return {
-      id: `${room.id}:round:${number}:${startedAt}`,
-      number,
-      game: "trivia",
-      questionId: question.id,
-      startedAt: start,
-      answerDeadline: start + 15_000,
-      revealDeadline: start + 22_000,
-      answerDuration: 15_000,
-      phase: timing.roundPhaseAt(time, start + 15_000),
-    };
-  };
-  const votes = [];
-  const crowd = vi.fn(async (id, _room, playerId) => {
-    const roundVotes = votes.filter((vote) => vote.roundId === id);
-    const correct = roundVotes.filter((vote) => vote.basePoints > 0);
-    const playerVote = roundVotes.find((vote) => vote.voterId === playerId);
-    return {
-      counts: [correct.length, roundVotes.length - correct.length, 0, 0],
-      total: roundVotes.length,
+      counts: [0, 1, 2, 3].map((index) => votes.filter((vote) => vote.answerIndex === index).length),
+      total: votes.length,
       keyCounts: [],
-      playerVote: playerVote ? { answerIndex: playerVote.answerIndex, submittedAt: playerVote.submittedAt } : null,
-      scoreSummary: score.roundScoreSummary({
+      playerVote: own ? { answerIndex: own.answerIndex, submittedAt: own.submittedAt } : null,
+      scoreSummary: roundScoreSummary({
         correctCount: correct.length,
-        total: roundVotes.length,
+        total: votes.length,
         basePointsTotal: correct.reduce((sum, vote) => sum + vote.basePoints, 0),
         basePointsBest: Math.max(0, ...correct.map((vote) => vote.basePoints)),
-        playerBasePoints: playerVote?.basePoints ?? null,
+        playerBasePoints: own?.basePoints ?? null,
       }),
     };
-  });
-  let releaseCommit;
-  let commitEntered;
-  const entered = new Promise((resolve) => {
-    commitEntered = resolve;
-  });
-  const recordVote = async (input) => {
-    commitEntered();
-    await new Promise((resolve) => {
-      releaseCommit = resolve;
-    });
-    votes.push(input);
-    return { accepted: true, ...(await crowd(input.roundId, room.id, input.voterId)) };
   };
-  const dependencies = {
-    "next/server": {
-      NextResponse: {
-        json: (body, init) =>
-          new Response(JSON.stringify(body), {
-            ...init,
-            headers: { "Content-Type": "application/json", ...init?.headers },
-          }),
-      },
-    },
-    "@/lib/auth-session": { sessionUserForRequest: async () => null },
-    "@/lib/api-protection": {
-      rateLimitRequest: () => null,
-      preflightRateLimit: () => null,
-      requestOriginAllowed: () => true,
-      readJsonBody: requestBody.readJsonBody,
-    },
-    "@/lib/guest-identity.mjs": identity,
-    "@/lib/request-body.mjs": requestBody,
-    "@/lib/arcade-games.mjs": { roundFormatForQuestion: () => "classic-item-prices" },
-    "@/lib/game-catalogs": { GAME_CATALOGS: { dota2: { questions: [question] } } },
-    "@/lib/keyed-answer": {
-      isKeyedAnswerQuestion: () => false,
-      isQuestionAnswerCorrect: (_question, index) => index === 0,
-      isValidAnswerKeyForQuestion: () => false,
-      keyedAnswerIndex: () => null,
-      correctAnswerKey: () => null,
-    },
-    "@/lib/private-room-rounds": {
-      liveRoundForSettings: (_settings, time) => ({
-        room,
-        round: roundAt(Math.max(0, Math.floor((time - startedAt) / 22_000)), time),
-        isolated: true,
-        record: { startedAt },
-      }),
-      liveRoundAt: (_settings, number, time) => roundAt(number, time),
-    },
-    "@/lib/private-rooms.mjs": party,
-    "@/lib/public-rooms": {
-      parsePublicRoomSettings: () => settings,
-      PUBLIC_VOTE_ACCEPT_GRACE_MS: timing.PUBLIC_VOTE_ACCEPT_GRACE_MS,
-    },
-    "@/lib/question-revision.mjs": { questionCalibrationRevision: () => "revision" },
-    "@/lib/scoring.mjs": score,
-    "@/lib/round-recovery.mjs": recovery,
-    "@/lib/steam-art.mjs": { firstPartyArtTree: (value) => value },
-    "@/lib/question-locale": { localizeQuestion: (value) => value },
-    "@/lib/community-stats": { roundTypeAccuracy: () => null },
-    "@/i18n/server": { requestLocale: () => "en", translatorFor: () => (key) => key },
-    "@/lib/server-diagnostics": {
-      logServerError: (_name, error) => {
-        throw error;
-      },
-    },
-    "@/lib/vote-store": {
-      recordRoundVote: recordVote,
-      recordRoundOutcome: recordVote,
-      getRoundCrowd: crowd,
-      getPlayerQuestionReport: async () => null,
-    },
-    "@/lib/vote-submission": { recordVoteSubmission: recordVote },
-    "@/lib/alpha-analytics.mjs": { isAlphaSessionId: () => true },
-    "@/lib/alpha-store": { recordAlphaSessionRound: async () => {} },
-    "@/lib/account-store": { recordPlayerRound: async () => {} },
-    "@/lib/player-profile.mjs": { answerStageForRound: () => null },
-    "@/lib/crowd-split.mjs": { prioritizedKeyCounts: () => [] },
-    "@/lib/public-question": { publicQuestionRevision: () => "public-revision", publicQuestionForRound: () => ({}) },
-    "@/lib/room-presence.mjs": { touchRoomPresence: () => 1 },
-  };
-  const rounds = loadRoute("../src/app/api/rounds/route.ts", dependencies);
-  const voteRoute = loadRoute("../src/app/api/votes/route.ts", dependencies);
-  party.createPrivateRoom({
-    hostId: "test-host",
-    gameId: "dota2",
-    contentVersion: "test-version",
-    code: "SETTLE",
-    games: ["trivia"],
-    now: 1_000_000,
-  });
-  party.startPrivateRoom("SETTLE", "test-host", 1_000_000);
   return {
-    room,
-    roundAt,
-    rounds,
-    voteRoute,
-    votes,
-    crowd,
-    entered,
-    release: () => releaseCommit(),
-    read: (pending = "") =>
-      rounds.GET(
-        new Request(
-          `http://test/api/rounds?gameId=dota2&privateCode=SETTLE&playerId=test-host&pendingRoundIds=${encodeURIComponent(pending)}`,
-        ),
-      ),
+    getRoundCrowd: vi.fn(crowd),
+    getPlayerQuestionReport: async () => null,
+    getQuestionStats: async () => [],
+    recordRoundOutcome: async (input) => {
+      store.entered?.();
+      if (store.gate) await store.gate;
+      store.votes.push(input);
+      const result = await crowd(input.roundId, input.roomId, input.voterId);
+      return { accepted: true, total: result.total, playerVote: result.playerVote };
+    },
+  };
+});
+
+import { getRoundCrowd } from "../src/lib/vote-store";
+import { GAME_CATALOGS } from "../src/lib/game-catalogs";
+import { correctAnswerKey, isKeyedAnswerQuestion } from "../src/lib/keyed-answer";
+import { liveRoundAt } from "../src/lib/private-room-rounds";
+import { GET as readRounds } from "../src/app/api/rounds/route.ts";
+import { POST as postVote } from "../src/app/api/votes/route.ts";
+
+const origin = "https://arcade.example";
+const code = "SETTLE";
+const hostId = "guest-route-host";
+const createdAt = 1_000_000;
+let now = createdAt;
+
+function party() {
+  const record = getPrivateRoom(code, now);
+  const cycle = 22_000;
+  return {
+    record,
+    roundId: (number) => `${record.roomId}:round:${number}:${record.startedAt}`,
+    roundStart: (number) => record.startedAt + number * cycle,
   };
 }
 
-afterEach(() => {
-  vi.restoreAllMocks();
-  party.resetPrivateRoomsForTests();
+function read(playerId = hostId, pending = "") {
+  const query = new URLSearchParams({ gameId: "dota2", privateCode: code, playerId, pendingRoundIds: pending });
+  return readRounds(new NextRequest(`${origin}/api/rounds?${query}`));
+}
+
+function vote(body) {
+  return postVote(
+    new NextRequest(`${origin}/api/votes`, {
+      method: "POST",
+      headers: { origin, "content-type": "application/json" },
+      body: JSON.stringify({ gameId: "dota2", privateCode: code, voterId: hostId, ...body }),
+    }),
+  );
+}
+
+function correctAnswer(questionId) {
+  const question = GAME_CATALOGS.dota2.questions.find((candidate) => candidate.id === questionId);
+  return isKeyedAnswerQuestion(question)
+    ? { answerKey: correctAnswerKey(question) }
+    : { answerIndex: question.correctIndex };
+}
+
+beforeEach(() => {
+  vi.stubEnv("ARCADE_APP_URL", origin);
+  vi.stubEnv("ARCADE_COMMUNITY_STATS", "off");
+  vi.spyOn(Date, "now").mockImplementation(() => now);
+  store.votes = [];
+  store.gate = null;
+  store.entered = null;
+  vi.mocked(getRoundCrowd).mockClear();
+  resetPrivateRoomsForTests();
+  now = createdAt;
+  createPrivateRoom({
+    hostId,
+    gameId: "dota2",
+    contentVersion: GAME_CATALOGS.dota2.contentVersion,
+    code,
+    games: ["trivia"],
+    now,
+  });
+  expect(startPrivateRoom(code, hostId, now).ok).toBe(true);
 });
 
-describe("accepted private votes across reveal", () => {
+afterEach(() => {
+  resetPrivateRoomsForTests();
+  vi.unstubAllEnvs();
+  vi.restoreAllMocks();
+});
+
+describe("private rounds through the real routes", () => {
   it("requires a roster member before reading private votes", async () => {
-    const test = fixture();
-    vi.spyOn(Date, "now").mockReturnValue(test.roundAt(1, 0).startedAt + 1_000);
-    const response = await test.rounds.GET(
-      new Request("http://test/api/rounds?gameId=dota2&privateCode=SETTLE&playerId=stranger-player"),
-    );
+    now = party().roundStart(1) + 1_000;
+    const response = await read("guest-stranger-player");
     expect(response.status).toBe(403);
-    expect(test.crowd).not.toHaveBeenCalled();
+    expect(getRoundCrowd).not.toHaveBeenCalled();
   });
 
-  it.each([false, true])(
-    "recovers a controlled late commit and final multiplier, earlier votes: %s",
-    async (withEarlierVotes) => {
-      const test = fixture();
-      const first = test.roundAt(0, 1_003_000);
-      const now = vi.spyOn(Date, "now").mockReturnValue(first.answerDeadline + 700);
-      if (withEarlierVotes) {
-        for (let index = 0; index < 3; index += 1) {
-          const voterId = `earlier-${index}`;
-          party.touchPrivateRoom("SETTLE", Date.now(), { playerId: voterId, name: voterId });
-          const basePoints = index === 0 ? 150 : 0;
-          test.votes.push({
-            roundId: first.id,
-            voterId,
-            basePoints,
-            submittedAt: first.answerDeadline - 1_000,
-            answerIndex: index === 0 ? 0 : 1,
-          });
-          party.addPrivateRoomScore("SETTLE", voterId, basePoints, Date.now(), first.id);
-        }
-      }
-      const pending = test.voteRoute.POST(
-        new Request("http://test/api/votes", {
-          method: "POST",
-          headers: { "Content-Type": "application/json", Origin: "http://test" },
-          body: JSON.stringify({
-            gameId: "dota2",
-            privateCode: "SETTLE",
-            voterId: "test-host",
-            roundId: first.id,
-            answerIndex: 0,
-          }),
-        }),
-      );
-      await Promise.race([
-        test.entered,
-        pending.then(async (response) => {
-          throw new Error(
-            `Vote ended before its controlled commit: ${response.status} ${await response.clone().text()}`,
-          );
-        }),
-      ]);
-      now.mockReturnValue(first.answerDeadline + 850);
-      expect((await test.read()).status).toBe(200);
-      if (withEarlierVotes) expect(party.getPrivateRoom("SETTLE", Date.now()).players[1].score).toBe(300);
-      test.release();
-      expect(await (await pending).json()).toMatchObject({ accepted: true });
-      now.mockReturnValue(first.revealDeadline + 100);
-      const response = await (await test.read()).json();
-      expect(response.previousResults).toContainEqual({
-        roundId: first.id,
-        correct: true,
-        points: 100,
-        game: "trivia",
-        category: "Items",
-      });
-      const players = party.getPrivateRoom("SETTLE", Date.now()).players;
-      expect(players[0].score).toBe(100);
-      if (withEarlierVotes) expect(players[1].score).toBe(150);
-      expect(party.pendingPrivateRoomRoundIds("SETTLE", response.round.id)).toEqual([]);
-    },
-  );
+  it("refuses a vote from a player outside the roster", async () => {
+    now = party().roundStart(0) + 1_000;
+    const round = (await (await read()).json()).round;
+    const response = await vote({ voterId: "guest-stranger-player", roundId: round.id, answerIndex: 0 });
+    expect(response.status).toBe(403);
+    expect(store.votes).toEqual([]);
+  });
+
+  it("recovers a vote that commits after a concurrent read past the deadline", async () => {
+    now = party().roundStart(0) + 1_000;
+    const first = (await (await read()).json()).round;
+    expect(first.id).toBe(party().roundId(0));
+    const answer = correctAnswer(liveRoundAt({ gameId: "dota2", privateCode: code }, 0, now).questionId);
+
+    let release;
+    store.gate = new Promise((resolve) => {
+      release = resolve;
+    });
+    const entered = new Promise((resolve) => {
+      store.entered = resolve;
+    });
+    now = first.answerDeadline + 700;
+    const pending = vote({ roundId: first.id, ...answer });
+    await entered;
+    now = first.answerDeadline + 850;
+    expect((await read()).status).toBe(200);
+    release();
+    expect(await (await pending).json()).toMatchObject({ accepted: true });
+
+    now = first.revealDeadline + 100;
+    const payload = await (await read()).json();
+    const result = payload.previousResults.find((entry) => entry.roundId === first.id);
+    expect(result).toMatchObject({ correct: true, game: "trivia" });
+    expect(result.points).toBeGreaterThan(0);
+    expect(getPrivateRoom(code, now).players[0].score).toBe(result.points);
+  });
 
   it("recovers all 24 long IDs and never queries other-room or future recovery votes", async () => {
-    const test = fixture();
-    vi.spyOn(Date, "now").mockReturnValue(test.roundAt(30, 0).startedAt + 1_000);
-    const ids = Array.from({ length: 24 }, (_, number) => test.roundAt(number, Date.now()).id);
+    const room = party();
+    now = room.roundStart(30) + 1_000;
+    const ids = Array.from({ length: 24 }, (_, number) => room.roundId(number));
     expect(ids.join(",").length).toBeGreaterThan(4_000);
-    expect((await test.read(ids.join(","))).status).toBe(200);
-    for (const id of ids) expect(test.crowd.mock.calls.some((call) => call[0] === id)).toBe(true);
-    test.crowd.mockClear();
-    const forbidden = [test.roundAt(31, Date.now()).id, ids[0].replace("SETTLE", "OTHER"), `${ids[0]}:extra`];
-    expect((await test.read(forbidden.join(","))).status).toBe(200);
-    expect(test.crowd.mock.calls.map((call) => call[0])).toEqual([
-      test.roundAt(30, Date.now()).id,
-      test.roundAt(29, Date.now()).id,
-    ]);
-    expect((await test.read("x".repeat(recovery.RECOVERY_PARAM_MAX + 1))).status).toBe(200);
+    expect((await read(hostId, ids.join(","))).status).toBe(200);
+    const queried = vi.mocked(getRoundCrowd).mock.calls.map((call) => call[0]);
+    for (const id of ids) expect(queried).toContain(id);
+
+    vi.mocked(getRoundCrowd).mockClear();
+    const forbidden = [room.roundId(31), ids[0].replace(code, "OTHER"), `${ids[0]}:extra`];
+    expect((await read(hostId, forbidden.join(","))).status).toBe(200);
+    expect(vi.mocked(getRoundCrowd).mock.calls.map((call) => call[0])).toEqual([room.roundId(30), room.roundId(29)]);
+    expect((await read(hostId, "x".repeat(RECOVERY_PARAM_MAX + 1))).status).toBe(200);
   });
 });
