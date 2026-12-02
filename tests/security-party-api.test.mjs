@@ -216,3 +216,16 @@ describe("explicit party membership mutations", () => {
     expect(getPrivateRoom(code).players).toHaveLength(100);
   });
 });
+
+describe("party code lookup", () => {
+  it("says only whether the code is in use, never the roster or chat", async () => {
+    await createRoom();
+    await sendMessage(post({ code, playerId: hostId, text: "Secret plan" }));
+    const response = await readRoom(new NextRequest(`${origin}/api/private-rooms?code=${code}&peek=1`));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ exists: true });
+    const missing = await readRoom(new NextRequest(`${origin}/api/private-rooms?code=NOSUCHROOM&peek=1`));
+    expect(missing.status).toBe(404);
+    expect(Object.keys(await missing.json())).toEqual(["error"]);
+  });
+});

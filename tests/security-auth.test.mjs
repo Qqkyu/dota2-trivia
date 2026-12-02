@@ -245,6 +245,16 @@ describe("Steam assertion identity", () => {
     expect(() => steamVerificationBody(params)).toThrow(/Duplicate/);
   });
 
+  it("sends Steam exactly the assertion it validated, with only the mode changed", async () => {
+    const { params, state } = assertion();
+    const response = await steamCallback(callbackRequest(params, state));
+    expect(response.headers.get("location")).toBe(`${origin}/profile`);
+    const sent = Object.fromEntries(fetch.mock.calls[0][1].body);
+    const validated = Object.fromEntries([...params].filter(([key]) => key.startsWith("openid.")));
+    expect(sent).toEqual({ ...validated, "openid.mode": "check_authentication" });
+    expect(stores.consumeNonce).toHaveBeenCalledOnce();
+  });
+
   it("keeps the assertion immutable after parsing", () => {
     const { params, returnTo } = assertion();
     const fields = steamCallbackParameters(params);
@@ -306,7 +316,9 @@ describe("guest and browser identity boundaries", () => {
     "steam:76561198000000000",
     "session:known-session",
     "user:known-player",
-  ])("rejects the reserved guest identity %s", (value) => expect(validatedGuestIdentity(value)).toBeNull());
+    " account:known-user",
+    "\tsteam:76561198000000000\n",
+  ])("rejects the reserved guest identity %j", (value) => expect(validatedGuestIdentity(value)).toBeNull());
 
   it("accepts ordinary guest IDs and rejects invalid input", () => {
     expect(validatedGuestIdentity("guest-player-123")).toBe("guest-player-123");
