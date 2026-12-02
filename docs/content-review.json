@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "reviewedAt": "2026-12-02T10:43:09.671Z",
-  "reviewedBy": "Claude Opus 5.5, 2026-12-02, feedback sound validator renamed runtimeGain to bakedGain and guards the 20 ms lead-in (#85); WAV, playback and catalog unchanged; prior factual review retained",
+  "reviewedAt": "2026-12-02T16:59:24.206Z",
+  "reviewedBy": "Claude Opus 5.5, 2026-12-02, database backup runPostgresTool waits for close so pg_restore --list output is complete (#105); catalog and content scripts unchanged; prior factual review retained",
   "gameplayPatch": "7.41f",
   "sourceAudit": {
     "patch": "7.41f",
@@ -13,8 +13,8 @@
     "patchTimestamp": 1789455600
   },
   "evidence": {
-    "path": "docs/audits/2026-12-02/feedback-sounds-validator-guards.md",
-    "sha256": "f7838e0dcb0100cb04aebf13dd95f734e42789bdfa2764048fec6c451ab84f9e"
+    "path": "docs/audits/2026-12-02/database-backup-tool-output.md",
+    "sha256": "8e897efa681481a2d6cfbd83a11e2148909cd93f28236ff14a5a5c8b9aec574a"
   },
   "scope": "Committed catalog and the scripts that build or validate it. Browser checks, smoke and visual scripts, and helpers only they import are out of scope. Original upstream downloads are not pinned by this record.",
   "files": {
@@ -29,7 +29,7 @@
     "scripts/client-constant-audit.mjs": "315352b8b2690308955c70a04d967b11e0640fbc3498ad97d852ed955e09b1b7",
     "scripts/client-patch-deltas.mjs": "4491d520a05fdaedbb8d26455420bc6365df085b947727bf4076650cdbd1a44d",
     "scripts/damage-question-facts.mjs": "57b73c8e7989e48713264569f061dd9acab2e23b123e33108c4be594e2d94af5",
-    "scripts/database-backup.mjs": "f4060a7274dc009df6438c699cb57824fd1ea93c5cd9ef9e916340693ee2266b",
+    "scripts/database-backup.mjs": "d453a5ee36f90516adef89781753637c481cdcdc838722fe9075a392dbebda9e",
     "scripts/database-runtime-grants.mjs": "daff662cdd93f519447c5e2670f83700028d306bb7fc8debf16fbdcc57d6ef02",
     "scripts/deploy-production.mjs": "d95ad4d50c1ca30d5038a7e9ebe67346baabb192eb3155c8d5595b822f1224f5",
     "scripts/generate-aghanim.mjs": "df79ca4e3153cde7d1a819415779c6b6cb49818b5ec44d734ec2c10ff91f74d5",
