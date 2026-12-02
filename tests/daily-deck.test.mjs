@@ -32,6 +32,16 @@ describe("daily deck", () => {
     for (const size of sizes) expect(size).toBeGreaterThanOrEqual(90);
   });
 
+  it("repeats a slot's question only after its whole pool has been used", () => {
+    const sizes = dailyPoolSizes();
+    DAILY_SLOTS.forEach((game, slot) => {
+      if (game === "estimate") return;
+      const ids = Array.from({ length: sizes[slot] }, (_, index) => dailyQuestion(index + 1, slot).id);
+      expect(new Set(ids).size).toBe(sizes[slot]);
+      expect(dailyQuestion(sizes[slot] + 1, slot).id).toBe(ids[0]);
+    });
+  });
+
   it("gives everyone the same set on the same day and a new set the next day", () => {
     const first = DAILY_SLOTS.map((_, slot) => dailyQuestion(DAY, slot)?.id ?? null);
     expect(DAILY_SLOTS.map((_, slot) => dailyQuestion(DAY, slot)?.id ?? null)).toEqual(first);
