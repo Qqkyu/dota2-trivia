@@ -24,9 +24,8 @@ import {
   rankPartyPlayers,
   storedPartyNameDraft,
 } from "@/lib/private-rooms.mjs";
+import { isPartyGone, isStaleLobbyPayload, partyMissesAfter } from "./party-poll";
 import styles from "./private-room-panel.module.css";
-
-const PARTY_GONE_AFTER_MISSES = 2;
 
 export interface PrivateChatMessage {
   id: string;
@@ -425,8 +424,7 @@ export function PrivateRoomPanel({
     (payload: PrivateRoomPayload) => {
       const next = asRoomView(payload);
       if (!next) return null;
-      // A response captured before the start must not return a running party to its lobby.
-      if (next.waiting && (playActive || startedRef.current)) return null;
+      if (isStaleLobbyPayload(next, { playing: playActive, started: startedRef.current })) return null;
       const selfName = next.players.find((player) => player.self)?.name ?? "";
       if (selfName && !nameEditingRef.current) {
         committedNameRef.current = selfName;
@@ -587,15 +585,13 @@ export function PrivateRoomPanel({
             ...(!trackedCode && !playActive ? { name: nameRef.current } : {}),
           }),
         });
-        partyMissesRef.current = 0;
+        partyMissesRef.current = partyMissesAfter(partyMissesRef.current, true);
       } catch (cause) {
         if (abort.signal.aborted) return;
         if (cause instanceof Error && cause.name === "AbortError") return;
-        // A party this tab is in, or is playing, that the server no longer knows has ended:
-        // parties live in server memory, so a restart ends them. Two misses in a row rule out a fluke.
         if ((trackedCode || playActive) && (cause as { status?: number }).status === 404) {
-          partyMissesRef.current += 1;
-          if (partyMissesRef.current >= PARTY_GONE_AFTER_MISSES) {
+          partyMissesRef.current = partyMissesAfter(partyMissesRef.current, false);
+          if (isPartyGone(partyMissesRef.current)) {
             abort.abort();
             partyMissesRef.current = 0;
             requestGenerationRef.current += 1;
