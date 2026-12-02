@@ -108,7 +108,9 @@ describe("active party creation quotas", () => {
     expect((await createParty("REPLACEMENT")).status).toBe(200);
     vi.setSystemTime(Date.now() + PRIVATE_ROOM_IDLE_MS);
     expect((await createParty("EXPIRED")).status).toBe(200);
-    expect(globalThis.__queueArcadePrivateRooms.size).toBe(1);
+    expect(getPrivateRoom("QUOTA1")).toBeNull();
+    expect(getPrivateRoom("QUOTAREPLACEMENT")).toBeNull();
+    expect(getPrivateRoom("QUOTAEXPIRED")).not.toBeNull();
   });
 });
 

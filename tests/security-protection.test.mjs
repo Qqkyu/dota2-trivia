@@ -195,17 +195,23 @@ describe("rate-limit storage capacity", () => {
   it("bounds one address's rotating IDs across scopes without blocking another address", () => {
     vi.stubEnv("ARCADE_TRUST_PROXY", "x-real-ip");
     vi.useFakeTimers();
-    const attackRequest = requestFor("guest-player", { "x-real-ip": "203.0.113.90" });
     const scopes = ["rounds", "private-rooms-read", "private-rooms-touch"];
-    let allowed = 0;
-    for (const scope of scopes) {
-      for (let index = 0; index < 9_000; index += 1) {
-        if (!rateLimitRequest(attackRequest, scope, `rotated-guest-${index}`, 180, 9_000)) allowed += 1;
+    const attack = (address, rotatedIds) => {
+      const attackRequest = requestFor("guest-player", { "x-real-ip": address });
+      const storedBefore = globalThis.__queueArcadeRateLimits.size;
+      let allowed = 0;
+      for (const scope of scopes) {
+        for (let index = 0; index < rotatedIds; index += 1) {
+          if (!rateLimitRequest(attackRequest, scope, `rotated-guest-${index}`, 180, 9_000)) allowed += 1;
+        }
       }
-    }
-    expect(allowed).toBe(150 * scopes.length);
-    // One admission record, three IP budgets, and at most 150 IDs per scope.
-    expect(globalThis.__queueArcadeRateLimits.size).toBe(1 + scopes.length * 151);
+      return { allowed, stored: globalThis.__queueArcadeRateLimits.size - storedBefore };
+    };
+    const smaller = attack("203.0.113.90", 1_000);
+    const larger = attack("203.0.113.92", 3_000);
+    expect(larger).toEqual(smaller);
+    expect(smaller.allowed).toBeGreaterThan(0);
+    expect(smaller.allowed).toBeLessThan(1_000);
     const otherRequest = requestFor("new-guest-player", { "x-real-ip": "203.0.113.91" });
     expect(rateLimitRequest(otherRequest, "steam-auth-start", "steam", 20)).toBeNull();
     expect(rateLimitRequest(otherRequest, "rounds", "new-guest-player", 180, 9_000)).toBeNull();

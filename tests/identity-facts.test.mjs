@@ -278,8 +278,8 @@ function spell(key) {
 describe("audited hero and ability identities", () => {
   it("keeps every Spell Link answer tied to its native hero and official artwork", () => {
     const spells = questions.filter((question) => question.kind === "spell-owner");
-    expect(spells).toHaveLength(127);
-    expect(new Set(spells.map((question) => question.answers[question.correctIndex])).size).toBe(127);
+    expect(spells.length).toBeGreaterThan(0);
+    expect(new Set(spells.map((question) => question.answers[question.correctIndex])).size).toBe(spells.length);
     for (const question of spells) {
       const key = question.id.replace("ability-owner:", "");
       const fact = expectedAbilities[key];

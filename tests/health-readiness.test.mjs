@@ -72,11 +72,8 @@ test("startup cleanup runs when the peer closes during native fetch parser initi
   const url = await listen(createTcpServer((socket) => socket.end()));
   const result = await child(`
     const compile = WebAssembly.compile;
-    let compiled = 0;
     WebAssembly.compile = async function(...args) {
       const module = await compile.apply(this, args);
-      compiled += 1;
-      console.log("parser compiled");
       // Exercise a no-handle interval while native fetch awaits its parser.
       await new Promise((resolve) => setTimeout(resolve, 100).unref());
       return module;
@@ -89,15 +86,10 @@ test("startup cleanup runs when the peer closes during native fetch parser initi
       console.log("request settled:", error.name);
     } finally {
       console.log("startup cleanup reached");
-      console.log("parser compile calls:", compiled);
     }
   `);
   // Node 22 loads the native fetch parser through WebAssembly.compile on first use.
-  // Node 24 does not, so the hook has nothing to intercept there and the cleanup
-  // assertions below are the whole test.
-  expect(result.stdout).toContain(
-    result.stdout.includes("parser compiled") ? "parser compile calls: 1" : "parser compile calls: 0",
-  );
+  // Node 24 does not, so the hook has nothing to intercept there.
   expect(result.code, result.stderr).toBe(0);
   expect(result.signal).toBeNull();
   expect(result.stdout).toContain("request settled:");

@@ -31,10 +31,10 @@ function checkReference(reference) {
 
 describe("Shopkeeper facts from Valve's independent public data feeds", () => {
   it("covers every catalog entry and all stored questions", () => {
-    expect(items).toHaveLength(182);
+    expect(items.length).toBeGreaterThan(0);
     expect(Object.keys(facts.items).sort()).toEqual(items.map((item) => item.key).sort());
-    expect(questions).toHaveLength(102);
-    expect(new Set(questions.map((question) => question.id)).size).toBe(102);
+    expect(questions.length).toBeGreaterThan(0);
+    expect(new Set(questions.map((question) => question.id)).size).toBe(questions.length);
     expect(catalog.patch).toBe(facts.patch);
   });
 

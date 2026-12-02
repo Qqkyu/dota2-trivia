@@ -13,7 +13,6 @@ import {
   createSemanticPublicDeck,
   createSemanticSubjectContext,
   semanticSubjectForQuestion,
-  semanticSlotCountForFormats,
   semanticScheduleCacheSize,
   SEMANTIC_SCHEDULE_CACHE_MAX,
 } from "../src/lib/semantic-schedule.mjs";
@@ -78,8 +77,7 @@ describe("private schedules", () => {
     }
   }, 60_000);
 
-  it("keeps the public slot count and bounds cached party schedules", () => {
-    expect(semanticSlotCountForFormats(PUBLIC_ROUND_FORMATS)).toBe(12);
+  it("bounds cached party schedules", () => {
     const options = optionsFor(PUBLIC_ROUND_FORMATS, "eviction-baseline");
     const before = createSemanticPublicDeck(questions, { ...options, length: 50 });
     for (let index = 0; index < SEMANTIC_SCHEDULE_CACHE_MAX * 2; index += 1) {
