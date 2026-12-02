@@ -157,6 +157,22 @@ describe.skipIf(!databaseUrl)("PostgreSQL store transactions", () => {
     expect((await alpha.getAlphaSessionsSince(now - 1))[0].roundsAnswered).toBe(1);
   });
 
+  it("rolls back a guest vote and calibration if its analytics persistence fails", async () => {
+    const now = Date.now();
+    const voteInput = input(now, "guest-test-player");
+    const guestEffects = {
+      alpha: { key: alpha.alphaSessionKey({ voterId: voteInput.voterId, sessionId: "test-session" }), correct: true },
+    };
+    await sql`CREATE FUNCTION fail_alpha_insert() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'test storage fault'; END $$`;
+    await sql`CREATE TRIGGER fail_alpha BEFORE INSERT ON queue_arcade_alpha_sessions FOR EACH ROW EXECUTE FUNCTION fail_alpha_insert()`;
+    await expect(vote.recordRoundOutcome(voteInput, guestEffects)).rejects.toThrow("test storage fault");
+    expect((await vote.getRoundCrowd(voteInput.roundId, voteInput.roomId)).total).toBe(0);
+    expect(await sql`SELECT * FROM queue_arcade_question_stats`).toHaveLength(0);
+    await sql`DROP TRIGGER fail_alpha ON queue_arcade_alpha_sessions`;
+    expect((await vote.recordRoundOutcome(voteInput, guestEffects)).accepted).toBe(true);
+    expect((await alpha.getAlphaSessionsSince(now - 1))[0].roundsAnswered).toBe(1);
+  });
+
   it("returns one crowd snapshot during concurrent commits", async () => {
     const now = Date.now();
     const snapshots = [];

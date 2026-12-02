@@ -8,9 +8,6 @@ export function crowdPercentage(count, total) {
 }
 
 /**
- * Caps the open-grid payload without accidentally dropping a voted-for
- * correct answer or the requesting player's own pick.
- *
  * @param {Array<{answerKey: string, count: number}>} keyCounts
  * @param {Array<string | null | undefined>} requiredKeys
  * @param {number} maxChoices
@@ -54,10 +51,6 @@ export function prioritizedKeyCounts(keyCounts, requiredKeys = [], maxChoices = 
 }
 
 /**
- * Keeps the most popular open-grid answers visible while always retaining the
- * correct answer and the current player's pick, even when either received no
- * votes. Everything omitted is represented by one honest "other" row.
- *
  * @param {Array<{answerKey: string, count: number}>} keyCounts
  * @param {number} total
  * @param {{correctKey?: string | null, selectedKey?: string | null, maxChoices?: number}} options

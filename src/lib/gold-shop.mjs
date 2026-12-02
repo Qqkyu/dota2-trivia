@@ -1,11 +1,3 @@
-/**
- * The gold shop: see docs/design/gold-shop.md.
- *
- * Everything here is derived from the run's round results and the purchases, so a late or
- * corrected result settles the same way every time. Records keep gold earned; the shop only
- * changes the gold a player can spend and the streak.
- */
-
 export const SHOP_ITEMS = Object.freeze({
   aegis: Object.freeze({ price: 300 }),
   rune: Object.freeze({ price: 200, payout: 400 }),
@@ -20,10 +12,19 @@ export function roundNumberFromId(roundId) {
 }
 
 /**
- * @typedef {{ item: "aegis" | "rune", round: number }} ShopPurchase
- *   `round` is the first round the item covers: the round after the one it was bought in.
+ * @typedef {{ item: "aegis" | "rune", firstCoveredRound: number }} ShopPurchase
  * @typedef {{ id: string, correct: boolean, points: number }} ShopRoundResult
  */
+
+/**
+ * @param {"aegis" | "rune"} item
+ * @param {string} boughtInRoundId
+ * @returns {ShopPurchase | null}
+ */
+export function shopPurchase(item, boughtInRoundId) {
+  const boughtIn = roundNumberFromId(boughtInRoundId);
+  return boughtIn === null ? null : { item, firstCoveredRound: boughtIn + 1 };
+}
 
 /**
  * @param {ShopRoundResult[]} records the run's results, oldest first
@@ -46,7 +47,7 @@ export function goldShopState(records, purchases) {
     earned += record.points;
     const number = roundNumberFromId(record.id) ?? 0;
     for (const rune of runes) {
-      if (rune.settledOn || number < rune.round) continue;
+      if (rune.settledOn || number < rune.firstCoveredRound) continue;
       rune.settledOn = record.id;
       rune.won = record.correct;
       if (record.correct) winnings += SHOP_ITEMS.rune.payout;
@@ -55,7 +56,7 @@ export function goldShopState(records, purchases) {
       streak += 1;
       continue;
     }
-    const shield = shields.find((entry) => !entry.usedOn && number >= entry.round);
+    const shield = shields.find((entry) => !entry.usedOn && number >= entry.firstCoveredRound);
     if (shield) shield.usedOn = record.id;
     else streak = 0;
   }

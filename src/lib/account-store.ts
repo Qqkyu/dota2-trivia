@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { readFile } from "node:fs/promises";
-import { checkFileStoreWritable, CommittedFileWriteError, writeJsonAtomically } from "@/lib/atomic-json-file";
+import { checkFileStoreWritable, commitJsonState } from "@/lib/atomic-json-file";
 import path from "node:path";
 import type { AccountProfile, AccountUser, StoredPlayerRoundRecord } from "@/lib/account-contract";
 import type { GameId } from "@/lib/game-identity";
@@ -106,10 +106,6 @@ function stateForRuntime() {
   return runtime.statePromise;
 }
 
-async function persist(state: AccountState) {
-  await writeJsonAtomically(runtime.filePath, state);
-}
-
 async function mutate<T>(operation: (state: AccountState) => T) {
   const task = runtime.writeQueue
     .catch(() => undefined)
@@ -123,14 +119,9 @@ async function mutate<T>(operation: (state: AccountState) => T) {
       for (const [hash, expiresAt] of Object.entries(state.consumedNonces ?? {})) {
         if (expiresAt <= now) delete state.consumedNonces?.[hash];
       }
-      try {
-        await persist(state);
-      } catch (error) {
-        // A completed rename is already visible to readers and must also be visible in memory.
-        if (error instanceof CommittedFileWriteError) runtime.statePromise = Promise.resolve(state);
-        throw error;
-      }
-      runtime.statePromise = Promise.resolve(state);
+      await commitJsonState(runtime.filePath, state, (committed) => {
+        runtime.statePromise = Promise.resolve(committed);
+      });
       return result;
     });
   runtime.writeQueue = task.then(
