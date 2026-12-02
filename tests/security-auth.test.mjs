@@ -306,7 +306,9 @@ describe("guest and browser identity boundaries", () => {
     "steam:76561198000000000",
     "session:known-session",
     "user:known-player",
-  ])("rejects the reserved guest identity %s", (value) => expect(validatedGuestIdentity(value)).toBeNull());
+    " account:known-user",
+    "\tsteam:76561198000000000\n",
+  ])("rejects the reserved guest identity %j", (value) => expect(validatedGuestIdentity(value)).toBeNull());
 
   it("accepts ordinary guest IDs and rejects invalid input", () => {
     expect(validatedGuestIdentity("guest-player-123")).toBe("guest-player-123");
