@@ -147,6 +147,31 @@ describe("feedback playback across real round transitions", () => {
     expect(player.resumeIfNeeded().requested).toBe(false);
   });
 
+  it("does not revive an old result whose play is blocked after a later result played", async () => {
+    const { player, cue, nodes } = mediaHarness();
+    const old = player.play("wrong");
+    const wrong = cue("magic_immune");
+    const later = player.play("correct");
+    cue("coins").start();
+    expect(await later.started).toBe(true);
+    cue("coins").finish();
+    wrong.block();
+    expect(await old.started).toBe(false);
+    expect(player.pendingResult()).toBe(null);
+    expect(player.resumeIfNeeded().requested).toBe(false);
+    expect(nodes.filter((node) => node.src.includes("magic_immune") && node.plays)).toHaveLength(1);
+  });
+
+  it("does not revive a result whose play is rejected after mute", async () => {
+    const { player, nodes } = mediaHarness();
+    const request = player.play("wrong");
+    player.pauseAll();
+    expect(await request.started).toBe(false);
+    expect(player.pendingResult()).toBe(null);
+    expect(player.resumeIfNeeded().requested).toBe(false);
+    expect(nodes.filter((node) => node.plays)).toHaveLength(1);
+  });
+
   it("does not replay a clip that ends before the play acknowledgement is handled", async () => {
     const { player, cue } = mediaHarness();
     const request = player.play("wrong");

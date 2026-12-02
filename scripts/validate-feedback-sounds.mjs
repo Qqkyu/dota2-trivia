@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { answerFeedbackKind, DOTA_FEEDBACK_SOUNDS, dotaFeedbackSoundForKind } from "../src/lib/feedback-sounds.mjs";
-import { wavChannels } from "./lib/native-audio-output.mjs";
+import { SAMPLE_RATE, wavChannels } from "./lib/native-audio-output.mjs";
 
 const failures = [];
 const expectedKinds = ["lock", "correct", "wrong", "start"];
@@ -77,20 +77,31 @@ const paddedChannels = wavChannels(
   await readFile(new URL(`../public${DOTA_FEEDBACK_SOUNDS.lock.clips[0].src}`, import.meta.url)),
 );
 // Channels decode as floats in [-1, 1); compare in the 16-bit integer domain
-// the runtime file was written in: round(original * runtimeGain), clamped.
-const runtimeGain = DOTA_FEEDBACK_SOUNDS.lock.clips[0].runtimeGain;
+// the runtime file was written in: round(original * bakedGain), clamped.
+const { bakedGain, leadInSeconds, gain: lockGain } = DOTA_FEEDBACK_SOUNDS.lock.clips[0];
+if (leadInSeconds !== 0.02) {
+  failures.push(
+    "The pick lead-in must stay 20 ms: native media output fades its first milliseconds and would cut the click attack.",
+  );
+}
+if (bakedGain !== 1.6 || lockGain !== 1) {
+  failures.push(
+    "The pick WAV carries its loudness boost as bakedGain 1.6 and must play at gain 1, so the click matches the other cues and survives low volume.",
+  );
+}
+const leadIn = Math.round(leadInSeconds * SAMPLE_RATE);
 const toInt16 = (value) => Math.round(value * 32768);
-const scaled = (value) => Math.max(-32768, Math.min(32767, Math.floor(toInt16(value) * runtimeGain + 0.5)));
+const scaled = (value) => Math.max(-32768, Math.min(32767, Math.floor(toInt16(value) * bakedGain + 0.5)));
 for (const [channel, original] of originalChannels.entries()) {
   const padded = paddedChannels[channel];
   if (
     !padded ||
-    padded.length !== original.length + 882 ||
-    padded.slice(0, 882).some((value) => value !== 0) ||
-    original.some((value, index) => scaled(value) !== toInt16(padded[index + 882]))
+    padded.length !== original.length + leadIn ||
+    padded.slice(0, leadIn).some((value) => value !== 0) ||
+    original.some((value, index) => scaled(value) !== toInt16(padded[index + leadIn]))
   ) {
     failures.push(
-      "The runtime pick must carry every original sample at the documented runtime gain after exactly 20 ms of silence.",
+      "The runtime pick must carry every original sample at bakedGain after exactly leadInSeconds of silence.",
     );
   }
 }
@@ -101,5 +112,5 @@ if (failures.length) {
 }
 
 console.log(
-  "Validated four Dota UI events, five runtime WAVs, and the pick lead-in at the documented runtime gain. Native output is checked by pnpm check:sounds.",
+  "Validated four Dota UI events, five runtime WAVs, and the 20 ms pick lead-in at the baked gain. Native output is checked by pnpm check:sounds.",
 );

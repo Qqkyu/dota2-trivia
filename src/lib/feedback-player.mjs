@@ -120,8 +120,6 @@ export function createFeedbackPlayer({
             return started;
           },
           () => {
-            // A blocked result may be retried on focus/gesture. A later request
-            // or mute invalidates it, so an old rejection cannot revive a cue.
             release();
             return false;
           },

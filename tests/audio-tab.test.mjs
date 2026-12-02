@@ -1,8 +1,7 @@
 import { expect, it } from "vitest";
 import { claimAudioTab } from "../src/lib/audio-tab.mjs";
 
-function hostWithStorage({ focused = true, token = "tab" } = {}) {
-  const store = new Map();
+function hostWithStorage({ focused = true, token = "tab", store = new Map() } = {}) {
   const document = Object.assign(new EventTarget(), {
     hidden: false,
     hasFocus: () => focused,
@@ -92,4 +91,58 @@ it("stops sound on focus loss when storage cannot coordinate game tabs", () => {
   focused = false;
   host.dispatchEvent(new Event("blur"));
   expect(stopped).toBe(1);
+});
+
+function storageEvent() {
+  return Object.assign(new Event("storage"), { key: "queue-arcade:audio-tab:v1" });
+}
+
+it("keeps audio in the last used tab while another application covers or hides it", () => {
+  const owner = hostWithStorage({ focused: true, token: "a" });
+  let lost = 0;
+  const tab = claimAudioTab(() => {
+    lost++;
+  }, owner.host);
+  expect(tab.isOwner()).toBe(true);
+  owner.setFocused(false);
+  owner.host.dispatchEvent(new Event("blur"));
+  owner.document.hidden = true;
+  owner.document.dispatchEvent(new Event("visibilitychange"));
+  expect(tab.isOwner()).toBe(true);
+  expect(lost).toBe(0);
+  tab.dispose();
+});
+
+it("gives audio to a second game tab only when the player uses that tab", () => {
+  const store = new Map();
+  const first = hostWithStorage({ focused: true, token: "a", store });
+  let lost = 0;
+  const firstTab = claimAudioTab(() => {
+    lost++;
+  }, first.host);
+  first.setFocused(false);
+  first.host.dispatchEvent(new Event("blur"));
+
+  const second = hostWithStorage({ focused: false, token: "b", store });
+  const secondTab = claimAudioTab(() => {}, second.host);
+  second.host.dispatchEvent(new Event("pointerdown"));
+  second.host.dispatchEvent(new Event("keydown"));
+  expect(secondTab.isOwner()).toBe(false);
+  expect(firstTab.isOwner()).toBe(true);
+
+  const prerendered = hostWithStorage({ focused: true, token: "c", store });
+  prerendered.document.hidden = true;
+  const prerenderedTab = claimAudioTab(() => {}, prerendered.host);
+  prerendered.host.dispatchEvent(new Event("focus"));
+  expect(prerenderedTab.isOwner()).toBe(false);
+  expect(firstTab.isOwner()).toBe(true);
+  prerenderedTab.dispose();
+
+  second.host.dispatchEvent(trusted("pointerdown"));
+  first.host.dispatchEvent(storageEvent());
+  expect(secondTab.isOwner()).toBe(true);
+  expect(firstTab.isOwner()).toBe(false);
+  expect(lost).toBe(1);
+  firstTab.dispose();
+  secondTab.dispose();
 });
