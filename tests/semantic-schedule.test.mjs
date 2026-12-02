@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   LIVE_ROUND_GAMES,
   PUBLIC_ROUND_FORMATS,
@@ -88,5 +88,14 @@ describe("private schedules", () => {
     expect(semanticScheduleCacheSize(questions)).toBe(SEMANTIC_SCHEDULE_CACHE_MAX);
     expect(createSemanticPublicDeck(questions, { ...options, length: 50 })).toEqual(before);
     expect(semanticScheduleCacheSize(questions)).toBe(SEMANTIC_SCHEDULE_CACHE_MAX);
+  }, 60_000);
+
+  it("builds the same rounds in a separate process with no shared state", async () => {
+    const options = { ...optionsFor(PUBLIC_ROUND_FORMATS, "separate-process"), roundOffset: 4_000, length: 24 };
+    const here = createSemanticPublicDeck(questions, options).map((question) => question.id);
+    vi.resetModules();
+    const fresh = await import("../src/lib/semantic-schedule.mjs");
+    expect(fresh.createSemanticPublicDeck).not.toBe(createSemanticPublicDeck);
+    expect(fresh.createSemanticPublicDeck(questions, options).map((question) => question.id)).toEqual(here);
   }, 60_000);
 });

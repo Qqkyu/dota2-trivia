@@ -60,6 +60,22 @@ describe("media admission and caching", () => {
     await expect(store.load("two", () => audio(2))).resolves.toMatchObject({ bytes: expect.any(ArrayBuffer) });
   });
 
+  it("keeps running work shared while completed entries are evicted", async () => {
+    const store = cache({ maxEntries: 1, maxBytes: 4, maxPending: 3 });
+    const slow = deferred();
+    const slowWork = vi.fn(() => slow.promise);
+    const original = store.load("slow", slowWork);
+    await store.load("one", () => audio(4));
+    await store.load("two", () => audio(4));
+    await store.load("three", () => audio(2));
+    expect(store.get("one")).toBeNull();
+    expect(store.load("slow", slowWork)).toBe(original);
+    expect(store.get("slow")).toBe(original);
+    slow.resolve(audio(2));
+    await original;
+    expect(slowWork).toHaveBeenCalledTimes(1);
+  });
+
   it("evicts by total bytes and least recent access without exceeding entry count", async () => {
     const store = cache();
     await store.load("one", () => audio(4));
@@ -112,5 +128,22 @@ describe("media admission and caching", () => {
     job.reject(new Error("job failed later"));
     // Vitest fails this test run if the original promise has no rejection handler.
     await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+
+  it("leaves no unhandled rejection when shared work fails after its caller left", async () => {
+    const unhandled = [];
+    const record = (reason) => unhandled.push(reason);
+    process.on("unhandledRejection", record);
+    try {
+      const controller = new AbortController();
+      controller.abort(new Error("gone"));
+      const job = deferred();
+      await expect(waitForMedia(job.promise, controller.signal)).rejects.toThrow("gone");
+      job.reject(new Error("shared work failed"));
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      expect(unhandled).toEqual([]);
+    } finally {
+      process.off("unhandledRejection", record);
+    }
   });
 });

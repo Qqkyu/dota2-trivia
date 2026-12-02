@@ -40,6 +40,23 @@ const config = defineConfig([
     },
   },
   {
+    files: ["src/components/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["**/question-locale", "**/question-locale.ts", "**/i18n/questions.ru.json"],
+              message:
+                "Russian question text stays on the server, like the catalog. Call localizeQuestion in the route or server lib and send the localized question in the payload.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     files: ["scripts/check-*.mjs", "scripts/*-smoke.mjs", "scripts/visual-*.mjs", "scripts/lib/*.mjs"],
     plugins: { arcade: { rules: { "no-fixed-sleep": noFixedSleep } } },
     rules: { "arcade/no-fixed-sleep": "error" },

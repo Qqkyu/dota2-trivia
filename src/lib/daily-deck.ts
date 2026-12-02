@@ -80,11 +80,6 @@ function estimateSubjects(questions: readonly TriviaQuestion[]) {
   return [...subjects.values()];
 }
 
-/**
- * Each slot walks through its own fixed order of the catalog, one question a day, so a
- * question repeats only after the whole pool has been used. The order is seeded with the
- * server secret: the catalog is public, but tomorrow's set must not be.
- */
 function dailyPools() {
   const secret = deckSeedSecret();
   if (cachedPools && cachedPools.secret === secret) return cachedPools.pools;

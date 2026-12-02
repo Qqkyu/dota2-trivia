@@ -58,9 +58,6 @@ export function firstPartyArtSrc(src) {
 }
 
 /**
- * A copy of a JSON value with every Valve art address replaced by this site's address.
- * The round payload goes through this before it leaves the server.
- *
  * @param {unknown} value
  * @returns {unknown}
  */

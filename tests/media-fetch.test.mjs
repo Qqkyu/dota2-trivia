@@ -106,6 +106,50 @@ describe("bounded remote media", () => {
     expect(cancel).toHaveBeenCalledTimes(1);
   });
 
+  it("applies one time limit to the whole redirect chain", async () => {
+    const hop = (signal, value) =>
+      new Promise((resolve, reject) => {
+        const timer = setTimeout(() => resolve(value()), 40);
+        signal.addEventListener("abort", () => {
+          clearTimeout(timer);
+          reject(signal.reason);
+        });
+      });
+    const fetch = vi
+      .fn()
+      .mockImplementationOnce((_, { signal }) =>
+        hop(signal, () => new Response(null, { status: 302, headers: { location: "/a" } })),
+      )
+      .mockImplementationOnce((_, { signal }) =>
+        hop(signal, () => new Response(null, { status: 302, headers: { location: "/b" } })),
+      )
+      .mockImplementationOnce((_, { signal }) => hop(signal, () => response([1])));
+    vi.stubGlobal("fetch", fetch);
+    await expect(fetchMedia(source, { ...options, timeoutMs: 100 })).rejects.toThrow("timed out");
+  });
+
+  it("does not wait for an uncooperative stream to finish cancelling", async () => {
+    const stream = new ReadableStream({ pull() {}, cancel: () => new Promise(() => {}) }, { highWaterMark: 0 });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(stream, { headers: { "Content-Type": "audio/mpeg" } })),
+    );
+    const outcome = await Promise.race([
+      fetchMedia(source, { ...options, timeoutMs: 10 }).catch((error) => error.message),
+      new Promise((resolve) => setTimeout(() => resolve("still waiting"), 500)),
+    ]);
+    expect(outcome).toMatch("timed out");
+  });
+
+  it("rejects an oversized redirect target by its streamed bytes", async () => {
+    const fetch = vi
+      .fn()
+      .mockResolvedValueOnce(new Response(null, { status: 302, headers: { location: "/next.mp3" } }))
+      .mockResolvedValueOnce(response([1, 2, 3, 4, 5, 6, 7, 8, 9]));
+    vi.stubGlobal("fetch", fetch);
+    await expect(fetchMedia(source, options)).rejects.toThrow("size limit");
+  });
+
   it("cancels an in-progress body on abort", async () => {
     const controller = new AbortController();
     vi.stubGlobal(
