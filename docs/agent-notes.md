@@ -11,3 +11,7 @@ Lasting owner rulings for agents that work on this repository. Technical traps g
 ## Content
 
 - Remove a question whose clue names its answer. Do not keep it as a known exception (#77).
+
+## Verify skill upkeep (2026-12-02)
+
+- The daily `verify-queue-arcade` maintenance run needs no Linear issue. Its branch is `verify-maint/<YYYYMMDD>`, not `qqk-<n>-slug`.
