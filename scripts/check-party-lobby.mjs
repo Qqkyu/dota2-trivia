@@ -10,7 +10,7 @@ import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { CHROME_BINARY } from "./lib/chrome-binary.mjs";
-import { PRIVATE_ROOM_NAME_NOTICE_MS } from "../src/lib/private-rooms.mjs";
+import { PRIVATE_ROOM_NAME_NOTICE_MS, PRIVATE_ROOM_POLL_MS } from "../src/lib/private-rooms.mjs";
 import { stopChrome } from "./lib/stop-chrome.mjs";
 
 const appUrl = process.env.APP_URL ?? "http://localhost:3000";
@@ -329,6 +329,34 @@ try {
   await clickTestId("private-room-create");
   await page.waitFor(`Boolean(document.querySelector('[data-testid="private-room-wait"]'))`);
   await delay(300);
+
+  const pollRequests = [];
+  page.socket.addEventListener("message", (message) => {
+    const payload = JSON.parse(message.data);
+    if (payload.method !== "Network.requestWillBeSent") return;
+    if (new URL(payload.params.request.url).pathname === "/api/private-rooms") pollRequests.push(Date.now());
+  });
+  const rerenders = 40;
+  const windowStart = Date.now();
+  for (let n = 0; n < rerenders; n += 1) {
+    await fill("game-volume", n % 2 ? "30" : "70");
+    await delay(100);
+  }
+  const windowMs = Date.now() - windowStart;
+  const sliderValue = await page.evaluate(`document.querySelector('[data-testid="game-volume"]')?.value`);
+  if (sliderValue !== "30") {
+    throw new Error("The volume slider did not re-render the arcade, so the poll check proves nothing.");
+  }
+  const polls = pollRequests.filter((at) => at >= windowStart).length;
+  const allowedPolls = Math.ceil(windowMs / PRIVATE_ROOM_POLL_MS) + 1;
+  if (polls < Math.floor(windowMs / PRIVATE_ROOM_POLL_MS) - 1) {
+    throw new Error(`The party poll stopped: ${polls} room requests in ${windowMs} ms.`);
+  }
+  if (polls > allowedPolls) {
+    throw new Error(
+      `The party poll restarted on parent re-renders: ${polls} room requests in ${windowMs} ms (at most ${allowedPolls}).`,
+    );
+  }
 
   const seed = await page.evaluate(`document.querySelector('[data-testid="private-room-name"]')?.value ?? ""`);
   if (!seed.trim()) throw new Error("Wait lobby did not show an auto name.");

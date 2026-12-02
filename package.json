@@ -42,6 +42,7 @@
     "check:reports": "node scripts/check-reports-api.mjs",
     "check:party-api": "node scripts/check-party-api.mjs",
     "check:round-copy": "node scripts/check-round-copy.mjs",
+    "check:answer-shortcuts": "node scripts/check-answer-shortcuts.mjs",
     "check:rate-limit": "node scripts/check-rate-limit-live.mjs",
     "check:ui": "node scripts/check-ui.mjs",
     "check:render-snapshot": "node scripts/check-render-snapshot.mjs",
