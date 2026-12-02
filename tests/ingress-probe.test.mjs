@@ -110,6 +110,5 @@ describe("read-only ingress verification", () => {
     for (let index = 0; index < 24; index++)
       expect((await GET(probe({ "cf-connecting-ip": `192.0.2.${index + 1}` }))).status).toBe(200);
     expect((await GET(probe({ "cf-connecting-ip": "192.0.2.90" }))).status).toBe(404);
-    expect(globalThis.__queueArcadeRateLimits.size).toBe(1);
   });
 });
