@@ -10,7 +10,6 @@ export type SessionRoundResult = {
   game?: RoundGame;
 };
 
-/** Server results can arrive late or change after an in-flight vote commits. */
 export function reconcileSessionResult(records: SessionRoundResult[], result: SessionRoundResult) {
   const existing = records.find((record) => record.id === result.id);
   if (existing?.accepted && !result.accepted) return records;

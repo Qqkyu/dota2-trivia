@@ -21,6 +21,11 @@ describe("session result reconciliation", () => {
     expect(sessionResultTotals(accepted)).toEqual({ score: 200, correctCount: 1, streak: 1 });
     expect(reconcileSessionResult(accepted, provisional)).toBe(accepted);
   });
+  it("keeps the round's category and game when a later server result leaves them out", () => {
+    const local = reconcileSessionResult([], result(1, { category: "Items", game: "trivia" }));
+    const [updated] = reconcileSessionResult(local, result(1, { points: 100 }));
+    expect(updated).toMatchObject({ points: 100, category: "Items", game: "trivia" });
+  });
   it("uses round order for the streak when missed results arrive out of order", () => {
     let records = reconcileSessionResult([], result(3));
     records = reconcileSessionResult(records, result(1));

@@ -4,13 +4,6 @@ import { logServerError } from "@/lib/server-diagnostics";
 import { gameForQuestion, type RoundGame } from "@/lib/trivia";
 import { getQuestionStats } from "@/lib/vote-store";
 
-/**
- * Real numbers that make a quiet room feel less empty while the player base is small.
- * Set ARCADE_COMMUNITY_STATS=off to hide them once rooms fill up.
- *
- * Reads run in the background and every caller gets the last result, so the 5-second presence
- * poll and the round snapshot never wait on the database.
- */
 const REFRESH_MS = 60_000;
 const MIN_ROUND_TYPE_ANSWERS = 20;
 
