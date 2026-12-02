@@ -7,7 +7,6 @@ import { logServerError } from "@/lib/server-diagnostics";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-/** Today's figures for a player who already finished, without counting them again. */
 export async function GET(request: NextRequest) {
   const limited = preflightRateLimit(request, "daily-summary", 60);
   if (limited) return limited;

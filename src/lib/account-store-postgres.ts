@@ -75,7 +75,6 @@ export async function upsertSteamUser(input: SteamIdentityInput) {
       FROM queue_arcade_user_identities
       WHERE provider = 'steam' AND provider_user_id = ${input.steamId}
     `;
-    // Deletion locks the user before cascading to the identity. Use the same order here.
     const existing = identities[0]
       ? await transaction<Array<{ id: string }>>`
           SELECT id FROM queue_arcade_users WHERE id = ${identities[0].user_id} FOR UPDATE

@@ -30,10 +30,6 @@ function dailyNumberAtUtc(milliseconds) {
   return dailyNumberForUtcDate(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
 }
 
-/**
- * The dailies some place on Earth is playing now. Time zones run from UTC-12 to UTC+14,
- * so a request may ask for any of them, and nothing later.
- */
 export function openDailyNumbers(now = Date.now()) {
   return {
     earliest: Math.max(1, dailyNumberAtUtc(now - 12 * 3_600_000)),
@@ -130,10 +126,6 @@ export function isDailyPoints(points) {
   );
 }
 
-/**
- * Counter names stored for each day. They are counts only: no visit, player or answer
- * is stored with them.
- */
 export const DAILY_STREAK_BUCKET_MAX = 30;
 
 export function dailyFinishMetrics({ points, playedYesterday, streak }) {
