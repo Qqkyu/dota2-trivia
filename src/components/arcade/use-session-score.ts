@@ -13,11 +13,11 @@ import { updateGuestLifetimeStorage } from "@/lib/guest-lifetime-storage.mjs";
 import { playerIdentityKey } from "@/lib/player-identity";
 import { reconcileSessionResult, sessionResultTotals, type SessionRoundResult } from "@/lib/session-results";
 import { type PublicArcadeQuestion } from "@/lib/public-question";
-import { canBuyShopItem, goldShopState, roundNumberFromId, SHOP_ITEMS } from "@/lib/gold-shop.mjs";
+import { canBuyShopItem, goldShopState, SHOP_ITEMS, shopPurchase } from "@/lib/gold-shop.mjs";
 import { STORAGE_KEY, type RoundRecord } from "./shared";
 
 export type ShopItem = keyof typeof SHOP_ITEMS;
-type ShopPurchase = { item: ShopItem; round: number };
+type ShopPurchase = NonNullable<ReturnType<typeof shopPurchase>>;
 export type GoldShop = ReturnType<typeof goldShopState>;
 const EMPTY_SHOP: GoldShop = goldShopState([], []);
 
@@ -59,11 +59,11 @@ export function useSessionScore({
 
   const buyShopItem = useCallback(
     (item: ShopItem, currentRoundId: string) => {
-      const current = roundNumberFromId(currentRoundId);
-      if (current === null) return false;
+      const purchase = shopPurchase(item, currentRoundId);
+      if (!purchase) return false;
       const state = goldShopState(sessionResultsRef.current, purchasesRef.current);
       if (!canBuyShopItem(state, item)) return false;
-      purchasesRef.current = [...purchasesRef.current, { item, round: current + 1 }];
+      purchasesRef.current = [...purchasesRef.current, purchase];
       refreshShop(sessionResultsRef.current);
       return true;
     },

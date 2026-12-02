@@ -33,6 +33,32 @@ describe("production configuration boundary", () => {
     expect(JSON.stringify(failures)).not.toContain("private-");
     expect(() => assertProductionConfig(env)).toThrow("ARCADE_AUTH_SECRET configuration is invalid");
   });
+  it.each([
+    ["ARCADE_AUTH_SECRET", "leak-auth-value"],
+    ["ARCADE_VOTER_SALT", "leak-salt-value"],
+    ["ARCADE_APP_URL", "ftp://leak-origin.example"],
+    ["DATABASE_URL", "mysql://leak-user:leak-password@leak-host/db"],
+    ["DATABASE_POOL_SIZE", "leak-pool"],
+    ["ARCADE_TRUST_PROXY", "leak-proxy"],
+    ["ARCADE_AUTO_MIGRATE", "leak-migrate"],
+    ["ARCADE_ROUND_RETENTION_HOURS", "leak-retention"],
+    ["ARCADE_REVIEWER_STEAM_IDS", "leak-reviewer"],
+  ])("reports an invalid %s by name and code only, never its value", (variable, bad) => {
+    const env = { ...valid, [variable]: bad };
+    const failures = validateProductionConfig(env);
+    expect(failures.map((entry) => entry.variable)).toContain(variable);
+    for (const entry of failures) expect(Object.keys(entry).sort()).toEqual(["code", "variable"]);
+    expect(JSON.stringify(failures)).not.toContain("leak");
+    let thrown;
+    try {
+      assertProductionConfig(env);
+    } catch (error) {
+      thrown = error;
+    }
+    expect(thrown).toBeInstanceOf(Error);
+    const exposed = [String(thrown), thrown.stack, JSON.stringify(thrown), JSON.stringify(thrown.cause ?? null)];
+    for (const text of exposed) expect(text).not.toContain("leak");
+  });
   it("rejects cross-purpose secrets, insecure or noncanonical origins and unknown proxy modes", () => {
     expect(validateProductionConfig({ ...valid, ARCADE_VOTER_SALT: valid.ARCADE_AUTH_SECRET })).toContainEqual({
       variable: "ARCADE_AUTH_SECRET",

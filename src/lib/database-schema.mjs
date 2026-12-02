@@ -198,7 +198,6 @@ async function addRevealTimeAndAlphaOwnership(sql) {
 
 /** @param {import("postgres").TransactionSql} sql */
 async function addDailyCounts(sql) {
-  // Counts only, per daily number: no visit, player or answer is stored with them.
   await sql`
     CREATE TABLE queue_arcade_daily_counts (
       day INTEGER NOT NULL CHECK (day >= 1),
@@ -260,7 +259,6 @@ export async function verifyDatabaseSchema(sql) {
 
 /**
  * Apply migrations under one database lock. All changes and ledger entries commit together.
- * The lock must precede table creation, including the migration ledger itself.
  * @param {import("postgres").Sql} sql
  * @returns {Promise<number[]>} Versions applied by this call.
  */
@@ -293,7 +291,6 @@ export async function migrateDatabase(sql) {
 
 /**
  * Share initialization within a process and retry failures on the next request.
- * Production checks the ledger without DDL unless ARCADE_AUTO_MIGRATE=true.
  * Development migrations use a database lock to cover other processes too.
  * @param {import("postgres").Sql} sql
  * @returns {Promise<void>}
@@ -382,8 +379,6 @@ export async function cleanupDatabase(sql, options = {}) {
     const steamNonces = await transaction`DELETE FROM queue_arcade_steam_nonces WHERE expires_at <= ${now}`;
     const reporters =
       await transaction`DELETE FROM queue_arcade_question_reporters WHERE submitted_at < ${reportersBefore}`;
-    // Visits written before they were unlinked keep their links until they expire, about
-    // 2026-12-07. Both statements match nothing after that and can be removed.
     await transaction`
       UPDATE queue_arcade_alpha_sessions
       SET user_id = NULL, visitor_hash = session_hash

@@ -37,6 +37,16 @@ export async function writeJsonAtomically(filePath: string, state: unknown) {
   }
 }
 
+export async function commitJsonState<T>(filePath: string, state: T, adopt: (state: T) => void) {
+  try {
+    await writeJsonAtomically(filePath, state);
+  } catch (error) {
+    if (error instanceof CommittedFileWriteError) adopt(state);
+    throw error;
+  }
+  adopt(state);
+}
+
 export async function checkFileStoreWritable(filePath: string) {
   const probe = path.join(path.dirname(filePath), `.queue-arcade-health-${process.pid}-${randomUUID()}`);
   try {

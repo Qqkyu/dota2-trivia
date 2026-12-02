@@ -32,6 +32,16 @@ describe("daily deck", () => {
     for (const size of sizes) expect(size).toBeGreaterThanOrEqual(90);
   });
 
+  it("repeats a slot's question only after its whole pool has been used", () => {
+    const sizes = dailyPoolSizes();
+    DAILY_SLOTS.forEach((game, slot) => {
+      if (game === "estimate") return;
+      const ids = Array.from({ length: sizes[slot] }, (_, index) => dailyQuestion(index + 1, slot).id);
+      expect(new Set(ids).size).toBe(sizes[slot]);
+      expect(dailyQuestion(sizes[slot] + 1, slot).id).toBe(ids[0]);
+    });
+  });
+
   it("gives everyone the same set on the same day and a new set the next day", () => {
     const first = DAILY_SLOTS.map((_, slot) => dailyQuestion(DAY, slot)?.id ?? null);
     expect(DAILY_SLOTS.map((_, slot) => dailyQuestion(DAY, slot)?.id ?? null)).toEqual(first);
@@ -61,6 +71,19 @@ describe("daily deck", () => {
       }
     }
     expect(leaks).toEqual([]);
+  });
+
+  it("serves art only from this site in every daily round", () => {
+    const valveArt = [];
+    for (let day = 1; day <= 30; day += 1) {
+      for (let slot = 0; slot < DAILY_SLOTS.length; slot += 1) {
+        for (const revealed of [false, true]) {
+          const text = JSON.stringify(dailyRoundPayload(day, slot, 3, "en", labels, revealed, NOW));
+          if (/https?:\/\/[^"]*(?:steamstatic\.com|akamaihd\.net)/.test(text)) valveArt.push(`${day}/${slot}`);
+        }
+      }
+    }
+    expect(valveArt).toEqual([]);
   });
 
   it("opens clues only up to the stage the player asked for", () => {

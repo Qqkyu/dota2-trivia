@@ -2,6 +2,7 @@ import { mkdtemp, mkdir, readFile, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { failDirectorySync, failReplacement } from "./helpers/file-system-faults.mjs";
 import { sourceStores, resetStoreGlobals } from "./helpers/source-store-loader.mjs";
 
 function voteInput(now, roundId = "test-round") {
@@ -147,14 +148,10 @@ describe("file store integrity", () => {
   it("does not count an analytics event twice when the outbox acknowledgement fails", async () => {
     const now = Date.now();
     const input = voteInput(now);
-    const files = load("atomic-json-file");
-    const write = files.writeJsonAtomically;
-    files.writeJsonAtomically = async (filePath, state) => {
-      if (filePath === process.env.ARCADE_DATA_FILE && Object.keys(state.pendingOutcomes ?? {}).length === 0) {
-        throw new Error("Test outbox acknowledgement failure");
-      }
-      return write(filePath, state);
-    };
+    const acknowledgement = failReplacement(
+      process.env.ARCADE_DATA_FILE,
+      (state) => Object.keys(state.pendingOutcomes ?? {}).length === 0,
+    );
     await vote.recordRoundOutcome(input, {
       alpha: { key: alpha.alphaSessionKey({ voterId: input.voterId, sessionId: "test-session" }), correct: true },
     });
@@ -162,12 +159,38 @@ describe("file store integrity", () => {
     expect(Object.keys(JSON.parse(await readFile(process.env.ARCADE_DATA_FILE, "utf8")).pendingOutcomes)).toHaveLength(
       1,
     );
+    acknowledgement.mockRestore();
     resetStoreGlobals();
     load = sourceStores();
     vote = load("vote-store");
     alpha = load("alpha-store");
     await vote.replayPendingRoundOutcomes();
     expect((await alpha.getAlphaSessionsSince(now - 1))[0].roundsAnswered).toBe(1);
+    expect(JSON.parse(await readFile(process.env.ARCADE_DATA_FILE, "utf8")).pendingOutcomes).toEqual({});
+  });
+
+  it("keeps an accepted vote's analytics in the file outbox until a later replay applies it", async () => {
+    const now = Date.now();
+    const input = voteInput(now);
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const analytics = failReplacement(process.env.ARCADE_ALPHA_DATA_FILE, () => true);
+    const result = await vote.recordRoundOutcome(input, {
+      alpha: { key: alpha.alphaSessionKey({ voterId: input.voterId, sessionId: "test-session" }), correct: true },
+    });
+    expect(result.accepted).toBe(true);
+    expect(await alpha.getAlphaSessionsSince(now - 1)).toEqual([]);
+    expect(Object.keys(JSON.parse(await readFile(process.env.ARCADE_DATA_FILE, "utf8")).pendingOutcomes)).toHaveLength(
+      1,
+    );
+    analytics.mockRestore();
+    resetStoreGlobals();
+    load = sourceStores();
+    vote = load("vote-store");
+    alpha = load("alpha-store");
+    await vote.replayPendingRoundOutcomes();
+    await vote.replayPendingRoundOutcomes();
+    expect((await alpha.getAlphaSessionsSince(now - 1))[0].roundsAnswered).toBe(1);
+    expect(JSON.parse(await readFile(process.env.ARCADE_DATA_FILE, "utf8")).pendingOutcomes).toEqual({});
   });
 
   it("cleans idle stores and preserves personal results", async () => {
@@ -200,17 +223,32 @@ describe("file store integrity", () => {
   });
 
   it("keeps memory consistent with disk if durability confirmation fails after rename", async () => {
-    const files = load("atomic-json-file");
-    const write = files.writeJsonAtomically;
-    files.writeJsonAtomically = async (filePath, state) => {
-      await write(filePath, state);
-      throw new files.CommittedFileWriteError(new Error("Test directory sync failure"));
-    };
+    const sync = failDirectorySync(directory);
     const input = voteInput(Date.now());
     await expect(vote.recordRoundVote(input)).rejects.toThrow("directory could not be synchronized");
     expect((await vote.getRoundCrowd(input.roundId, input.roomId)).total).toBe(1);
     expect(JSON.parse(await readFile(process.env.ARCADE_DATA_FILE, "utf8")).rounds[input.roundId].counts[0]).toBe(1);
-    files.writeJsonAtomically = write;
+    sync.mockRestore();
     expect((await vote.recordRoundVote(input)).accepted).toBe(false);
+  });
+
+  it("keeps account and analytics memory consistent with disk if durability confirmation fails after rename", async () => {
+    const now = Date.now();
+    const sync = failDirectorySync(directory);
+    await expect(account.upsertSteamUser({ ...identity, authenticatedAt: now })).rejects.toThrow(
+      "directory could not be synchronized",
+    );
+    const key = alpha.alphaSessionKey({ voterId: "test-guest", sessionId: "test-session" });
+    await expect(
+      alpha.recordAlphaSessionStart({ voterId: "test-guest", sessionId: "test-session" }, now),
+    ).rejects.toThrow("directory could not be synchronized");
+    sync.mockRestore();
+    const stored = JSON.parse(await readFile(process.env.ARCADE_ACCOUNT_DATA_FILE, "utf8"));
+    expect(Object.keys(stored.users)).toHaveLength(1);
+    expect(await account.accountExists(Object.keys(stored.users)[0])).toBe(true);
+    expect(await alpha.getAlphaSessionsSince(now - 1)).toHaveLength(1);
+    expect(key.sessionHash in JSON.parse(await readFile(process.env.ARCADE_ALPHA_DATA_FILE, "utf8")).sessions).toBe(
+      true,
+    );
   });
 });

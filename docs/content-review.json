@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "reviewedAt": "2026-12-01T20:09:54.344Z",
-  "reviewedBy": "Claude Opus 5.5, 2026-12-01, validate-bandwidth audio cache guard moved to a route test; no catalog or content generator changed; prior factual review retained",
+  "reviewedAt": "2026-12-02T10:43:09.671Z",
+  "reviewedBy": "Claude Opus 5.5, 2026-12-02, feedback sound validator renamed runtimeGain to bakedGain and guards the 20 ms lead-in (#85); WAV, playback and catalog unchanged; prior factual review retained",
   "gameplayPatch": "7.41f",
   "sourceAudit": {
     "patch": "7.41f",
@@ -13,8 +13,8 @@
     "patchTimestamp": 1789455600
   },
   "evidence": {
-    "path": "docs/audits/2026-12-01/bandwidth-audio-cache-guard.md",
-    "sha256": "05841145d0c564c072421a60e95d8596edb771d8adc886db9f6e73ef3188088f"
+    "path": "docs/audits/2026-12-02/feedback-sounds-validator-guards.md",
+    "sha256": "f7838e0dcb0100cb04aebf13dd95f734e42789bdfa2764048fec6c451ab84f9e"
   },
   "scope": "Committed catalog and the scripts that build or validate it. Browser checks, smoke and visual scripts, and helpers only they import are out of scope. Original upstream downloads are not pinned by this record.",
   "files": {
@@ -67,7 +67,7 @@
     "scripts/validate-bandwidth.mjs": "89ac2ae43f98d5148b6da4a5fdad05ca183de534a7ae43dcede321c9b402f7c9",
     "scripts/validate-client-bundle.mjs": "c6f7952f5e9f7027e095fea5a255bc723ec520fd7c31df55c042a7711728041d",
     "scripts/validate-content-release.mjs": "8fcd87e1caff955c8b0fdf71151d9d95fd2c7c8c08275667a95fac3554d56c8b",
-    "scripts/validate-feedback-sounds.mjs": "9364b29bc71c53618875504ba88079d05443edb605ae9b9b6ee84141996a58be",
+    "scripts/validate-feedback-sounds.mjs": "a8ecf11f8ddf0cb97a318a5b85841ab937ad1ae5428f57479d8977191f2ccf76",
     "scripts/validate-flashback.mjs": "5daa4fbec5585119e202341670d4519a66f99c4b9aa5247e78532bd62e9965cd",
     "scripts/validate-fogged-vision.mjs": "7ee8f465ee83adaf60990211ccb97495b584f93b2290c13e3537afd9da64b108",
     "scripts/validate-hero-picker.mjs": "b7702c1484a26374d9af57ee8b2618b1dc47d03926870f8a4c95d342c7faa601",

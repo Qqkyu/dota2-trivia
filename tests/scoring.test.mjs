@@ -6,6 +6,9 @@ import {
   roundScoreSummary,
   scoreBreakdown,
 } from "../src/lib/scoring.mjs";
+import { GAME_CATALOGS } from "../src/lib/game-catalogs.ts";
+import { publicQuestionForRound } from "../src/lib/public-question.ts";
+import { gameForQuestion } from "../src/lib/trivia.ts";
 
 const duration = 15_000;
 const standard = { difficulty: 2, game: "trivia" };
@@ -37,6 +40,31 @@ describe("scoreBreakdown", () => {
 
   it("never pays less than 25 points for a correct answer", () => {
     expect(scoreBreakdown({ difficulty: 1, game: "spell-link" }, 0, duration).rawPoints).toBe(25);
+  });
+});
+
+describe("preview and vote endpoint scoring", () => {
+  it("scores the public question a browser previews like the catalog question the vote endpoint scores", () => {
+    const now = 100_000;
+    const questions = Object.values(GAME_CATALOGS).flatMap((catalog) => catalog.questions);
+    const mismatches = [];
+    for (const question of questions) {
+      const game = gameForQuestion(question);
+      for (const remaining of [duration, 9_000, 4_000, 0]) {
+        const round = {
+          id: "round-under-test",
+          game,
+          phase: "answering",
+          answerDeadline: now + remaining,
+          answerDuration: duration,
+        };
+        const preview = scoreBreakdown(publicQuestionForRound(question, round, now), remaining, duration);
+        const endpoint = scoreBreakdown({ difficulty: question.difficulty, game }, remaining, duration);
+        if (preview.rawPoints !== endpoint.rawPoints) mismatches.push(`${question.id}@${remaining}`);
+      }
+    }
+    expect(questions.length).toBeGreaterThan(100);
+    expect(mismatches).toEqual([]);
   });
 });
 

@@ -90,6 +90,13 @@ describe("first-party Steam art", () => {
     );
     expect(safeAvatarUrl("https://evil.example/abc_full.jpg")).toBe(null);
   });
+
+  it("stores a Steam avatar that carried a query string in a form /api/art can serve", () => {
+    const avatar = `${"cd".repeat(20)}_full.jpg`;
+    const stored = safeAvatarUrl(`https://avatars.fastly.steamstatic.com/${avatar}?size=full&v=2#top`);
+    expect(firstPartyArtSrc(stored)).toBe(`${ART_ROUTE}/avatars.fastly.steamstatic.com/${avatar}`);
+    expect(roundTrip(firstPartyArtSrc(stored))).toBe(`https://avatars.fastly.steamstatic.com/${avatar}`);
+  });
 });
 
 describe("Steam art cache", () => {

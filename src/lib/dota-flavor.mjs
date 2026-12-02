@@ -54,7 +54,6 @@ export function streakBannerParts(callout, playerName, t) {
   const key = STREAK_BANNER_KEYS[callout];
   if (!key) return { before: "", accent: callout, after: "" };
 
-  // The name goes in after the cut, because a Steam name can hold any text.
   const [before = "", after = ""] = t(`${key}.${name ? "named" : "you"}`).split("{accent}");
   const withName = (part) => part.replace("{name}", () => name);
   return { before: withName(before), accent: t(`${key}.accent`), after: withName(after) };

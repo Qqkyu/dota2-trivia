@@ -94,7 +94,6 @@ export function steamLoginUrl(origin, state) {
   return login;
 }
 
-/** Keep one immutable value for every callback field, including state. */
 export function steamCallbackParameters(searchParams) {
   const fields = Object.create(null);
   for (const [key, value] of searchParams) {
@@ -105,7 +104,6 @@ export function steamCallbackParameters(searchParams) {
   return Object.freeze(fields);
 }
 
-/** Validate the same immutable assertion that will be sent to Steam. */
 export function steamAssertionIdentity(fields, expectedReturnTo, now = Date.now()) {
   if (!fields) return null;
   const claimedId = fields["openid.claimed_id"];

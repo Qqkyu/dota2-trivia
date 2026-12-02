@@ -58,6 +58,17 @@ describe("keyedCrowdSplitRows", () => {
     expect(split.rows.reduce((sum, row) => sum + row.count, split.otherCount)).toBe(25);
   });
 
+  it("keeps an unpicked correct answer and the player's unvoted pick when the cap is full", () => {
+    const split = keyedCrowdSplitRows(fixture, 24, { correctKey: "zeus", selectedKey: "lina", maxChoices: 4 });
+    expect(split.rows).toEqual([
+      { answerKey: "axe", count: 8 },
+      { answerKey: "bane", count: 6 },
+      { answerKey: "zeus", count: 0 },
+      { answerKey: "lina", count: 0 },
+    ]);
+    expect(split.otherCount).toBe(10);
+  });
+
   it("merges duplicate keys", () => {
     const duplicate = keyedCrowdSplitRows(
       [

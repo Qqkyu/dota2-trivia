@@ -6,7 +6,8 @@ import { ru } from "../src/i18n/messages/ru.ts";
 import { formatMessage, formatNumber } from "../src/i18n/format.mjs";
 import { localeFromAcceptLanguage, resolveLocale } from "../src/i18n/locales.mjs";
 import { cyrillicQueryMatches, latinFromRussianLayout } from "../src/lib/search-query.mjs";
-import { requestLocale } from "../src/i18n/server.ts";
+import { messagesFor, requestLocale } from "../src/i18n/server.ts";
+import { createTranslator } from "../src/i18n/translator.ts";
 
 describe("language choice", () => {
   it("takes the browser's first language that the site has", () => {
@@ -40,7 +41,33 @@ describe("language of a request", () => {
   });
 });
 
+describe("messages sent with the page", () => {
+  it("sends no messages for English, which the client bundle already has", () => {
+    expect(messagesFor("en")).toBeNull();
+    expect(messagesFor("ru")).toBe(ru);
+  });
+
+  it("falls back to English for a message the language does not have, never to the raw key", () => {
+    const t = createTranslator("ru", { "steam.signIn": ru["steam.signIn"] });
+    expect(t("steam.signIn")).toBe(ru["steam.signIn"]);
+    expect(t("language.label")).toBe(en["language.label"]);
+    expect(createTranslator("en", null)("language.label")).toBe(en["language.label"]);
+  });
+});
+
 describe("messages", () => {
+  it("picks the plural form by count and prints the number from a second slot", () => {
+    const message = {
+      one: "{players} игрок",
+      few: "{players} игрока",
+      many: "{players} игроков",
+      other: "{players} игрока",
+    };
+    expect(formatMessage("ru", message, { count: 1_021, players: formatNumber("ru", 1_021) }).replace(/\s/g, " ")).toBe(
+      "1 021 игрок",
+    );
+  });
+
   it("fills slots and leaves an unknown slot visible", () => {
     expect(formatMessage("en", "{a} of {b}", { a: 1, b: 2 })).toBe("1 of 2");
     expect(formatMessage("en", "{a} of {b}", { a: 1 })).toBe("1 of {b}");
@@ -94,6 +121,18 @@ describe("Russian messages", () => {
       }
       const used = [...new Set(texts(message).flatMap(slots))].sort();
       expect(used, key).toEqual(expected);
+    }
+  });
+
+  it("keeps the highlight brackets of the English line, one pair per text", () => {
+    const pairs = (text) => text.match(/\[[^[\]]*\]/g)?.length ?? 0;
+    const brackets = (text) => text.match(/[[\]]/g)?.length ?? 0;
+    for (const [key, message] of Object.entries(en)) {
+      const highlighted = texts(message).some((text) => brackets(text) > 0);
+      for (const text of [...texts(message), ...texts(ru[key])]) {
+        expect(brackets(text), key).toBe(highlighted ? 2 : 0);
+        expect(pairs(text), key).toBe(highlighted ? 1 : 0);
+      }
     }
   });
 

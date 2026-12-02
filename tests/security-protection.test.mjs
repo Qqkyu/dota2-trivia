@@ -211,6 +211,42 @@ describe("rate-limit storage capacity", () => {
     expect(rateLimitRequest(otherRequest, "rounds", "new-guest-player", 180, 9_000)).toBeNull();
   });
 
+  it("shares identity admission across scopes, so a new route admits no new rotated IDs", () => {
+    vi.stubEnv("ARCADE_TRUST_PROXY", "x-real-ip");
+    const attackRequest = requestFor("guest-player", { "x-real-ip": "203.0.113.70" });
+    let admittedOnFirstRoute = 0;
+    for (let index = 0; index < 1_000; index += 1) {
+      if (!rateLimitRequest(attackRequest, "rounds", `first-route-${index}`, 180, 9_000)) admittedOnFirstRoute += 1;
+    }
+    expect(admittedOnFirstRoute).toBeGreaterThan(0);
+    expect(admittedOnFirstRoute).toBeLessThan(1_000);
+    for (let index = 0; index < 50; index += 1) {
+      expect(rateLimitRequest(attackRequest, "private-rooms-touch", `second-route-${index}`, 120, 9_000)?.status).toBe(
+        429,
+      );
+    }
+    expect(rateLimitRequest(attackRequest, "private-rooms-touch", "first-route-0", 120, 9_000)).toBeNull();
+    const otherRequest = requestFor("guest-player", { "x-real-ip": "203.0.113.71" });
+    expect(rateLimitRequest(otherRequest, "private-rooms-touch", "second-route-0", 120, 9_000)).toBeNull();
+  });
+
+  it("refuses a new address's admission once the shared bucket store is full", () => {
+    const now = Date.now() + 240_000;
+    const scope = randomUUID();
+    const before = admitRateLimitIdentity({ key: "address-before-fill", identity: "guest-a", now });
+    expect(before.allowed).toBe(true);
+    let filled = false;
+    for (let index = 0; index < 1_000_000 && !filled; index += 1) {
+      filled = !consumeRateLimit({ scope, key: `fill-${index}`, limit: 1, windowMs: 30_000, now }).allowed;
+    }
+    expect(filled).toBe(true);
+    expect(admitRateLimitIdentity({ key: "address-after-fill", identity: "guest-b", now }).allowed).toBe(false);
+    expect(admitRateLimitIdentity({ key: "address-before-fill", identity: "guest-a", now }).allowed).toBe(true);
+    expect(admitRateLimitIdentity({ key: "address-after-fill", identity: "guest-b", now: now + 30_000 }).allowed).toBe(
+      true,
+    );
+  });
+
   it("reuses admitted identities at the cap and admits new identities after the window", () => {
     const key = randomUUID();
     const now = Date.now();

@@ -250,6 +250,13 @@ multiplayer fixture against restored user data. A profile deletion can remain in
 until backup expiry; keep a restricted deletion record and reapply those deletions after
 recovery before reopening the service.
 
+## Community stats
+
+The round snapshot carries real community numbers, so a quiet room looks less empty while
+the player base is small. Set `ARCADE_COMMUNITY_STATS=off` to hide them when rooms fill up.
+The server refreshes them in the background at most every 60 seconds and answers from the
+last result, so the round snapshot never waits on the database.
+
 ## Retention and maintenance
 
 A maintenance worker runs at startup and every 60 seconds while the process is running.

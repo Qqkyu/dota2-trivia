@@ -25,10 +25,6 @@ export function clueStageAt(timeRemaining, duration) {
 }
 
 /**
- * The one scoring formula used by the browser preview and the authoritative
- * vote endpoint. Keep this free of browser and database concerns so both sides
- * cannot silently drift apart.
- *
  * @param {{ difficulty: 1 | 2 | 3, game?: string }} question
  * @param {number} timeRemaining
  * @param {number} duration
@@ -61,9 +57,6 @@ export function missedRoundResult(roundId, crowd) {
 }
 
 /**
- * Turns private base-score aggregates into the only score information that is
- * safe to reveal publicly. Incorrect answers never enter the average.
- *
  * @param {{
  *   correctCount: number,
  *   total: number,

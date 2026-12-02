@@ -99,6 +99,27 @@ describe.skipIf(!databaseUrl)("PostgreSQL store transactions", () => {
     expect(columns.map((row) => row.column_name)).toEqual(["count", "day", "metric"]);
   });
 
+  it("counts a round once per visit and stores no round ID that two visits share", async () => {
+    const now = Date.now();
+    const roundId = "dota2:7.41f:public:round:4";
+    const visits = [
+      { voterId: "guest-first", sessionId: "visit-first" },
+      { voterId: "guest-second", sessionId: "visit-second" },
+    ];
+    await alpha.recordAlphaSessionRound(visits[0], true, now, roundId);
+    await alpha.recordAlphaSessionRound(visits[0], true, now + 1, roundId);
+    await alpha.recordAlphaSessionRound(visits[1], false, now + 2, roundId);
+    const sessions = await alpha.getAlphaSessionsSince(now - 1);
+    expect(sessions.map((session) => session.roundsAnswered)).toEqual([1, 1]);
+    const events = await sql`SELECT round_id FROM queue_arcade_alpha_round_events`;
+    expect(events).toHaveLength(2);
+    expect(new Set(events.map((event) => event.round_id)).size).toBe(2);
+    for (const { round_id: stored } of events) {
+      expect(stored).not.toContain(roundId);
+      expect(stored).not.toContain("round:4");
+    }
+  });
+
   it("rolls back the vote, profile, and calibration if analytics persistence fails", async () => {
     const now = Date.now();
     const user = await account.upsertSteamUser({ ...identity, authenticatedAt: now });
@@ -133,6 +154,22 @@ describe.skipIf(!databaseUrl)("PostgreSQL store transactions", () => {
       ),
     );
     expect(duplicateResults.every((result) => !result.accepted)).toBe(true);
+    expect((await alpha.getAlphaSessionsSince(now - 1))[0].roundsAnswered).toBe(1);
+  });
+
+  it("rolls back a guest vote and calibration if its analytics persistence fails", async () => {
+    const now = Date.now();
+    const voteInput = input(now, "guest-test-player");
+    const guestEffects = {
+      alpha: { key: alpha.alphaSessionKey({ voterId: voteInput.voterId, sessionId: "test-session" }), correct: true },
+    };
+    await sql`CREATE FUNCTION fail_alpha_insert() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'test storage fault'; END $$`;
+    await sql`CREATE TRIGGER fail_alpha BEFORE INSERT ON queue_arcade_alpha_sessions FOR EACH ROW EXECUTE FUNCTION fail_alpha_insert()`;
+    await expect(vote.recordRoundOutcome(voteInput, guestEffects)).rejects.toThrow("test storage fault");
+    expect((await vote.getRoundCrowd(voteInput.roundId, voteInput.roomId)).total).toBe(0);
+    expect(await sql`SELECT * FROM queue_arcade_question_stats`).toHaveLength(0);
+    await sql`DROP TRIGGER fail_alpha ON queue_arcade_alpha_sessions`;
+    expect((await vote.recordRoundOutcome(voteInput, guestEffects)).accepted).toBe(true);
     expect((await alpha.getAlphaSessionsSince(now - 1))[0].roundsAnswered).toBe(1);
   });
 
