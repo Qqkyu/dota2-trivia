@@ -1,5 +1,5 @@
 import { readFile } from "node:fs/promises";
-import { checkFileStoreWritable, CommittedFileWriteError, writeJsonAtomically } from "@/lib/atomic-json-file";
+import { checkFileStoreWritable, commitJsonState } from "@/lib/atomic-json-file";
 import path from "node:path";
 import type { CrowdResult, PlayerVote, ReportResult, VoteResult } from "@/lib/arcade-contract";
 import { emptyReportCounts, isReportReason, type ReportCounts, type ReportReason } from "@/lib/calibration";
@@ -288,10 +288,6 @@ function questionForMutation(
   return { key, question };
 }
 
-async function persist(state: PersistentVoteState) {
-  await writeJsonAtomically(runtime.filePath, state);
-}
-
 async function mutate<T>(operation: (state: PersistentVoteState) => T) {
   const task = runtime.writeQueue
     .catch(() => undefined)
@@ -306,14 +302,9 @@ async function mutate<T>(operation: (state: PersistentVoteState) => T) {
       for (const [roundId, round] of Object.entries(state.rounds)) {
         if (round.updatedAt < expiresBefore) delete state.rounds[roundId];
       }
-      try {
-        await persist(state);
-      } catch (error) {
-        // A completed rename is already visible to readers and must also be visible in memory.
-        if (error instanceof CommittedFileWriteError) runtime.statePromise = Promise.resolve(state);
-        throw error;
-      }
-      runtime.statePromise = Promise.resolve(state);
+      await commitJsonState(runtime.filePath, state, (committed) => {
+        runtime.statePromise = Promise.resolve(committed);
+      });
       return result;
     });
 
@@ -656,7 +647,6 @@ export async function cleanupVoteStore() {
   }
 }
 
-/** Commits all PostgreSQL records together; file records use a durable, idempotent outbox. */
 export async function recordRoundOutcome(
   input: RoundVoteInput,
   effects: RoundOutcomeEffects,

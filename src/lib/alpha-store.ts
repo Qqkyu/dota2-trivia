@@ -1,5 +1,5 @@
 import { readFile } from "node:fs/promises";
-import { checkFileStoreWritable, CommittedFileWriteError, writeJsonAtomically } from "@/lib/atomic-json-file";
+import { checkFileStoreWritable, commitJsonState } from "@/lib/atomic-json-file";
 import path from "node:path";
 import { ALPHA_SESSION_RETENTION_DAYS, summarizeAlphaSessions } from "@/lib/alpha-analytics.mjs";
 import { withExistingAccount } from "@/lib/account-store";
@@ -154,10 +154,6 @@ function newSession(identity: AlphaIdentity, at: number): StoredAlphaSession {
   };
 }
 
-async function persist(state: AlphaFileState) {
-  await writeJsonAtomically(runtime.filePath, state);
-}
-
 async function mutate<T>(operation: (state: AlphaFileState) => T) {
   const task = runtime.writeQueue
     .catch(() => undefined)
@@ -168,14 +164,9 @@ async function mutate<T>(operation: (state: AlphaFileState) => T) {
       for (const [sessionHash, session] of Object.entries(state.sessions)) {
         if (session.lastSeenAt < expiresBefore) delete state.sessions[sessionHash];
       }
-      try {
-        await persist(state);
-      } catch (error) {
-        // A completed rename is already visible to readers and must also be visible in memory.
-        if (error instanceof CommittedFileWriteError) runtime.statePromise = Promise.resolve(state);
-        throw error;
-      }
-      runtime.statePromise = Promise.resolve(state);
+      await commitJsonState(runtime.filePath, state, (committed) => {
+        runtime.statePromise = Promise.resolve(committed);
+      });
       return result;
     });
   runtime.writeQueue = task.then(
