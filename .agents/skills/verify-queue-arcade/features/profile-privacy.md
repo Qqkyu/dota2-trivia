@@ -1,6 +1,6 @@
 # Profile and privacy
 
-A guest's profile at `/profile` explains what a Steam connection adds and offers `Sign in with Steam`. The privacy page at `/privacy` says who runs the site, what stays in the browser and what the server stores. The Question stats page at `/calibration` shows answer rates and player reports for every question. Steam sign-in itself leaves the site, so a run can verify only the first step.
+A guest's profile at `/profile` explains what a Steam connection adds and offers `Sign in with Steam`. The privacy page at `/privacy` says who runs the site, what stays in the browser and what the server stores. The Question stats page at `/calibration` shows answer counts and player reports for every question. A guest does not see accuracy. Steam sign-in itself leaves the site, so a run can verify only the first step.
 
 ## Sub-features
 
@@ -36,4 +36,6 @@ Preconditions:
 - The lobby's `Sign in with Steam` goes to `/api/auth/steam?returnTo=%2F`. Only the profile's link uses `returnTo=%2Fprofile`.
 - A signed-in player sees an avatar link `[data-testid=profile-action]` to `/profile` in the lobby's account slot. A guest sees `Sign in with Steam` there, and reaches `/profile` through the footer link `Profile`.
 - On `/profile` and `/privacy`, the footer shows the current page as plain text, not a link.
+- A guest reads a shared Question stats snapshot. The server builds a new one only when the last one is more than 30 s old and the public room is in a reveal. A report or answer from the last 30 s can be missing. To see it, wait 30 s, then load the page during a reveal (`$V wait --player room1 --phase reveal`).
+- The run is a production build, so a guest can load `/calibration` only 20 times a minute per address and 60 times a minute in total. After that, `<main>` has `data-testid="calibration-busy"` and the heading `Calibration Lab is busy.` Every `curl` of the page counts. Wait a minute to load it again.
 - `/ops` and the review controls on `/calibration` need a signed-in Steam account on the reviewer list. A guest gets the sign-in gate on `/ops`. Report them as not verified.
