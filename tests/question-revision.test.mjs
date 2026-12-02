@@ -52,6 +52,26 @@ describe("questionCalibrationRevision", () => {
     expect(questionCalibrationRevision({ ...sample, eyebrow: `${sample.eyebrow} changed` })).not.toBe(baseline);
   });
 
+  it.each([
+    ["release label", { patch: "7.99", clientBuild: "9999", reviewedAt: "2030-01-01" }],
+    ["audit", { audit: { reviewer: "editor", notes: "checked again" } }],
+    ["category and variety", { category: "Changed", varietyKey: "changed" }],
+  ])("ignores a changed %s", (_, change) => {
+    expect(questionCalibrationRevision({ ...sample, ...change })).toBe(baseline);
+  });
+
+  it.each([
+    ["prompt", { prompt: `${sample.prompt} Again?` }],
+    ["marked answer", { correctIndex: (sample.correctIndex + 1) % sample.answers.length }],
+    ["option order", { answers: [...sample.answers].reverse() }],
+    ["asset", { image: { ...sample.image, src: `${sample.image.src}-other` } }],
+    ["answer art", { answerImages: [...sample.answerImages].reverse() }],
+    ["clue", { hint: `${sample.hint} More.` }],
+    ["kind", { kind: "hero-quote" }],
+  ])("changes when the %s changes", (_, change) => {
+    expect(questionCalibrationRevision({ ...sample, ...change })).not.toBe(baseline);
+  });
+
   it("ignores Steam asset cache timestamps", () => {
     const question = {
       id: "asset-cache-test",
