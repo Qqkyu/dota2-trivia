@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { ru } from "../src/i18n/messages/ru";
 import { createTranslator } from "../src/i18n/translator";
 import { accuracyRate, revealCallout, revealCalloutKey, streakBannerParts } from "../src/lib/dota-flavor.mjs";
 import { preventQuestionClipboard, shouldBlockQuestionClipboard } from "../src/lib/question-guard.mjs";
@@ -39,13 +40,21 @@ describe("reveal callouts", () => {
     });
     expect(streakBannerParts("Killing Spree", "Aui_2000", t).before).toBe("Aui_2000 is on a ");
     expect(streakBannerParts("First Blood", "Aui_2000", t).before).toBe("Aui_2000 drew ");
+    expect(accuracyRate(3, 4)).toBe(75);
+    expect(accuracyRate(0, 0)).toBe(0);
+  });
+
+  it("keep a Steam name with placeholder or replacement text as plain text", () => {
     expect(streakBannerParts("Dominating", "{accent} $& name", t)).toEqual({
       before: "{accent} $& name is ",
       accent: "dominating",
       after: "",
     });
-    expect(accuracyRate(3, 4)).toBe(75);
-    expect(accuracyRate(0, 0)).toBe(0);
+    expect(streakBannerParts("Godlike", "{accent}", createTranslator("ru", ru))).toEqual({
+      before: "У игрока {accent} ",
+      accent: "GODLIKE",
+      after: "",
+    });
   });
 });
 
