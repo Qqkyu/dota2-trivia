@@ -50,7 +50,7 @@ function worker(script, env) {
   });
   const done = new Promise((resolve, reject) => {
     child.on("error", reject);
-    child.on("exit", (code, signal) => {
+    child.on("close", (code, signal) => {
       children.delete(child);
       resolve({ code, signal, stdout, stderr });
     });

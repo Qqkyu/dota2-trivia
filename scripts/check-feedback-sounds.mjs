@@ -29,7 +29,7 @@ if (!process.argv.includes("--probe")) {
         output += data;
       });
       child.on("error", reject);
-      child.on("exit", (code) => resolve({ code, output }));
+      child.on("close", (code) => resolve({ code, output }));
     });
     assert(
       result.code === 1 && result.output.includes("PCM FAIL"),

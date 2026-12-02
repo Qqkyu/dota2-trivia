@@ -2,6 +2,7 @@ import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTypeScript from "eslint-config-next/typescript";
 import prettierRecommended from "eslint-plugin-prettier/recommended";
+import noExitWithPipedOutput from "./eslint/no-exit-with-piped-output.mjs";
 import noFixedSleep from "./eslint/no-fixed-sleep.mjs";
 
 const PUBLIC_PAYLOAD_BUILDERS = ["src/lib/public-calibration.ts"];
@@ -60,6 +61,11 @@ const config = defineConfig([
     files: ["scripts/check-*.mjs", "scripts/*-smoke.mjs", "scripts/visual-*.mjs", "scripts/lib/*.mjs"],
     plugins: { arcade: { rules: { "no-fixed-sleep": noFixedSleep } } },
     rules: { "arcade/no-fixed-sleep": "error" },
+  },
+  {
+    files: ["scripts/**/*.mjs", "tests/**/*.mjs"],
+    plugins: { process: { rules: { "no-exit-with-piped-output": noExitWithPipedOutput } } },
+    rules: { "process/no-exit-with-piped-output": "error" },
   },
   globalIgnores([
     ".next/**",
