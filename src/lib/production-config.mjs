@@ -1,4 +1,3 @@
-/** Check names and constraints only. Never include environment values in errors. */
 export function validateProductionConfig(env = process.env) {
   const failures = [];
   const fail = (variable, code) => failures.push({ variable, code });
