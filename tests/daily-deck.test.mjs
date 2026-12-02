@@ -63,6 +63,19 @@ describe("daily deck", () => {
     expect(leaks).toEqual([]);
   });
 
+  it("serves art only from this site in every daily round", () => {
+    const valveArt = [];
+    for (let day = 1; day <= 30; day += 1) {
+      for (let slot = 0; slot < DAILY_SLOTS.length; slot += 1) {
+        for (const revealed of [false, true]) {
+          const text = JSON.stringify(dailyRoundPayload(day, slot, 3, "en", labels, revealed, NOW));
+          if (/https?:\/\/[^"]*(?:steamstatic\.com|akamaihd\.net)/.test(text)) valveArt.push(`${day}/${slot}`);
+        }
+      }
+    }
+    expect(valveArt).toEqual([]);
+  });
+
   it("opens clues only up to the stage the player asked for", () => {
     const quote = DAILY_SLOTS.indexOf("quote-hunt");
     expect(dailyRoundPayload(DAY, quote, 1, "en", labels, false, NOW).question.quoteHints).toEqual([]);
