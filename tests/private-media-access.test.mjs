@@ -55,6 +55,12 @@ describe("private clue membership", () => {
     expect(await privateMediaAccessResponse(request(guestId, true), roundId)).toBeNull();
   });
 
+  it("does not let a guest claim an account member's clues", async () => {
+    createRoom("account:known-user");
+    const response = await privateMediaAccessResponse(request("account:known-user"), roundId);
+    expect(response.status).toBe(403);
+  });
+
   it("fails closed on account storage failure", async () => {
     createRoom();
     sessionUser.mockRejectedValue(new Error("offline"));
