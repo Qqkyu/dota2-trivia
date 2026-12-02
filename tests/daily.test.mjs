@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   DAILY_MAX_POINTS,
+  DAILY_SLOTS,
   currentDailyStreak,
   dailyFinishMetrics,
   dailyNumberForDate,
@@ -35,6 +36,15 @@ describe("daily numbers", () => {
     expect(isOpenDailyNumber(6, noon)).toBe(true);
     expect(isOpenDailyNumber(7, noon)).toBe(false);
     expect(isOpenDailyNumber(5.5, noon)).toBe(false);
+  });
+
+  it("opens a day when UTC+14 reaches it and closes it when UTC-12 leaves it", () => {
+    const tomorrowInKiribati = Date.UTC(2026, 11, 1, 10);
+    expect(openDailyNumbers(tomorrowInKiribati - 1).latest).toBe(5);
+    expect(openDailyNumbers(tomorrowInKiribati).latest).toBe(6);
+    const todayInBakerIsland = Date.UTC(2026, 11, 1, 12);
+    expect(openDailyNumbers(todayInBakerIsland - 1).earliest).toBe(4);
+    expect(openDailyNumbers(todayInBakerIsland).earliest).toBe(5);
   });
 
   it("never opens a day before the first daily", () => {
@@ -145,6 +155,20 @@ describe("daily counters", () => {
       }
     }
     expect(metrics.size).toBeLessThanOrEqual(40);
+  });
+
+  it("stores the same few counter names whatever the player answered", () => {
+    const metrics = new Set();
+    for (let pattern = 0; pattern < 4 ** DAILY_SLOTS.length; pattern += 1) {
+      const points = DAILY_SLOTS.map((_, slot) => Math.floor(pattern / 4 ** slot) % 4);
+      for (const streak of [1, 1_000]) {
+        for (const metric of dailyFinishMetrics({ points, playedYesterday: pattern % 2 === 0, streak })) {
+          metrics.add(metric);
+        }
+      }
+      points.forEach((value, slot) => dailyRoundMetrics(slot, value).forEach((metric) => metrics.add(metric)));
+    }
+    expect(metrics.size).toBeLessThanOrEqual(60);
   });
 
   it("summarizes the day for the end screen", () => {
