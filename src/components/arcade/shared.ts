@@ -32,7 +32,6 @@ export function storedPlayerId() {
 }
 
 export function withPlayerId(url: string, playerId = storedPlayerId()) {
-  // Art is the same for everyone: it never needs the player ID.
   if (!url.startsWith("/api/") || url.startsWith("/api/art/") || !playerId || url.includes("playerId=")) return url;
   return `${url}${url.includes("?") ? "&" : "?"}playerId=${encodeURIComponent(playerId)}`;
 }
@@ -108,7 +107,6 @@ export const PREVIEW_QUESTION: PublicArcadeQuestion = {
 
 export type GamePhase = "lobby" | "waiting" | "answering" | "reveal";
 
-/** What the lobby knows about the live room: the clock and the format, never a question. */
 export interface LobbyPulse {
   round: {
     number: number;
@@ -135,6 +133,10 @@ export function lobbyPulseFromPayload(payload: LobbyPulsePayload): LobbyPulse {
     serverNow: payload.serverNow,
     serverOffset: payload.serverNow - Date.now(),
   };
+}
+
+export function lobbyServerNow(pulse: LobbyPulse, localNow: number | null) {
+  return localNow === null ? pulse.serverNow : localNow + pulse.serverOffset;
 }
 
 export function normalizeLobbyPulse(payload: unknown): LobbyPulse | null {

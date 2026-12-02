@@ -16,7 +16,7 @@ import { DailyLobbyLink } from "../daily/daily-lobby-link";
 import styles from "../queue-arcade.module.css";
 import own from "./arcade-lobby.module.css";
 import { ModeIcon } from "./mode-icon";
-import { type LobbyPulse, ROUND_GAMES } from "./shared";
+import { type LobbyPulse, lobbyServerNow, ROUND_GAMES } from "./shared";
 
 import type { useArcadeRoom } from "./use-arcade-room";
 
@@ -49,8 +49,6 @@ function LiveRoom({
   joining: boolean;
 }) {
   const { t, number } = useLocale();
-  // Before the first tick the card renders the server's own clock, so the server
-  // and the client paint the same digits and nothing flickers on load.
   const [now, setNow] = useState<number | null>(null);
 
   useEffect(() => {
@@ -58,7 +56,7 @@ function LiveRoom({
     return () => window.clearInterval(interval);
   }, []);
 
-  const serverNow = pulse ? (now === null ? pulse.serverNow : now + pulse.serverOffset) : null;
+  const serverNow = pulse ? lobbyServerNow(pulse, now) : null;
   const round = pulse?.round && serverNow !== null ? lobbyRoundAt(pulse.round, serverNow) : null;
   const game = (round?.game ?? null) as NonNullable<LobbyPulse["round"]>["game"] | null;
   const answerLeft = round && serverNow !== null ? Math.max(0, round.answerDeadline - serverNow) : 0;
