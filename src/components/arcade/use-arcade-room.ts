@@ -38,6 +38,7 @@ import {
 import { isValueOrderAnswerForQuestion } from "@/lib/value-order.mjs";
 import { createRoomSyncGate } from "@/lib/room-sync.mjs";
 import { normalizeRoomSnapshot, normalizeVoteResult, publicRoomQuery } from "./room-snapshot";
+import { fetchRoomSnapshot, keepsClosedRoundReveal, postVote } from "./room-client";
 import { withAudioDebug } from "@/lib/audio-diagnostics.mjs";
 import {
   ANSWER_DURATION_MS,
@@ -368,14 +369,17 @@ export function useArcadeRoom({
     async (settings: PublicRoomSettings, playerId: string, signal?: AbortSignal) => {
       const requestedAt = Date.now();
       const identityGeneration = identityGenerationRef.current;
-      const response = await fetch(
-        `/api/rounds?${publicRoomQuery(settings, playerId, questionRevisionRef.current, guestPendingRoundIds(safeBrowserStorage("session"), { playerId: resultVoterId(), roomId: roomSnapshotRef.current?.room.id }))}`,
-        {
-          cache: "no-store",
-          signal,
-          // Ahead of any image still loading: on a slow link the snapshot is what moves the round.
-          priority: "high",
-        } as RequestInit,
+      const response = await fetchRoomSnapshot(
+        publicRoomQuery(
+          settings,
+          playerId,
+          questionRevisionRef.current,
+          guestPendingRoundIds(safeBrowserStorage("session"), {
+            playerId: resultVoterId(),
+            roomId: roomSnapshotRef.current?.room.id,
+          }),
+        ),
+        signal,
       );
       const payload: unknown = await response.json();
       const receivedAt = Date.now();
@@ -465,17 +469,7 @@ export function useArcadeRoom({
       const localAnswerDeadline = snapshot.round.answerDeadline + clockOffset;
       const localRevealDeadline = snapshot.round.revealDeadline + clockOffset;
       const previous = roomSnapshotRef.current;
-      if (
-        previous &&
-        !privateCodeRef.current &&
-        previous.room.id !== snapshot.room.id &&
-        previous.round.number === snapshot.round.number &&
-        snapshot.serverNow >= previous.round.answerDeadline
-      ) {
-        // A data update replaced the public room after this question closed. Keep this
-        // round's reveal; the next round starts on the new room.
-        return;
-      }
+      if (keepsClosedRoundReveal(previous, snapshot, Boolean(privateCodeRef.current))) return;
       const identityChanged = adoptPlayerIdentity(snapshot.playerIdentity);
       const isNewRound = roundIdRef.current !== snapshot.round.id || identityChanged;
       const hadRound = Boolean(roundIdRef.current) && !identityChanged;
@@ -831,23 +825,15 @@ export function useArcadeRoom({
       if (!snapshot || !settings || snapshot.round.id !== roundIdRef.current) return;
       const voteScope = { playerId: resultVoterId(), roomId: snapshot.room.id };
       const voteIdentityGeneration = identityGenerationRef.current;
-      // Keep recovery metadata before sending: the server can commit after this round ends.
-      rememberGuestPendingVote(safeBrowserStorage("session"), snapshot.round.id, voteScope);
 
       try {
-        const response = await fetch("/api/votes", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            ...settings,
-            roundId: snapshot.round.id,
-            answerIndex,
-            ...(options?.answerKey ? { answerKey: options.answerKey } : {}),
-            voterId: ensurePlayerId(),
-            ...(alphaSessionIdRef.current ? { sessionId: alphaSessionIdRef.current } : {}),
-          }),
+        const response = await postVote(safeBrowserStorage("session"), voteScope, {
+          ...settings,
+          roundId: snapshot.round.id,
+          answerIndex,
+          ...(options?.answerKey ? { answerKey: options.answerKey } : {}),
+          voterId: ensurePlayerId(),
+          ...(alphaSessionIdRef.current ? { sessionId: alphaSessionIdRef.current } : {}),
         });
         const payload: unknown = await response.json();
 
@@ -989,8 +975,6 @@ export function useArcadeRoom({
         return;
       }
 
-      // The browser intentionally does not know which catalog entry is correct.
-      // The vote service resolves this opaque key against the private question.
       const answerIndex = 0;
       const timeLeft = Math.max(0, deadlineRef.current - Date.now());
       playSound("lock");
