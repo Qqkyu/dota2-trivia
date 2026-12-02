@@ -29,6 +29,20 @@ describe("canonicalRedirectUrl", () => {
     expect(canonicalRedirectUrl("/play", null, custom)).toBeNull();
   });
 
+  it.each([
+    ["//evil.example/x", "queue-arcade.onrender.com"],
+    ["/\\evil.example/x", "queue-arcade.onrender.com"],
+    ["https://evil.example/x", "queue-arcade.onrender.com"],
+    ["/play", "evil.onrender.com"],
+    ["/play", "queue-arcade.onrender.com:8443"],
+  ])("redirects %s from %s only to the configured origin", (path, host) => {
+    expect(new URL(canonicalRedirectUrl(path, host, `${custom}/`)).origin).toBe(custom);
+  });
+
+  it("moves every onrender.com page, not only the configured app's subdomain", () => {
+    expect(canonicalRedirectUrl("/daily", "other-preview.onrender.com", custom)).toBe("https://queuearcade.com/daily");
+  });
+
   it("falls back to the root for a malformed path", () => {
     expect(canonicalRedirectUrl("//evil.example/x", "queue-arcade.onrender.com", custom)).toBe(
       "https://queuearcade.com//evil.example/x",
