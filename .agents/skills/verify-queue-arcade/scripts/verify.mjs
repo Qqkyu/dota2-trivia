@@ -18,7 +18,10 @@ import {
 import { createServer } from "node:net";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { chromium } from "playwright";
+
+const { chromium } = await import("playwright").catch(() =>
+  fail("playwright is not installed. Run pnpm install in the repository root, then try again."),
+);
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../..");
 const DIST_DIR = ".next-verify";

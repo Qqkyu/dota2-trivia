@@ -33,7 +33,7 @@ Preconditions:
   4. Quote Hunt: the quote and the hero grid. Each opened clue adds one hint to `[data-testid=daily-hints]`, up to two.
   5. Flashback: one of three boards. Choice rounds have buttons `[data-testid=daily-choice]` named `A <answer>` to `D <answer>`. Run `$V click --player daily1 --role button --name "B Invoker"` with the real answer text. Year rounds have the slider `Year` and `Lock`. Order rounds have the groups `Your order` and `Events to order`.
   6. Estimate: the slider `Your estimate` and `Lock`. The range depends on the question: item price 0 to 7000 in steps of 25, hero move speed 270 to 340 in steps of 5, attack range 100 to 700 in steps of 25. The slider starts in the middle. `PageDown` and `PageUp` move it by a tenth of the range, rounded to a step (attack range 400 goes to 350), and the arrow keys by one step. Read the value with `eval "document.querySelector('input[type=range]').value"`, then run `$V click --player daily1 --role button --name "Lock"`.
-- **Reveal.** `[data-testid=daily-verdict]` reads a colored square and `+<n> points`, or `⬛` and `No points this round`. In a choice round, the right button has `data-state="correct"`. Choose `Next round`. Run `$V click --player daily1 --role button --name "Next round"`. The label moves to `Round 2 of 6`.
+- **Reveal.** `[data-testid=daily-verdict]` reads a colored square and `+<n> points` (`+1 point` for one), or `⬛` and `No points this round`. In a choice round, the right button has `data-state="correct"`. Choose `Next round`. Run `$V click --player daily1 --role button --name "Next round"`. The label moves to `Round 2 of 6`.
 - **Finish.** Repeat the answer and reveal steps for all six rounds. On the last reveal the button is `See results`. Then `[data-testid=daily][data-state=finished]` exists, the heading is `Daily done`, `[data-testid=daily-total]` reads `<t> of 18 points`, and `[data-testid=daily-streak]` starts with `1`.
 - **Share text.** Run `$V eval --player daily1 "document.querySelector('[data-testid=daily-share-text]').innerText"`. It has three lines: `Queue Daily #<n> <t>/18`, six colored squares, and `<run url>/daily`.
 - **Server counted it.** Run `curl -s '<run url>/api/daily/summary?day=<n>&total=<t>'`. The JSON has `summary.players` of at least 1, `averageTotal` and one `slots` entry per round.
@@ -47,6 +47,7 @@ Preconditions:
 - The estimate slider moves only by keyboard here. Each `press` takes about a second, so move with `PageDown` or `PageUp` first, then with the arrow keys.
 - After a finish, the lobby link is no longer named `Play today's daily`. Use `--css '[data-testid=daily-start]'`.
 - The daily number `#<n>` comes from the browser's local date (day 1 is 2026-11-27). The run's Chrome uses the Mac's time zone, so `#<n>` can differ from the UTC date near midnight. The server accepts any day that is open somewhere from UTC-12 to UTC+14.
+- A reload during a reveal skips that reveal and opens the next round. Reload only while a round is being answered.
 - The finish is stored in the browser's `localStorage`, so each player can finish a day once. The server counts every finish it gets. Use a fresh player to replay.
 - The first four slots each have two clues. After both are open, the worth is 1 and there is no clue button.
 - The clue button name has a real minus sign (`−`, U+2212), not a hyphen.
