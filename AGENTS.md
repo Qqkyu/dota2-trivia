@@ -2,11 +2,11 @@
 
 ### Issue tracker
 
-Issues live in GitHub Issues on `Qqkyu/dota2-trivia` via `gh`. See `docs/agents/issue-tracker.md`.
+Issues live in Linear: team `QQK`, project `Queue Arcade`. See `docs/agents/issue-tracker.md`.
 
-### Triage labels
+### Triage roles
 
-Default five-role labels: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
+The five roles (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`) map to Linear statuses and the `human-only` label. See `docs/agents/triage-labels.md`.
 
 ### Domain docs
 

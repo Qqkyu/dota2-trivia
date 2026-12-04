@@ -75,7 +75,7 @@ mobile ten-question quiz, and Dota Slash is not a dependable replacement.
 - Hosting is one Render free-plan instance in Frankfurt with Postgres. The service sleeps;
   the first visitor after idle waits about 17 seconds. Private rooms, chat, and presence
   live in process memory and end on restart. Live app: <https://queue-arcade.onrender.com>.
-- Issues live in GitHub Issues on `Qqkyu/dota2-trivia`. Domain decisions live in
+- Issues live in Linear (team `QQK`, project `Queue Arcade`). Domain decisions live in
   `docs/adr/`.
 
 ## Capabilities and Constraints
