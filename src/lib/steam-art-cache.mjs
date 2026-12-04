@@ -1,7 +1,7 @@
 import { fetchMedia, IMAGE_HOSTS, IMAGE_TYPES } from "./media-fetch.mjs";
 import { STEAM_AVATAR_HOSTS } from "./steam-profile.mjs";
 
-export const ART_CACHE_MAX_BYTES = 48 * 1024 * 1024;
+const ART_CACHE_MAX_BYTES = 48 * 1024 * 1024;
 const ART_MAX_BYTES = 2 * 1024 * 1024;
 const ART_TTL_MS = 12 * 60 * 60 * 1000;
 const FETCH_HOSTS = new Set([...IMAGE_HOSTS, ...STEAM_AVATAR_HOSTS]);

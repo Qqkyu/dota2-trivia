@@ -1,7 +1,7 @@
 import type { ArcadeMode, KnowledgeFilter, RoundGame } from "@/lib/trivia";
 import type { ReportReason } from "@/lib/calibration";
 import type { GameId } from "@/lib/game-identity";
-import type { PublicArcadeQuestion } from "@/lib/public-question";
+import type { PublicArcadeQuestion } from "@/lib/public-question-contract";
 
 export interface CrowdResult {
   counts: [number, number, number, number];
@@ -14,7 +14,7 @@ export interface CrowdResult {
   community?: { share: number; total: number } | null;
 }
 
-export interface CrowdScoreSummary {
+interface CrowdScoreSummary {
   correctCount: number;
   average: number | null;
   best: number | null;
@@ -52,7 +52,7 @@ export interface PublicRoom {
   filter: KnowledgeFilter;
 }
 
-export type PublicRoundPhase = "answering" | "reveal";
+type PublicRoundPhase = "answering" | "reveal";
 
 export interface PublicRound {
   id: string;
@@ -66,9 +66,9 @@ export interface PublicRound {
   answerDuration: number;
 }
 
-export type PublicRoundSnapshot = Omit<PublicRound, "questionId">;
+type PublicRoundSnapshot = Omit<PublicRound, "questionId">;
 
-export interface RoomPresence {
+interface RoomPresence {
   activePlayers: number;
 }
 

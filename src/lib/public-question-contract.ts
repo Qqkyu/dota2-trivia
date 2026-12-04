@@ -13,7 +13,7 @@ import {
   publicQuestionRevision as buildPublicQuestionRevision,
 } from "@/lib/public-question.mjs";
 
-export interface PublicQuestionReveal {
+interface PublicQuestionReveal {
   correctIndex: number;
   explanation: string;
   correctAnswerKey?: string;
@@ -26,7 +26,7 @@ export interface PublicQuestionReveal {
   };
 }
 
-export interface PublicAghanimUpgrade {
+interface PublicAghanimUpgrade {
   effect: string;
   upgradeType?: "scepter" | "shard";
   upgradeMode?: "new" | "existing";

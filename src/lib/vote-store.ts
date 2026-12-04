@@ -520,10 +520,6 @@ function postgresStore() {
   return postgresStorePromise;
 }
 
-export function configuredVoteStoreBackend(): VoteStoreHealth["backend"] {
-  return usesPostgres() ? "postgres" : "file";
-}
-
 export async function getVoteStoreHealth(): Promise<VoteStoreHealth> {
   if (usesPostgres()) return (await postgresStore()).getPostgresVoteStoreHealth();
   await runtime.writeQueue;
@@ -575,11 +571,6 @@ export async function getQuestionReviews(
   return fileGetQuestionReviews(gameId, questionRevisions);
 }
 
-export async function recordRoundVote(input: RoundVoteInput): Promise<Omit<VoteResult, "playerIdentity">> {
-  if (usesPostgres()) return (await postgresStore()).recordRoundVote(input);
-  return fileRecordRoundVote(input);
-}
-
 async function applyOutcome(outcome: PendingRoundOutcome) {
   const { recordPlayerRound } = await import("@/lib/account-store");
   const { recordAlphaSessionRound } = await import("@/lib/alpha-store");
@@ -612,7 +603,7 @@ async function replayOutcome(key: string) {
   else await apply();
 }
 
-export async function replayPendingRoundOutcomes() {
+async function replayPendingRoundOutcomes() {
   if (usesPostgres()) return;
   await runtime.writeQueue;
   const keys = Object.keys((await stateForRuntime()).pendingOutcomes ?? {});

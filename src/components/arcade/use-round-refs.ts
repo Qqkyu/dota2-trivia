@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import { type PublicArcadeQuestion } from "@/lib/public-question";
+import { type PublicArcadeQuestion } from "@/lib/public-question-contract";
 import { type GamePhase } from "./shared";
 
 export function useRoundRefs() {

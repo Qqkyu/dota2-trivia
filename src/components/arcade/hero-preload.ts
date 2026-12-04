@@ -1,6 +1,6 @@
 import { firstPartyArtSrc } from "@/lib/steam-art.mjs";
 
-export const PRELOAD_CONCURRENCY = 3;
+const PRELOAD_CONCURRENCY = 3;
 
 export type NetworkInformation = { saveData?: boolean; effectiveType?: string };
 

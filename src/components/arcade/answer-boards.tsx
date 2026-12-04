@@ -1,9 +1,9 @@
 import { ArrowRight, Check, ChevronRight, X } from "lucide-react";
-import type { PublicArcadeQuestion } from "@/lib/public-question";
+import type { PublicArcadeQuestion } from "@/lib/public-question-contract";
 import clsx from "clsx";
 import { type CSSProperties } from "react";
 import { useLocale } from "@/i18n/provider";
-import { publicCorrectIndex } from "@/lib/public-question";
+import { publicCorrectIndex } from "@/lib/public-question-contract";
 import styles from "../queue-arcade.module.css";
 import own from "./answer-boards.module.css";
 import { AnswerArtwork } from "./artwork";

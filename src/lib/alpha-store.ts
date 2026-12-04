@@ -5,7 +5,7 @@ import { ALPHA_SESSION_RETENTION_DAYS, summarizeAlphaSessions } from "@/lib/alph
 import { withExistingAccount } from "@/lib/account-store";
 import { anonymousVoterHash } from "@/lib/voter-hash";
 
-export interface AlphaSessionIdentity {
+interface AlphaSessionIdentity {
   sessionId: string;
   voterId: string;
 }
@@ -291,11 +291,6 @@ export async function getAlphaSummary(now = Date.now()) {
 export async function cleanupAlphaStore() {
   if (usesPostgres()) return;
   await mutate(() => undefined);
-}
-
-export async function getAlphaSessionsSince(since: number): Promise<StoredAlphaSession[]> {
-  if (usesPostgres()) return (await postgresStore()).getAlphaSessionsSince(since);
-  return fileSessionsSince(since);
 }
 
 export async function deleteAlphaVisitor(voterId: string) {

@@ -25,7 +25,7 @@ const FORMAT_LABELS: Record<string, string> = {
 
 export type AlphaFormatSignal = "collecting" | "healthy" | "too-easy" | "too-hard" | "reported";
 
-export interface AlphaFormatHealth {
+interface AlphaFormatHealth {
   format: string;
   label: string;
   answers: number;
@@ -36,7 +36,7 @@ export interface AlphaFormatHealth {
   signal: AlphaFormatSignal;
 }
 
-export interface DailyDayFigures {
+interface DailyDayFigures {
   day: number;
   starts: number;
   finishes: number;
@@ -45,12 +45,12 @@ export interface DailyDayFigures {
   averageScore: number | null;
 }
 
-export interface DailyFigures {
+interface DailyFigures {
   days: DailyDayFigures[];
   nextDayReturn: number | null;
 }
 
-export const DAILY_OPS_WINDOW_DAYS = 28;
+const DAILY_OPS_WINDOW_DAYS = 28;
 
 export function summarizeDailyFigures(
   counts: Record<number, Record<string, number>>,

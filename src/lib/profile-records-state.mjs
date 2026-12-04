@@ -105,13 +105,6 @@ function samplePreviews(t) {
   };
 }
 
-export const PROFILE_RECORDS_PREVIEW_SIZES = Object.freeze(["short", "long"]);
-
-/** @param {unknown} value */
-export function isProfileRecordsPreviewSize(value) {
-  return PROFILE_RECORDS_PREVIEW_SIZES.includes(value);
-}
-
 const SHARED_PLAYER_FORMATS = [
   {
     format: "classic-ability-values",

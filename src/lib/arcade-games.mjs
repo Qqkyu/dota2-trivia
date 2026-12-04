@@ -125,10 +125,6 @@ export function roundGameForFormat(format) {
   return ROUND_GAME_BY_FORMAT[format] ?? null;
 }
 
-export function isPublicRoundFormat(value) {
-  return PUBLIC_ROUND_FORMATS.includes(value);
-}
-
 export function isLiveRoundGame(value) {
   return LIVE_ROUND_GAMES.includes(value);
 }

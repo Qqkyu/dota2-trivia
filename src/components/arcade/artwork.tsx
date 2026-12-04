@@ -2,7 +2,7 @@ import Image from "next/image";
 import clsx from "clsx";
 import { useState } from "react";
 import type { TriviaArtworkKind } from "@/lib/trivia";
-import type { PublicArcadeQuestion } from "@/lib/public-question";
+import type { PublicArcadeQuestion } from "@/lib/public-question-contract";
 import { withPlayerId } from "./shared";
 import styles from "../queue-arcade.module.css";
 import own from "./artwork.module.css";

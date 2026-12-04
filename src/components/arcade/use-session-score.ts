@@ -12,7 +12,7 @@ import { safeBrowserStorage } from "@/lib/browser-storage.mjs";
 import { updateGuestLifetimeStorage } from "@/lib/guest-lifetime-storage.mjs";
 import { playerIdentityKey } from "@/lib/player-identity";
 import { reconcileSessionResult, sessionResultTotals, type SessionRoundResult } from "@/lib/session-results";
-import { type PublicArcadeQuestion } from "@/lib/public-question";
+import { type PublicArcadeQuestion } from "@/lib/public-question-contract";
 import { canBuyShopItem, goldShopState, SHOP_ITEMS, shopPurchase } from "@/lib/gold-shop.mjs";
 import { STORAGE_KEY, type RoundRecord } from "./shared";
 

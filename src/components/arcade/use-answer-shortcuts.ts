@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { shouldHandleAnswerShortcut } from "@/lib/answer-shortcuts.mjs";
 import { preventQuestionClipboard, shouldBlockQuestionClipboard } from "@/lib/question-guard.mjs";
-import { isPublicKeyedAnswerQuestion } from "@/lib/public-question";
+import { isPublicKeyedAnswerQuestion } from "@/lib/public-question-contract";
 import { type GamePhase } from "./shared";
 import type { useRoundRefs } from "./use-round-refs";
 

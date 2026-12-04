@@ -1,4 +1,4 @@
-export const DAILY_EPOCH_UTC = Date.UTC(2026, 10, 27);
+const DAILY_EPOCH_UTC = Date.UTC(2026, 10, 27);
 const DAY_MS = 86_400_000;
 
 export const DAILY_SLOTS = Object.freeze([
@@ -126,7 +126,7 @@ export function isDailyPoints(points) {
   );
 }
 
-export const DAILY_STREAK_BUCKET_MAX = 30;
+const DAILY_STREAK_BUCKET_MAX = 30;
 
 export function dailyFinishMetrics({ points, playedYesterday, streak }) {
   const bucket = Math.min(Math.max(1, Math.trunc(streak)), DAILY_STREAK_BUCKET_MAX);

@@ -1,5 +1,9 @@
 import Image from "next/image";
-import { isPublicKeyedAnswerQuestion, publicCorrectIndex, type PublicArcadeQuestion } from "@/lib/public-question";
+import {
+  isPublicKeyedAnswerQuestion,
+  publicCorrectIndex,
+  type PublicArcadeQuestion,
+} from "@/lib/public-question-contract";
 import { Check, Flag, X } from "lucide-react";
 import clsx from "clsx";
 import { useLocale } from "@/i18n/provider";

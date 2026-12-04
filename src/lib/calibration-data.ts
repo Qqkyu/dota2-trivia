@@ -5,7 +5,7 @@ import {
   type CalibrationSignal,
   type ReportCounts,
 } from "@/lib/calibration";
-import { publicAnswersOpen } from "@/lib/calibration.mjs";
+import { publicAnswersOpen } from "@/lib/calibration-rules.mjs";
 import type { Locale } from "@/i18n/types";
 import { DEFAULT_GAME_ID, GAME_CATALOGS, type GameId } from "@/lib/game-catalogs";
 import { publicCalibrationSnapshot, type PublicCalibrationSnapshot } from "@/lib/public-calibration";

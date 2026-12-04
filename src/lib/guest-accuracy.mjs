@@ -1,6 +1,6 @@
-export const GUEST_PENDING_VOTES_KEY = "queue-arcade:pending-votes:v2";
-export const GUEST_SETTLED_ROUNDS_KEY = "queue-arcade:settled-rounds:v2";
-export const PENDING_VOTE_MAX_AGE_MS = 48 * 60 * 60 * 1000;
+const GUEST_PENDING_VOTES_KEY = "queue-arcade:pending-votes:v2";
+const GUEST_SETTLED_ROUNDS_KEY = "queue-arcade:settled-rounds:v2";
+const PENDING_VOTE_MAX_AGE_MS = 48 * 60 * 60 * 1000;
 const MAX_PENDING = 24;
 const MAX_SETTLED = 200;
 const MAX_ROUND_ID_LENGTH = 512;
@@ -82,7 +82,7 @@ export function forgetGuestPendingVote(storage, roundId, scope = {}) {
   );
 }
 
-export function guestRoundIsSettled(storage, roundId, scope = {}) {
+function guestRoundIsSettled(storage, roundId, scope = {}) {
   return readList(storage, GUEST_SETTLED_ROUNDS_KEY).some(
     (entry) => entry?.roundId === roundId && sameScope(entry, scope),
   );

@@ -274,10 +274,6 @@ export async function deleteAccountSession(tokenHash: string) {
   return fileDeleteAccountSession(tokenHash);
 }
 
-export async function deleteAccount(userId: string) {
-  return deleteAccountData(userId);
-}
-
 export async function accountExists(userId: string) {
   if (usesPostgres()) return (await postgresStore()).accountExists(userId);
   await runtime.writeQueue;

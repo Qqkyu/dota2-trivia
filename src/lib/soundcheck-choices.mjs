@@ -1,6 +1,6 @@
 // These items and abilities reuse the same base cue. Upgrades can add another layer,
 // but the isolated base WAV cannot distinguish them from the original item.
-export const SOUNDCHECK_SHARED_AUDIO_GROUPS = Object.freeze([
+const SOUNDCHECK_SHARED_AUDIO_GROUPS = Object.freeze([
   Object.freeze(["force_staff", "hurricane_pike"]),
   Object.freeze(["blink", "arcane_blink", "swift_blink", "overwhelming_blink"]),
   Object.freeze(["diffusal_blade", "disperser"]),

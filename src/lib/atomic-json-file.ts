@@ -2,14 +2,14 @@ import { mkdir, open, rename, unlink } from "node:fs/promises";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 
-export class CommittedFileWriteError extends Error {
+class CommittedFileWriteError extends Error {
   constructor(cause: unknown) {
     super("The store file was replaced, but its directory could not be synchronized.", { cause });
     this.name = "CommittedFileWriteError";
   }
 }
 
-export async function writeJsonAtomically(filePath: string, state: unknown) {
+async function writeJsonAtomically(filePath: string, state: unknown) {
   const directory = path.dirname(filePath);
   const temporaryPath = `${filePath}.${process.pid}.tmp`;
   await mkdir(directory, { recursive: true });

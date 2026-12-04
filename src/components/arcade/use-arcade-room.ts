@@ -20,7 +20,7 @@ import {
 import { PARTY_ENDED_NOTICE } from "@/lib/private-rooms.mjs";
 import { DEFAULT_GAME_ID } from "@/lib/game-identity";
 import { answerFeedbackKind } from "@/lib/feedback-sounds.mjs";
-import { isHeroCatalogKey } from "@/lib/hero-picker";
+import { isHeroCatalogKey } from "@/lib/hero-picker-catalog";
 import { crowdScoreMultiplier, scoreBreakdown } from "@/lib/scoring.mjs";
 import { isRecipeAnswerKey, isShopkeeperCatalogKey, recipeItemsFromAnswerKey } from "@/lib/shopkeeper-catalog";
 import {
@@ -34,7 +34,7 @@ import {
   isPublicValueOrderQuestion,
   publicCorrectIndex,
   type PublicArcadeQuestion,
-} from "@/lib/public-question";
+} from "@/lib/public-question-contract";
 import { isValueOrderAnswerForQuestion } from "@/lib/value-order.mjs";
 import { createRoomSyncGate } from "@/lib/room-sync.mjs";
 import { normalizeRoomSnapshot, normalizeVoteResult, publicRoomQuery } from "./room-snapshot";

@@ -8,7 +8,7 @@ import { createPortal } from "react-dom";
 import { useLocale } from "@/i18n/provider";
 import { shouldHandleAnswerShortcut } from "@/lib/answer-shortcuts.mjs";
 import type { CrowdResult } from "@/lib/arcade-contract";
-import { isPublicRecipeBuilderQuestion, type PublicArcadeQuestion } from "@/lib/public-question";
+import { isPublicRecipeBuilderQuestion, type PublicArcadeQuestion } from "@/lib/public-question-contract";
 import {
   recipeAnswerKeyForItems,
   recipeItemsFromAnswerKey,
@@ -26,7 +26,7 @@ import styles from "../queue-arcade.module.css";
 import own from "./shopkeeper-store.module.css";
 import { firstPartyArtSrc } from "@/lib/steam-art.mjs";
 
-export function searchShopItems(query: string) {
+function searchShopItems(query: string) {
   const normalized = query.trim().toLocaleLowerCase("en-US");
   if (!normalized) return [];
   return SHOPKEEPER_CATALOG_ITEMS.filter((item) => {

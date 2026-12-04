@@ -3,8 +3,6 @@ export const SHOP_ITEMS = Object.freeze({
   rune: Object.freeze({ price: 200, payout: 400 }),
 });
 
-export const SHOP_ITEM_IDS = Object.freeze(["aegis", "rune"]);
-
 /** @param {string | null | undefined} roundId */
 export function roundNumberFromId(roundId) {
   const match = /:round:(\d+)(?::|$)/.exec(roundId ?? "");

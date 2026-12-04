@@ -1,5 +1,5 @@
 export const LOCALES = Object.freeze(["en", "ru"]);
-export const DEFAULT_LOCALE = "en";
+const DEFAULT_LOCALE = "en";
 export const LOCALE_COOKIE = "queue_arcade_lang";
 export const LOCALE_COOKIE_MAX_AGE_SECONDS = 365 * 24 * 60 * 60;
 

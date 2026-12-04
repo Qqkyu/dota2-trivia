@@ -1,7 +1,7 @@
 import { LIVE_ROUND_GAMES, PUBLIC_ROUND_FORMATS, roundGameForFormat } from "./arcade-games.mjs";
 import { PROGRESSIVE_ROUND_GAMES } from "./player-profile.mjs";
 
-export const LIVE_ROUND_IDENTITIES = Object.freeze({
+const LIVE_ROUND_IDENTITIES = Object.freeze({
   trivia: { label: "Classic Trivia", look: "Four choices" },
   shopkeeper: { label: "Shopkeeper", look: "The shop" },
   "spell-link": { label: "Spell Link", look: "Ability to hero" },
@@ -29,11 +29,6 @@ function stageCount(row, correctKey, answeredKey) {
     correct: Math.max(0, Math.floor(row[correctKey] ?? 0)),
     answered: Math.max(0, Math.floor(row[answeredKey] ?? 0)),
   };
-}
-
-/** @param {string} game */
-export function liveRoundIdentity(game) {
-  return LIVE_ROUND_IDENTITIES[game] ?? null;
 }
 
 /** @param {1 | 2 | 3 | null | undefined} stage */
@@ -133,7 +128,7 @@ export function groupFormatMastery(formatStats) {
 /**
  * @param {Array<{ game?: string, format?: string, total?: number, answered?: number, correct?: number }>} roomRecords
  */
-export function roomAccuracyByGame(roomRecords) {
+function roomAccuracyByGame(roomRecords) {
   const grouped = new Map(LIVE_ROUND_GAMES.map((game) => [game, { answered: 0, correct: 0 }]));
   for (const row of roomRecords ?? []) {
     const game = row.game ?? roundGameForFormat(row.format);

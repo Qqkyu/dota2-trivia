@@ -5,12 +5,11 @@ import type { RoundGame, ShopkeeperItemReference } from "@/lib/trivia";
 import type { ReportReason } from "@/lib/calibration";
 import { safeBrowserStorage } from "@/lib/browser-storage.mjs";
 import { LIVE_ROUND_GAMES } from "@/lib/arcade-games.mjs";
-import { accuracyRate } from "@/lib/dota-flavor.mjs";
 import { flashbackYearFromAnswerKey } from "@/lib/flashback.mjs";
-import { HERO_PICKER_BY_KEY } from "@/lib/hero-picker";
+import { HERO_PICKER_BY_KEY } from "@/lib/hero-picker-catalog";
 import { SHOPKEEPER_CATALOG_BY_KEY, recipeItemsFromAnswerKey } from "@/lib/shopkeeper-catalog";
 import { orderCardsForAnswerKey } from "@/lib/value-order.mjs";
-import type { PublicArcadeQuestion } from "@/lib/public-question";
+import type { PublicArcadeQuestion } from "@/lib/public-question-contract";
 
 export const REVEAL_DURATION_MS = 7_000;
 export const ANSWER_DURATION_MS = 15_000;
@@ -26,7 +25,7 @@ export const EMPTY_CROWD: CrowdResult = {
 export const STORAGE_KEY = "queue-arcade:stats:v2";
 export const PLAYER_KEY = "queue-arcade:player:v2";
 
-export function storedPlayerId() {
+function storedPlayerId() {
   if (typeof window === "undefined") return "";
   return safeBrowserStorage("session").getItem(`${PLAYER_KEY}:tab`) ?? "";
 }
@@ -87,24 +86,6 @@ export const WAIT_SHOP_QUESTION: PublicArcadeQuestion = {
   clueStage: 1,
   reveal: null,
 };
-export const PREVIEW_QUESTION: PublicArcadeQuestion = {
-  id: "preview",
-  game: "trivia",
-  kind: "cooldown",
-  category: "Abilities",
-  difficulty: 2,
-  eyebrow: "Endless rotation",
-  prompt: "The next round could be anything.",
-  image: {
-    src: "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/abilities/lina_dragon_slave.png",
-    alt: "Dota ability artwork",
-    kind: "ability",
-  },
-  answers: ["", "", "", ""],
-  clueStage: 1,
-  reveal: null,
-};
-
 export type GamePhase = "lobby" | "waiting" | "answering" | "reveal";
 
 export interface LobbyPulse {
@@ -217,10 +198,6 @@ export const EMPTY_STATS: LifetimeStats = {
   bestScore: 0,
 };
 
-export function accuracy(correct: number, answered: number) {
-  return accuracyRate(correct, answered);
-}
-
 export function shopkeeperReferencesForKeys(itemKeys: string[]): ShopkeeperItemReference[] {
   const references: ShopkeeperItemReference[] = [];
   const referenceByKey = new Map<string, ShopkeeperItemReference>();
@@ -241,7 +218,7 @@ export function shopkeeperReferencesForKeys(itemKeys: string[]): ShopkeeperItemR
   return references;
 }
 
-export function valueOrderAnswerLabel(question: PublicArcadeQuestion, answerKey: string) {
+function valueOrderAnswerLabel(question: PublicArcadeQuestion, answerKey: string) {
   return (
     orderCardsForAnswerKey(question, answerKey)
       ?.map((card: { name: string }) => card.name)

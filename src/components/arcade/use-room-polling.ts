@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { type PublicArcadeQuestion } from "@/lib/public-question";
+import { type PublicArcadeQuestion } from "@/lib/public-question-contract";
 import { PUBLIC_VOTE_ACCEPT_GRACE_MS } from "@/lib/round-timing.mjs";
 import {
   ROOM_SYNC_HEARTBEAT_MS,

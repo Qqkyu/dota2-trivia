@@ -1,6 +1,5 @@
-export const MAX_SPEED_BONUS = 100;
-export const PROGRESSIVE_CLUE_PENALTY = 40;
-export const SPELL_CLUE_PENALTY = PROGRESSIVE_CLUE_PENALTY;
+const MAX_SPEED_BONUS = 100;
+const PROGRESSIVE_CLUE_PENALTY = 40;
 
 /**
  * @param {number} timeRemaining

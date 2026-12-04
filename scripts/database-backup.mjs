@@ -9,7 +9,7 @@ import { DATABASE_SCHEMA_VERSION, verifyDatabaseSchema } from "../src/lib/databa
 
 const FORMAT_VERSION = 1;
 
-export function backupError(code) {
+function backupError(code) {
   return Object.assign(new Error(code), { code });
 }
 
@@ -177,7 +177,7 @@ export async function runPostgresTool(name, args, { connectionString, outputFd, 
   });
 }
 
-export async function fileHash(filename) {
+async function fileHash(filename) {
   const hash = createHash("sha256");
   for await (const chunk of createReadStream(filename)) hash.update(chunk);
   return hash.digest("hex");
@@ -348,7 +348,7 @@ export async function readBackup(directory) {
   return { manifest, filename };
 }
 
-export async function assertEmptyRestoreTarget(sql) {
+async function assertEmptyRestoreTarget(sql) {
   const objects = await sql`
     SELECT c.relname AS name FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
     WHERE n.nspname NOT IN ('pg_catalog', 'information_schema') AND n.nspname NOT LIKE 'pg_toast%'

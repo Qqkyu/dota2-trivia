@@ -22,11 +22,11 @@ export function recipeItemsFromAnswerKey(answerKey) {
   return recipeAnswerKeyForItems(itemKeys) === answerKey ? itemKeys : null;
 }
 
-export function isBuildResultItemPickerQuestion(question) {
+function isBuildResultItemPickerQuestion(question) {
   return question?.shopkeeper?.format === "build-result" && Boolean(question.shopkeeper.targetItemKey);
 }
 
-export function isUpgradePathItemPickerQuestion(question) {
+function isUpgradePathItemPickerQuestion(question) {
   return question?.shopkeeper?.format === "upgrade-path" && Boolean(question.shopkeeper.targetItemKey);
 }
 

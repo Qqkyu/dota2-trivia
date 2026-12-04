@@ -14,7 +14,7 @@ import {
 } from "@/lib/private-rooms.mjs";
 import { parsePublicRoomSettings } from "@/lib/public-rooms";
 import { crowdScoreMultiplier, missedRoundResult } from "@/lib/scoring.mjs";
-import { publicQuestionForRound, publicQuestionRevision } from "@/lib/public-question";
+import { publicQuestionForRound, publicQuestionRevision } from "@/lib/public-question-contract";
 import { questionCalibrationRevision } from "@/lib/question-revision.mjs";
 import { correctAnswerKey, isKeyedAnswerQuestion } from "@/lib/keyed-answer";
 import { touchRoomPresence } from "@/lib/room-presence.mjs";

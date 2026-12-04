@@ -1,9 +1,8 @@
-import { formatsForRoundGames, isLiveRoundGame, isPublicRoundFormat, PUBLIC_ROUND_FORMATS } from "./arcade-games.mjs";
+import { formatsForRoundGames, isLiveRoundGame } from "./arcade-games.mjs";
 import { roundPhaseAt } from "./round-timing.mjs";
 
-export const PRIVATE_ROOM_CODE_MIN = 3;
+const PRIVATE_ROOM_CODE_MIN = 3;
 export const PRIVATE_ROOM_CODE_MAX = 16;
-export const PRIVATE_ROOM_CODE_LENGTH = PRIVATE_ROOM_CODE_MAX;
 export const PRIVATE_ROOM_CODE_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
 export const PRIVATE_ROOM_IDLE_MS = 30 * 60 * 1000;
 /**
@@ -15,7 +14,7 @@ export const PRIVATE_ROOM_IDLE_MS = 30 * 60 * 1000;
  */
 export const PRIVATE_ROOM_MEMBER_TIMEOUT_MS = 90_000;
 export const PRIVATE_ROOM_POLL_MS = 1_000;
-export const PRIVATE_ROOM_MAX_MESSAGES = 40;
+const PRIVATE_ROOM_MAX_MESSAGES = 40;
 export const PRIVATE_ROOM_MESSAGE_MAX = 80;
 export const PRIVATE_ROOM_NAME_MAX = 24;
 /** One private room keeps at most this many seats. Leave frees a seat. */
@@ -89,7 +88,7 @@ export function storedPartyNameDraft(stored) {
   return stored.slice(0, PRIVATE_ROOM_NAME_MAX);
 }
 
-export function privateRoomId(gameId, contentVersion, code) {
+function privateRoomId(gameId, contentVersion, code) {
   return `${gameId}:${contentVersion}:private:${code}`;
 }
 
@@ -104,12 +103,7 @@ export function privateRoomCodeFromRoundId(roundId) {
   return match ? normalizePrivateRoomCode(match[1]) : null;
 }
 
-export function normalizePrivateFormats(formats) {
-  const unique = [...new Set(Array.isArray(formats) ? formats : [])].filter(isPublicRoundFormat);
-  return unique.length > 0 ? unique : [...PUBLIC_ROUND_FORMATS];
-}
-
-export function normalizePrivateGames(games) {
+function normalizePrivateGames(games) {
   const unique = [...new Set(Array.isArray(games) ? games : [])].filter(isLiveRoundGame);
   return unique;
 }
@@ -221,7 +215,7 @@ function upsertMember(record, playerId, name, now, applyName) {
   return { nameTaken: false };
 }
 
-export function expireIdlePrivateRooms(now = Date.now()) {
+function expireIdlePrivateRooms(now = Date.now()) {
   for (const [code, record] of rooms) {
     if (now >= record.lastSeenAt && now - record.lastSeenAt >= PRIVATE_ROOM_IDLE_MS) rooms.delete(code);
   }

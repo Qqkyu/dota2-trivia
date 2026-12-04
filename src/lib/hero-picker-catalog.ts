@@ -3,7 +3,6 @@ import type { MessageKey } from "@/i18n/types";
 import type { TriviaQuestion } from "@/lib/trivia";
 import {
   heroCorrectAnswerKey as findHeroCorrectAnswerKey,
-  heroKeyFromArtwork as findHeroKeyFromArtwork,
   isHeroPickerQuestion as hasHeroPickerAnswer,
 } from "@/lib/hero-picker.mjs";
 import { firstPartyArtSrc } from "@/lib/steam-art.mjs";
@@ -50,28 +49,12 @@ export function heroPickerPortraitSrc(image: string) {
   return firstPartyArtSrc(image.replace("/dota_react/heroes/", "/dota_react/heroes/icons/"));
 }
 
-export function preloadHeroPickerPortraits() {
-  if (typeof window === "undefined") return;
-  const marker = window as Window & { __queueArcadeHeroPreload?: boolean };
-  if (marker.__queueArcadeHeroPreload) return;
-  marker.__queueArcadeHeroPreload = true;
-  for (const hero of HERO_PICKER_HEROES) {
-    const img = new Image();
-    img.decoding = "async";
-    img.src = heroPickerPortraitSrc(hero.image);
-  }
-}
-
 export function isHeroCatalogKey(value: unknown): value is string {
   return typeof value === "string" && HERO_PICKER_BY_KEY.has(value);
 }
 
 export function isHeroPickerQuestion(question: TriviaQuestion) {
   return hasHeroPickerAnswer(question);
-}
-
-export function heroKeyFromArtwork(src: string | undefined) {
-  return findHeroKeyFromArtwork(src) as string | null;
 }
 
 export function heroCorrectAnswerKey(question: TriviaQuestion) {

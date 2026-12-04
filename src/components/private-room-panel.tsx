@@ -27,7 +27,7 @@ import {
 import { isPartyGone, isStaleLobbyPayload, partyMissesAfter } from "./party-poll";
 import styles from "./private-room-panel.module.css";
 
-export interface PrivateChatMessage {
+interface PrivateChatMessage {
   id: string;
   name: string;
   text: string;

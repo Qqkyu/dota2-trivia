@@ -4,7 +4,7 @@ function escapeRegExp(value) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-export function answerLeakTerms(answer) {
+function answerLeakTerms(answer) {
   const words = answer.match(/\p{L}+/gu) ?? [];
   const collapsed = words.length > 1 ? words.join("") : "";
   return [...new Set([answer, collapsed, ...words.filter((word) => word.length >= 4)].filter(Boolean))].sort(

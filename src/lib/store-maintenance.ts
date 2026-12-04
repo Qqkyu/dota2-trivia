@@ -41,7 +41,7 @@ async function cleanupStores() {
   }
 }
 
-export async function runStoreMaintenance() {
+async function runStoreMaintenance() {
   const status = (globalMaintenance.__queueArcadeMaintenanceStatus ??= {
     lastAttemptAt: null,
     lastSucceededAt: null,

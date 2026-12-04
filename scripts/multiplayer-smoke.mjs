@@ -7,7 +7,7 @@ import { SMOKE_QUESTION_FILES, privateQuestionForReveal, smokeVoteAnswer } from 
 import { PUBLIC_VOTE_ACCEPT_GRACE_MS } from "../src/lib/round-timing.mjs";
 import { PROGRESSIVE_ROUND_GAMES } from "../src/lib/player-profile.mjs";
 import { questionCalibrationRevision } from "../src/lib/question-revision.mjs";
-import { reviewerSteamIds } from "../src/lib/question-review.mjs";
+import { reviewerSteamIds } from "../src/lib/question-review-rules.mjs";
 import { ACCOUNT_SESSION_COOKIE, sessionTokenHash } from "../src/lib/steam-auth.mjs";
 
 const appUrl = process.env.APP_URL ?? process.env.ARCADE_APP_URL ?? "http://localhost:3000";

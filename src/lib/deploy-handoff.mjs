@@ -23,7 +23,7 @@ export const HANDOFF_PARTY_WAIT_MS = 10 * 60_000;
 /** Render cancels a deploy whose instance is not healthy within 15 minutes. */
 export const HANDOFF_MAX_WAIT_MS = 12 * 60_000;
 /** Pass only this far into the 7-second reveal; Render switches a few seconds later. */
-export const HANDOFF_REVEAL_WINDOW_MS = Object.freeze([1_000, 4_000]);
+const HANDOFF_REVEAL_WINDOW_MS = Object.freeze([1_000, 4_000]);
 const LIVE_INFO_TTL_MS = 3_000;
 const LIVE_INFO_TIMEOUT_MS = 2_500;
 
@@ -40,7 +40,7 @@ export function releaseId(env = process.env) {
   return env.RENDER_GIT_COMMIT?.slice(0, 12) || "local";
 }
 
-export function handoffEnabled(env = process.env) {
+function handoffEnabled(env = process.env) {
   return env.ARCADE_DEPLOY_HANDOFF === "on";
 }
 
@@ -78,7 +78,7 @@ const state = (globalThis.__queueArcadeHandoff ??= {
 /**
  * @param {string} origin
  */
-export async function fetchLiveServer(origin) {
+async function fetchLiveServer(origin) {
   try {
     const response = await fetch(new URL("/api/health", origin), {
       cache: "no-store",

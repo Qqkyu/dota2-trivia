@@ -6,9 +6,9 @@ export function latinFromRussianLayout(text) {
   return [...text].map((letter) => LATIN_KEY.get(letter) ?? letter).join("");
 }
 
-export const hasCyrillic = (text) => /[а-яё]/.test(text);
+const hasCyrillic = (text) => /[а-яё]/.test(text);
 
-export const foldCyrillic = (text) => text.replaceAll("ё", "е");
+const foldCyrillic = (text) => text.replaceAll("ё", "е");
 
 /**
  * @param {string} query lowercase and trimmed

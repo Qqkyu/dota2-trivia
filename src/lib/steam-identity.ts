@@ -8,13 +8,6 @@ import {
   steamIdentityNeedsEnrichment,
 } from "@/lib/steam-profile.mjs";
 
-export {
-  FALLBACK_STEAM_DISPLAY_NAME,
-  parseSteamCommunityProfile,
-  safeAvatarUrl,
-  steamIdentityNeedsEnrichment,
-} from "@/lib/steam-profile.mjs";
-
 const PROFILE_FETCH_TIMEOUT_MS = 5_000;
 const ENRICHMENT_RETRY_MS = 15 * 60 * 1_000;
 

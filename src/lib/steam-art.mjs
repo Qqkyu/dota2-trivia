@@ -7,9 +7,9 @@ import { STEAM_AVATAR_HOSTS } from "./steam-profile.mjs";
  * transfer. Only the Dota art folder on the art hosts, avatar files on the avatar hosts,
  * and the query strings the app ships are allowed, so the route fetches nothing else.
  */
-export const STEAM_ART_HOSTS = new Set(["cdn.cloudflare.steamstatic.com", "cdn.steamstatic.com"]);
-export const STEAM_ART_PATH_PREFIX = "/apps/dota2/images/";
-export const STEAM_ART_QUERIES = new Set(["", "?t=1593393829403"]);
+const STEAM_ART_HOSTS = new Set(["cdn.cloudflare.steamstatic.com", "cdn.steamstatic.com"]);
+const STEAM_ART_PATH_PREFIX = "/apps/dota2/images/";
+const STEAM_ART_QUERIES = new Set(["", "?t=1593393829403"]);
 const AVATAR_HOSTS = new Set(STEAM_AVATAR_HOSTS);
 const AVATAR_PATH =
   /^\/(?:steamcommunity\/public\/images\/avatars\/[0-9a-f]{2}\/)?[0-9a-f]{40}(?:_medium|_full)?\.jpg$/;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calibrationSignal, publicAnswersOpen, reportTotal } from "../src/lib/calibration.mjs";
+import { calibrationSignal, publicAnswersOpen, reportTotal } from "../src/lib/calibration-rules.mjs";
 
 const noReports = { incorrect: 0, outdated: 0, ambiguous: 0, unclear: 0 };
 const signal = (difficulty, total, correct, reports = noReports) =>

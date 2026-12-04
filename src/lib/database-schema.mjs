@@ -325,7 +325,7 @@ export function databaseRetention(env = process.env) {
   };
 }
 
-export const REPORTER_RETENTION_DAYS = 90;
+const REPORTER_RETENTION_DAYS = 90;
 
 /**
  * @param {import("postgres").Sql} sql

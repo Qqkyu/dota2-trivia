@@ -1,5 +1,5 @@
 import Image from "next/image";
-import type { PublicArcadeQuestion } from "@/lib/public-question";
+import type { PublicArcadeQuestion } from "@/lib/public-question-contract";
 import {
   ArrowRight,
   AudioWaveform,

@@ -8,7 +8,7 @@ import {
   flashbackYearFromAnswerKey,
   isFlashbackOrderAnswerForQuestion,
 } from "@/lib/flashback.mjs";
-import type { PublicArcadeQuestion } from "@/lib/public-question";
+import type { PublicArcadeQuestion } from "@/lib/public-question-contract";
 import { valueOrderAnswerKey, valueOrderKeysFromAnswerKey } from "@/lib/value-order.mjs";
 import { EMPTY_FLASHBACK_ORDER_CARDS, type GamePhase } from "./shared";
 import styles from "../queue-arcade.module.css";

@@ -37,7 +37,7 @@ export function loadQuestions() {
 }
 
 /** Names stay in English in the Russian client, so they are slots, never translated. */
-export function catalogNames(questions, known = []) {
+function catalogNames(questions, known = []) {
   const names = new Set(known);
   const add = (value) => {
     if (typeof value === "string" && value.length > 1) names.add(value);
@@ -77,7 +77,7 @@ function russianNumber(value) {
 const QUOTED = /“([^”]+)”/g;
 
 /** One line as a pattern: quoted lines, longer known lines, names and numbers become slots. */
-export function slotify(text, { matcher, longLines }) {
+function slotify(text, { matcher, longLines }) {
   const slots = {};
   let index = 0;
   const slot = (value, kind) => {

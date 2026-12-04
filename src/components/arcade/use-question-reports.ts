@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { isReportReason, QUESTION_REPORT_GRACE_MS, type ReportReason } from "@/lib/calibration";
 import type { PublicRoomSettings, ReportResult, RoomSnapshot } from "@/lib/arcade-contract";
-import { publicCorrectIndex } from "@/lib/public-question";
+import { publicCorrectIndex } from "@/lib/public-question-contract";
 import { keyedAnswerLabel, type QuestionReportNotice, type QuestionReportTarget } from "./shared";
 
 import type { useRoundRefs } from "./use-round-refs";

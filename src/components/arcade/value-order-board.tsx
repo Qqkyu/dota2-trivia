@@ -3,14 +3,14 @@ import { RotateCcw } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocale } from "@/i18n/provider";
 import { shouldHandleAnswerShortcut } from "@/lib/answer-shortcuts.mjs";
-import type { PublicArcadeQuestion } from "@/lib/public-question";
+import type { PublicArcadeQuestion } from "@/lib/public-question-contract";
 import { isValueOrderAnswerForQuestion, valueOrderAnswerKey, valueOrderKeysFromAnswerKey } from "@/lib/value-order.mjs";
 import { EMPTY_VALUE_ORDER_CARDS, type GamePhase, type PublicValueOrderCard } from "./shared";
 import styles from "../queue-arcade.module.css";
 import own from "./value-order-board.module.css";
 import { firstPartyArtSrc } from "@/lib/steam-art.mjs";
 
-export function ValueOrderSequence({
+function ValueOrderSequence({
   question,
   cardKeys,
   label,

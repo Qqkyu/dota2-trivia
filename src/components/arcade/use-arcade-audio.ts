@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createFeedbackPlayer } from "@/lib/feedback-player.mjs";
 import { claimAudioTab } from "@/lib/audio-tab.mjs";
-import { type PublicArcadeQuestion } from "@/lib/public-question";
+import { type PublicArcadeQuestion } from "@/lib/public-question-contract";
 import { echoHuntCutDuration, soundcheckCutDuration } from "@/lib/soundcheck.mjs";
 import { audioUrlStage, roundAudioSourceKey, waitForAudioCut, waitForAudioGap, waitForMediaEvent } from "./round-audio";
 import { audioProbe, keepAliveMode, recordAudioEvent, subscribeKeepAliveMode } from "@/lib/audio-diagnostics.mjs";
@@ -248,7 +248,7 @@ export function useArcadeAudio({
  * mix the sound check records; it only stops the device from sleeping between
  * cues. It is not a media element, so the per-voice tap never sees it.
  */
-export function useOutputKeepAlive({ phase, soundEnabled }: { phase: GamePhase; soundEnabled: boolean }) {
+function useOutputKeepAlive({ phase, soundEnabled }: { phase: GamePhase; soundEnabled: boolean }) {
   const mode = useSyncExternalStore(subscribeKeepAliveMode, keepAliveMode, () => "tone");
   const active = phase !== "lobby" && soundEnabled && mode !== "off";
 

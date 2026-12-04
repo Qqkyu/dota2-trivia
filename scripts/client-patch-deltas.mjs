@@ -1,4 +1,4 @@
-export function clientNumericValues(value) {
+function clientNumericValues(value) {
   const raw = value && typeof value === "object" ? value.value : value;
   return String(raw ?? "")
     .trim()

@@ -1,5 +1,10 @@
 import type { TriviaQuestion } from "@/lib/trivia";
-import { heroAnswerIndex, heroCorrectAnswerKey, isHeroCatalogKey, isHeroPickerQuestion } from "@/lib/hero-picker";
+import {
+  heroAnswerIndex,
+  heroCorrectAnswerKey,
+  isHeroCatalogKey,
+  isHeroPickerQuestion,
+} from "@/lib/hero-picker-catalog";
 import {
   isItemPickerQuestion,
   isRealRecipeBuilderQuestion,
@@ -13,7 +18,6 @@ import {
 } from "@/lib/shopkeeper-catalog";
 import {
   isValueOrderAnswerForQuestion,
-  isValueOrderAnswerKey,
   isValueOrderQuestion,
   valueOrderAnswerIndex,
   valueOrderCorrectAnswerKey,
@@ -37,12 +41,6 @@ export function isKeyedAnswerQuestion(question: TriviaQuestion) {
     isValueOrderQuestion(question) ||
     isFlashbackOrderQuestion(question) ||
     isFlashbackYearQuestion(question)
-  );
-}
-
-export function isKnownAnswerKey(value: unknown): value is string {
-  return (
-    isShopkeeperCatalogKey(value) || isRecipeAnswerKey(value) || isHeroCatalogKey(value) || isValueOrderAnswerKey(value)
   );
 }
 
