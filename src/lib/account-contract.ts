@@ -10,7 +10,7 @@ export interface AccountUser {
   createdAt: number;
 }
 
-export interface PlayerRoundRecord {
+interface PlayerRoundRecord {
   roundId: string;
   roundNumber: number;
   gameId: GameId;
@@ -27,7 +27,7 @@ export interface StoredPlayerRoundRecord extends PlayerRoundRecord {
   revealAt?: number;
 }
 
-export interface PlayerFormatStats {
+interface PlayerFormatStats {
   format: string;
   answered: number;
   correct: number;
@@ -41,7 +41,7 @@ export interface PlayerFormatStats {
   progressiveAnswered: number;
 }
 
-export interface PlayerStats {
+interface PlayerStats {
   answered: number;
   correct: number;
   accuracy: number;

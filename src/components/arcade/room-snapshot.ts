@@ -11,13 +11,13 @@ import { normalizePlayerIdentity } from "@/lib/player-identity";
 import { PUBLIC_ARCADE_MODE } from "@/lib/arcade-games.mjs";
 import { isFlashbackYearAnswerKey } from "@/lib/flashback.mjs";
 import { GAME_IDS } from "@/lib/game-identity";
-import { HERO_PICKER_HEROES, isHeroCatalogKey } from "@/lib/hero-picker";
+import { HERO_PICKER_HEROES, isHeroCatalogKey } from "@/lib/hero-picker-catalog";
 import { isRecipeAnswerKey, isShopkeeperCatalogKey, SHOPKEEPER_CATALOG_ITEMS } from "@/lib/shopkeeper-catalog";
-import { isPublicArcadeQuestion, type PublicArcadeQuestion } from "@/lib/public-question";
+import { isPublicArcadeQuestion, type PublicArcadeQuestion } from "@/lib/public-question-contract";
 import { isValueOrderAnswerKey } from "@/lib/value-order.mjs";
 import { ROUND_GAMES } from "./shared";
 
-export function normalizeCrowd(value: unknown): CrowdResult | null {
+function normalizeCrowd(value: unknown): CrowdResult | null {
   if (!value || typeof value !== "object" || !("counts" in value) || !("total" in value)) return null;
   const { counts, total } = value;
   const keyCounts =
@@ -98,7 +98,7 @@ export function normalizeCrowd(value: unknown): CrowdResult | null {
   };
 }
 
-export function normalizePlayerVote(value: unknown) {
+function normalizePlayerVote(value: unknown) {
   if (value === null) return null;
   if (!value || typeof value !== "object" || !("answerIndex" in value) || !("submittedAt" in value)) {
     return undefined;
@@ -131,7 +131,7 @@ export function normalizePlayerVote(value: unknown) {
   };
 }
 
-export function normalizePreviousResult(value: unknown): MissedRoundResult | null {
+function normalizePreviousResult(value: unknown): MissedRoundResult | null {
   if (value == null || typeof value !== "object") return null;
   const candidate = value as {
     roundId?: unknown;
@@ -157,7 +157,7 @@ export function normalizePreviousResult(value: unknown): MissedRoundResult | nul
   };
 }
 
-export function normalizePreviousResults(value: unknown) {
+function normalizePreviousResults(value: unknown) {
   if (!Array.isArray(value)) return [];
   return value
     .map((entry) => normalizePreviousResult(entry))

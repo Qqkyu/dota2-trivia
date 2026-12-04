@@ -51,7 +51,7 @@ vi.mock("../src/lib/public-rooms", () => ({
   parsePublicRoomSettings: () => ({ gameId: "dota2", mode: "mixed", filter: "Mixed" }),
   PUBLIC_VOTE_ACCEPT_GRACE_MS: 800,
 }));
-vi.mock("../src/lib/public-question", () => ({
+vi.mock("../src/lib/public-question-contract", () => ({
   publicQuestionForRound: () => ({ id: fixture.question.id }),
   publicQuestionRevision: () => "identity-revision",
 }));

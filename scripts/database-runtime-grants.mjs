@@ -1,4 +1,3 @@
-/** Apply the documented runtime grants in a dedicated application database. */
 export async function grantRuntimeDatabasePrivileges(sql, { role, schema = "public" }) {
   if (!role || !schema) throw new Error("Runtime role and schema names are required.");
   return sql.begin(async (transaction) => {
@@ -34,7 +33,6 @@ export async function grantRuntimeDatabasePrivileges(sql, { role, schema = "publ
       throw new Error("The runtime role must not own database objects or belong to another role.");
     }
     const [database] = await transaction`SELECT current_database() AS name`;
-    // The application database is dedicated. PUBLIC grants otherwise bypass role-specific revokes.
     await transaction`REVOKE CREATE, TEMPORARY ON DATABASE ${transaction(database.name)} FROM PUBLIC`;
     await transaction`REVOKE CREATE, TEMPORARY ON DATABASE ${transaction(database.name)} FROM ${transaction(role)}`;
     await transaction`GRANT CONNECT ON DATABASE ${transaction(database.name)} TO ${transaction(role)}`;

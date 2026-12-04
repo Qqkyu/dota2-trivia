@@ -39,7 +39,6 @@ function samplePreview(game, extra = {}) {
   };
 }
 
-/** @param {(key: any, vars?: Record<string, string | number>) => string} t */
 function samplePreviews(t) {
   return {
     trivia: samplePreview("trivia", {
@@ -103,13 +102,6 @@ function samplePreviews(t) {
       answers: ["EHOME", "Natus Vincere", "Invictus Gaming", "Alliance"],
     }),
   };
-}
-
-export const PROFILE_RECORDS_PREVIEW_SIZES = Object.freeze(["short", "long"]);
-
-/** @param {unknown} value */
-export function isProfileRecordsPreviewSize(value) {
-  return PROFILE_RECORDS_PREVIEW_SIZES.includes(value);
 }
 
 const SHARED_PLAYER_FORMATS = [
@@ -180,10 +172,6 @@ const SHARED_PLAYER_FORMATS = [
   },
 ];
 
-/**
- * @param {"short" | "long"} size
- * @param {(key: any, vars?: Record<string, string | number>) => string} [t] Without it, text stays as message keys.
- */
 export function profileRecordsPreview(size, t = (key) => key) {
   const previews = samplePreviews(t);
   return {

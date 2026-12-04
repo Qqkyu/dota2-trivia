@@ -1,14 +1,8 @@
 #!/usr/bin/env node
 
-/**
- * Stalls one /api/rounds poll during a reveal and freezes the page, then checks
- * that the public room recovers on its own (#70). Starts its own headless Chrome.
- */
-
 import { soundBrowser, delay } from "./lib/feedback-browser.mjs";
 
 const appUrl = (process.env.APP_URL ?? process.env.ARCADE_APP_URL ?? "http://localhost:3000").replace(/\/$/, "");
-// A stall must cost at most a few seconds of the next 15 s round.
 const MIN_TIMER_AFTER_RECOVERY = 10;
 const browser = await soundBrowser();
 const { page } = browser;
@@ -16,7 +10,6 @@ const { send, evaluate } = page;
 const waitFor = (expression, timeout) => page.waitFor(expression, timeout);
 
 try {
-  // The helper blocks real API traffic; this check needs the live room.
   await send("Network.setBlockedURLs", { urls: [] });
   await send("Page.addScriptToEvaluateOnNewDocument", {
     source: `(() => {
@@ -61,7 +54,6 @@ try {
 
   await evaluate(`window.__queueArcadeResumeSmoke.armed = true`);
   await waitFor(`document.querySelector("main")?.dataset.phase === "reveal"`, 20_000);
-  // The reveal lasts 7 s and the heartbeat is 5 s, so give the stall the whole reveal.
   await waitFor(`window.__queueArcadeResumeSmoke.hung === 1`, 10_000);
   const stalledAt = Date.now();
   const stalledRoundId = await evaluate(`document.querySelector("main")?.dataset.roundId`);

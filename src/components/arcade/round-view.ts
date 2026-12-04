@@ -10,7 +10,7 @@ import {
   isPublicFlashbackOrderQuestion,
   isPublicFlashbackYearQuestion,
   isPublicValueOrderQuestion,
-} from "@/lib/public-question";
+} from "@/lib/public-question-contract";
 import { echoHuntRevealStage, soundcheckRevealStage } from "@/lib/soundcheck.mjs";
 import { REVEAL_DURATION_MS } from "./shared";
 

@@ -4,9 +4,6 @@ const events = [];
 const listeners = new Set();
 let sequence = 0;
 
-/**
- * @type {{ keepAlive: string, owner: (() => boolean) | null }}
- */
 export const audioProbe = { keepAlive: "none", owner: null };
 
 export function recordAudioEvent(kind, detail = {}) {
@@ -61,9 +58,7 @@ export function setKeepAliveMode(mode) {
   if (!KEEP_ALIVE_MODES.includes(mode)) return;
   try {
     window.localStorage.setItem(KEEP_ALIVE_KEY, mode);
-  } catch {
-    // Storage can be disabled; the hook falls back to the default.
-  }
+  } catch {}
   recordAudioEvent("keepalive-mode", { mode });
   for (const listener of modeListeners) listener();
 }

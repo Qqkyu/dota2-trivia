@@ -9,8 +9,6 @@ export function claimAudioTab(onLost, host = window) {
     try {
       return host.localStorage.getItem(AUDIO_TAB_KEY) === token;
     } catch {
-      // Storage can be disabled. A trusted click still owns this page even if
-      // hasFocus() has not flipped yet. Otherwise only the focused page plays.
       return !document.hidden && (usedInput || document.hasFocus());
     }
   }
@@ -20,9 +18,7 @@ export function claimAudioTab(onLost, host = window) {
     if (!fromInput && !document.hasFocus()) return;
     try {
       if (!isOwner()) host.localStorage.setItem(AUDIO_TAB_KEY, token);
-    } catch {
-      // isOwner() supplies a focus-only fallback.
-    }
+    } catch {}
   }
 
   function claimFromInput() {
@@ -47,9 +43,7 @@ export function claimAudioTab(onLost, host = window) {
   function release() {
     try {
       if (isOwner()) host.localStorage.removeItem(AUDIO_TAB_KEY);
-    } catch {
-      // No shared ownership was stored.
-    }
+    } catch {}
   }
 
   host.addEventListener("focus", focusChanged);

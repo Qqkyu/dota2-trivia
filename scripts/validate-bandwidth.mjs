@@ -38,9 +38,7 @@ if (iconBytes > 32_000 || icon.subarray(0, 8).toString("hex") !== "89504e470d0a1
 try {
   await access(join(root, "src", "app", "favicon.ico"), constants.F_OK);
   failures.push("The former 348 KB multi-size favicon returned alongside the compact app icon.");
-} catch {
-  // The compact app icon intentionally replaces it.
-}
+} catch {}
 
 if (
   !nextConfig.includes('source: "/icon.png"') ||

@@ -2,10 +2,8 @@ import catalogData from "@/data/shopkeeper-catalog.json";
 import type { MessageKey } from "@/i18n/types";
 import type { TriviaQuestion } from "@/lib/trivia";
 import {
-  isBuildResultItemPickerQuestion,
   isItemPickerQuestion as hasItemPickerAnswer,
   isRealRecipeBuilderQuestion as hasRealRecipeBuilderAnswer,
-  isUpgradePathItemPickerQuestion,
   itemPickerCorrectAnswerKey as findItemPickerCorrectAnswerKey,
   recipeAnswerKeyForItems as buildRecipeAnswerKey,
   recipeBuilderAnswerIndex as findRecipeBuilderAnswerIndex,
@@ -20,7 +18,7 @@ export interface ShopkeeperCatalogItem {
   cost: number;
 }
 
-export interface ShopkeeperCatalogGroup {
+interface ShopkeeperCatalogGroup {
   key: string;
   label: string;
   section: "basics" | "upgrades";
@@ -54,14 +52,6 @@ export const SHOPKEEPER_GROUP_LABEL_KEYS: Partial<Record<string, MessageKey>> = 
 export const SHOPKEEPER_CATALOG = catalogData as ShopkeeperCatalog;
 export const SHOPKEEPER_CATALOG_ITEMS = SHOPKEEPER_CATALOG.groups.flatMap((group) => group.items);
 export const SHOPKEEPER_CATALOG_BY_KEY = new Map(SHOPKEEPER_CATALOG_ITEMS.map((item) => [item.key, item]));
-
-export function isBuildResultQuestion(question: TriviaQuestion) {
-  return isBuildResultItemPickerQuestion(question);
-}
-
-export function isUpgradePathQuestion(question: TriviaQuestion) {
-  return isUpgradePathItemPickerQuestion(question);
-}
 
 export function isRealRecipeBuilderQuestion(question: TriviaQuestion) {
   return hasRealRecipeBuilderAnswer(question);

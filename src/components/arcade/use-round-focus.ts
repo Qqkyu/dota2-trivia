@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocale } from "@/i18n/provider";
-import { type PublicArcadeQuestion } from "@/lib/public-question";
+import { type PublicArcadeQuestion } from "@/lib/public-question-contract";
 import { type GamePhase } from "./shared";
 
 import type { RefObject } from "react";
@@ -48,7 +48,7 @@ export function useRoundFocus({
       document.removeEventListener("focusin", rememberControl);
       document.removeEventListener("pointerdown", clearOutsideClick);
     };
-  }, []);
+  }, [roundStageRef]);
 
   useEffect(() => {
     if (phase === "lobby" || phase === "waiting") {
@@ -95,7 +95,7 @@ export function useRoundFocus({
     if (promptBounds.top < timerBounds.bottom || promptBounds.bottom > window.innerHeight || timerBounds.top < 0) {
       stage.scrollIntoView({ block: "start", inline: "nearest", behavior: "instant" });
     }
-  }, [activeRoundId, currentQuestion?.id, phase]);
+  }, [activeRoundId, currentQuestion?.id, phase, reportFocusRef, roundHeadingRef, roundStageRef]);
 
   return {
     roundAnnouncement,

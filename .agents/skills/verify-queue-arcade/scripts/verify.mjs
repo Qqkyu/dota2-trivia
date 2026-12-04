@@ -1,6 +1,4 @@
 #!/usr/bin/env node
-// Drives an isolated production build of Queue Arcade like a user.
-// Run `node .agents/skills/verify-queue-arcade/scripts/verify.mjs help` for usage.
 
 import { execFileSync, spawn } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
@@ -59,8 +57,6 @@ Locator: --role R --name N [--exact] | --label L | --text T | --css S, plus [--n
 Common: --run ID (or VERIFY_RUN; optional when only one run exists), --player NAME.
 Relative --out paths go under the run's evidence folder (${path.relative(REPO, EVIDENCE_ROOT)}/<run>/).`;
 
-// ---------- small utilities ----------
-
 function parseArgs(argv) {
   const positional = [];
   const flags = {};
@@ -92,18 +88,14 @@ function git(...args) {
   return execFileSync("git", args, { cwd: REPO, encoding: "utf8", maxBuffer: 256 * 1024 * 1024 });
 }
 
-/** Hash of HEAD, tracked changes and untracked files, so a build matches the code on disk. */
 function sourceFingerprint() {
   const hash = createHash("sha256");
-  // Committed files outside .agents/ and docs/, by blob ID, so a commit that
-  // touches only skills or docs keeps the build.
   hash.update(
     git("ls-tree", "-r", "HEAD")
       .split("\n")
       .filter((line) => !/\t(\.agents|docs)\//.test(line))
       .join("\n"),
   );
-  // Skills and docs do not change the build, so editing them keeps the build current.
   hash.update(git("diff", "HEAD", "--binary", "--", ".", ":(exclude).agents", ":(exclude)docs"));
   for (const file of git("ls-files", "--others", "--exclude-standard", "-z").split("\0").filter(Boolean)) {
     if (file.startsWith(".agents/") || file.startsWith("docs/")) continue;
@@ -162,7 +154,6 @@ function processGroup(pid) {
   }
 }
 
-/** Stop a process group that this tool started (spawned detached, so its pid is the group id). */
 async function stopGroup(pid) {
   if (!alive(pid)) return;
   try {
@@ -174,18 +165,13 @@ async function stopGroup(pid) {
   if (alive(pid)) {
     try {
       process.kill(-pid, "SIGKILL");
-    } catch {
-      // Already gone.
-    }
+    } catch {}
   }
 }
-
-// ---------- run state ----------
 
 const runDir = (run) => path.join(RUN_ROOT, `${RUN_PREFIX}${run}`);
 const statePath = (run) => path.join(runDir(run), "state.json");
 
-/** True when the run folder is this checkout, or one holds the other, so cleanup would delete the checkout. */
 function runDirOverlapsRepo(run) {
   const dir = path.join(realpathSync(RUN_ROOT), `${RUN_PREFIX}${run}`);
   const repo = realpathSync(REPO);
@@ -216,8 +202,6 @@ function selectRun(flags) {
 
 const readState = (run) => JSON.parse(readFileSync(statePath(run), "utf8"));
 const writeState = (state) => writeFileSync(statePath(state.run), `${JSON.stringify(state, null, 2)}\n`);
-
-// ---------- launch ----------
 
 function builtFingerprint() {
   const file = path.join(REPO, DIST_DIR, "verify-fingerprint");
@@ -335,8 +319,6 @@ async function launch(flags) {
   fail(`the app did not become ready. Read ${serverLog}, then run: verify.mjs cleanup --run ${run}`);
 }
 
-// ---------- doctor, runs, errors, cleanup ----------
-
 async function doctor(flags) {
   const state = readState(selectRun(flags));
   const checks = {};
@@ -412,8 +394,6 @@ async function cleanup(flags) {
   }
 }
 
-// ---------- browser ----------
-
 function parseSize(value) {
   if (!value || value === true) return SIZES.desktop;
   if (SIZES[value]) return SIZES[value];
@@ -466,7 +446,6 @@ async function withPage(state, name, action) {
     const page = context.pages().find((entry) => entry.url() !== "about:blank") ?? context.pages()[0];
     return await action(page);
   } finally {
-    // Disconnects only. The page, its storage and the Chrome process stay up for the next command.
     await browser.close();
   }
 }
@@ -580,8 +559,6 @@ async function browserCommand(command, positional, flags) {
             timeout,
           });
         } else if (typeof flags.expr === "string") {
-          // waitForFunction with a string builds a function in the page, which the app's CSP blocks.
-          // page.evaluate with a string runs outside that CSP, so poll it instead.
           const deadline = Date.now() + timeout;
           let last;
           for (;;) {
@@ -630,16 +607,12 @@ async function browserCommand(command, positional, flags) {
         fail(`unknown command "${command}". Run: verify.mjs help`);
     }
     if (["click", "fill", "press"].includes(command)) {
-      // A click can start a navigation that Playwright does not wait for.
-      // Let it begin, then wait for the page to load before printing state.
       await page.waitForTimeout(300);
       await page.waitForLoadState("load", { timeout }).catch(() => undefined);
     }
     print(await page.evaluate(PAGE_STATE));
   });
 }
-
-// ---------- entry ----------
 
 const [command = "help", ...rest] = process.argv.slice(2);
 const { positional, flags } = parseArgs(rest);

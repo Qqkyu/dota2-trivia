@@ -18,7 +18,7 @@ vi.mock("../src/lib/server-diagnostics", () => ({
 import { POST as vote } from "../src/app/api/votes/route.ts";
 import { PUBLIC_ARCADE_MODE } from "../src/lib/arcade-games.mjs";
 import { GAME_CATALOGS } from "../src/lib/game-catalogs";
-import { isHeroPickerQuestion } from "../src/lib/hero-picker";
+import { isHeroPickerQuestion } from "../src/lib/hero-picker-catalog";
 import { correctAnswerKey, keyedAnswerIndex } from "../src/lib/keyed-answer";
 import { liveRoundForSettings } from "../src/lib/private-room-rounds";
 import { parsePublicRoomSettings } from "../src/lib/public-rooms";

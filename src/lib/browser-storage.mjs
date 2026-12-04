@@ -45,7 +45,6 @@ export function createSafeStorage(resolveStorage) {
 
 const stores = new Map();
 
-/** @param {"local" | "session"} kind */
 export function safeBrowserStorage(kind = "local") {
   if (!stores.has(kind)) {
     stores.set(

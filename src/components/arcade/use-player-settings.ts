@@ -56,7 +56,6 @@ export function usePlayerSettings({ ensurePlayerId }: { ensurePlayerId: () => st
         const { value, current } = await loadGuestLifetimeStats(safeBrowserStorage("local"));
         if (current) setLifetimeStats(value);
       } catch {
-        // Corrupt local data should never stop a round from starting.
       } finally {
         setStatsLoaded(true);
       }

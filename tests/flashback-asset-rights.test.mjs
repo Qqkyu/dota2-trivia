@@ -6,9 +6,7 @@ import { publicQuestionForRound } from "../src/lib/public-question.mjs";
 import { isPlayableFlashbackQuestion } from "../src/lib/flashback.mjs";
 
 const questions = JSON.parse(readFileSync("src/data/flashback-questions.json", "utf8"));
-const quarantine = JSON.parse(
-  readFileSync("docs/audits/2026-10-06/launch-checks/rights/quarantine-manifest.json", "utf8"),
-);
+const quarantine = JSON.parse(readFileSync("tests/fixtures/flashback-quarantine-manifest.json", "utf8"));
 const winners = questions.filter(
   (question) =>
     question.id.endsWith("-winner") || ["flashback:back-to-back", "flashback:four-majors"].includes(question.id),

@@ -118,7 +118,7 @@ export function privateRoomClientPayload(
   };
 }
 
-export function currentPrivateRound(code: string, now = Date.now()) {
+function currentPrivateRound(code: string, now = Date.now()) {
   const record = getPrivateRoom(code, now);
   if (!record) return null;
   const room = roomFromRecord(record);

@@ -439,9 +439,6 @@ const [heroesById, itemsByKey, abilitiesByKey, heroAbilitiesByKey, dotabaseHeroe
   Object.entries(endpoints).map(([name, url]) => loadDataset(name, url)),
 );
 
-// OpenDota ships blank descriptions for some abilities (all of Muerta's in
-// 2026). Hand-written text fills those gaps so the hero still reaches
-// Spell Link; real upstream text always wins.
 const abilityText = applyAbilityTextOverrides(abilitiesByKey, await loadAbilityTextOverrides());
 if (abilityText.filled.length) {
   console.log(`Filled blank ability descriptions from ability-text-overrides.json: ${abilityText.filled.join(", ")}`);
@@ -978,7 +975,6 @@ for (const item of items) {
       return true;
     })
     .slice(0, 8);
-  // Prices far from the real one make the question trivial: 60 gold among 460, 505 and 675.
   const closeCosts = nearbyCosts.filter((candidate) => Math.abs(candidate.cost - item.cost) / item.cost < 0.5);
   const distractorCosts =
     closeCosts.length >= 3
@@ -1198,9 +1194,6 @@ const rejectedQuestionIds = [
     ...scopedRejectedQuestions.map((question) => question.id),
   ]),
 ].sort();
-// backfill-quote-hints.mjs adds the two live-client identity clues after this
-// script runs. A lone run of this script must not strip them, so carry the
-// existing clues over by id. validate-hero-picker fails when any are missing.
 const existingQuoteHints = new Map(
   existingQuestions.filter((question) => question.quoteHints).map((question) => [question.id, question.quoteHints]),
 );

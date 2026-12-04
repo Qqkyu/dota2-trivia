@@ -1,9 +1,5 @@
 #!/usr/bin/env node
 
-/**
- * Presses answer keys on real focused controls and checks which ones the shortcut handler takes.
- */
-
 import { readFile } from "node:fs/promises";
 import { chromium } from "playwright";
 

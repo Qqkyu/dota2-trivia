@@ -1,9 +1,5 @@
 #!/usr/bin/env node
 
-/**
- * Clicks through the party wait lobby the way a host does.
- */
-
 import { spawn } from "node:child_process";
 import { mkdtemp, writeFile } from "node:fs/promises";
 import { createServer } from "node:net";
@@ -34,9 +30,7 @@ async function waitJson(url, timeout = 15_000) {
     try {
       const response = await fetch(url);
       if (response.ok) return await response.json();
-    } catch {
-      // Chrome is still binding.
-    }
+    } catch {}
     await delay(100);
   }
   throw new Error(`Chrome debug HTTP did not open at ${url}`);
@@ -111,14 +105,10 @@ let browser = null;
 async function cleanup() {
   try {
     page?.socket.close();
-  } catch {
-    // gone
-  }
+  } catch {}
   try {
     browser?.socket.close();
-  } catch {
-    // gone
-  }
+  } catch {}
   await stopChrome(chrome, userDataDir);
 }
 
@@ -257,7 +247,6 @@ try {
     `document.querySelector('[data-testid="private-room-code-label"]')?.textContent?.trim() ?? ""`,
   );
   if (codeLabel !== "Party code") throw new Error(`Party code has no label (${JSON.stringify(codeLabel)}).`);
-  // Keep the join request pending long enough to exercise the loading state.
   await page.send("Network.enable");
   await page.send("Network.emulateNetworkConditions", {
     offline: false,

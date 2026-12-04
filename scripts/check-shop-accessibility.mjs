@@ -16,7 +16,6 @@ try {
   );
   await fillInput(page, '[data-testid="shopkeeper-search-field"]', "gloves");
   await nativeKey(page, "Tab");
-  // Recipe remove controls precede filtered items in the tab order.
   for (
     let attempt = 0;
     attempt < 5 && !(await page.evaluate(`document.activeElement?.matches('[data-testid="shopkeeper-store-item"]')`));

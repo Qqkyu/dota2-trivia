@@ -44,7 +44,6 @@ const proxy = net.createServer((client) => {
         client.resetAndDestroy();
         return;
       }
-      // The real server authenticates the connection, but never receives its type-discovery SQL.
       const task =
         control`SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE application_name = ${applicationName}`.then(
           (rows) => {
@@ -52,7 +51,6 @@ const proxy = net.createServer((client) => {
           },
         );
       terminations.push(task);
-      // Keep failure attached until the normal control-flow assertion awaits it.
       task.catch(() => {});
     } else upstream.write(chunk);
   });
@@ -85,7 +83,6 @@ try {
   }
   assert(interruptions > 0 && interruptions < 20);
   if (mode === "mixed-window") {
-    // A socket error must clear the earlier clean-close retry window.
     assert.equal(first.error, "ECONNRESET");
     assert.equal(interruptions, 2);
     await new Promise((resolve) => setTimeout(resolve, 1200));

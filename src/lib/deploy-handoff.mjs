@@ -1,29 +1,8 @@
 import { createHash, randomUUID } from "node:crypto";
 
-/**
- * Zero-disruption handoff for a deploy.
- *
- * Render starts the new server next to the live one and moves traffic to it as
- * soon as its health check passes. Until it has passed once, the new server asks
- * the live server (through the public address, which still reaches the live one)
- * and holds its health check at 503:
- *
- * 1. while a party is open, because parties live in the server's memory, at most
- *    HANDOFF_PARTY_WAIT_MS;
- * 2. until the shared public clock is early in a reveal, so the switch never
- *    lands mid-question. A data update changes the round's identity, and the
- *    client keeps the reveal it already shows.
- *
- * With no live server to protect (first boot, crash), it is ready at once.
- * After the first pass it stays ready; Render restarts an instance that later
- * fails health checks for 60 seconds, and the wait never applies again.
- */
-
 export const HANDOFF_PARTY_WAIT_MS = 10 * 60_000;
-/** Render cancels a deploy whose instance is not healthy within 15 minutes. */
 export const HANDOFF_MAX_WAIT_MS = 12 * 60_000;
-/** Pass only this far into the 7-second reveal; Render switches a few seconds later. */
-export const HANDOFF_REVEAL_WINDOW_MS = Object.freeze([1_000, 4_000]);
+const HANDOFF_REVEAL_WINDOW_MS = Object.freeze([1_000, 4_000]);
 const LIVE_INFO_TTL_MS = 3_000;
 const LIVE_INFO_TIMEOUT_MS = 2_500;
 
@@ -40,20 +19,10 @@ export function releaseId(env = process.env) {
   return env.RENDER_GIT_COMMIT?.slice(0, 12) || "local";
 }
 
-export function handoffEnabled(env = process.env) {
+function handoffEnabled(env = process.env) {
   return env.ARCADE_DEPLOY_HANDOFF === "on";
 }
 
-/**
- * @param {{
- *   now: number;
- *   waitingSince: number;
- *   live: null | { instance?: string; openParties?: number };
- *   selfInstance: string;
- *   clock: { phase: "answering" | "reveal"; msIntoPhase: number };
- * }} input
- * @returns {{ ready: boolean; reason: "no-live-server" | "already-live" | "max-wait" | "parties" | "round" | "reveal-window" }}
- */
 export function handoffDecision({ now, waitingSince, live, selfInstance: self, clock }) {
   if (!live) return { ready: true, reason: "no-live-server" };
   if (live.instance && live.instance === self) return { ready: true, reason: "already-live" };
@@ -75,10 +44,7 @@ const state = (globalThis.__queueArcadeHandoff ??= {
   lastReason: null,
 });
 
-/**
- * @param {string} origin
- */
-export async function fetchLiveServer(origin) {
+async function fetchLiveServer(origin) {
   try {
     const response = await fetch(new URL("/api/health", origin), {
       cache: "no-store",
@@ -97,16 +63,6 @@ export async function fetchLiveServer(origin) {
   }
 }
 
-/**
- * @param {{
- *   origin: string;
- *   clock: { number: number; phase: "answering" | "reveal"; msIntoPhase: number };
- *   now?: number;
- *   env?: NodeJS.ProcessEnv;
- *   fetchLive?: typeof fetchLiveServer;
- *   log?: (line: string) => void;
- * }} input
- */
 export async function handoffReadiness({
   origin,
   clock,

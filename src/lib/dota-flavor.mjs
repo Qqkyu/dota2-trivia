@@ -24,10 +24,6 @@ const REVEAL_CALLOUT_KEYS = Object.freeze({
   Correct: "round.callout.correct",
 });
 
-/**
- * @param {string} callout
- * @returns {import("../i18n/types").MessageKey}
- */
 export function revealCalloutKey(callout) {
   return REVEAL_CALLOUT_KEYS[callout];
 }
@@ -44,11 +40,6 @@ const STREAK_BANNER_KEYS = Object.freeze({
   "Beyond Godlike": "round.streak.beyondGodlike",
 });
 
-/**
- * @param {string} callout
- * @param {unknown} playerName
- * @param {import("../i18n/translator").Translate} t
- */
 export function streakBannerParts(callout, playerName, t) {
   const name = typeof playerName === "string" ? playerName.trim() : "";
   const key = STREAK_BANNER_KEYS[callout];

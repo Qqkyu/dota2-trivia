@@ -116,7 +116,6 @@ describe("Russian messages", () => {
     for (const [key, message] of Object.entries(ru)) {
       const expected = [...new Set(texts(en[key]).flatMap(slots))].sort();
       for (const text of texts(message)) {
-        // A plural form may spell the number out ("1 раунд" stays "{count}"), but no slot may be new.
         for (const slot of slots(text)) expect(expected, key).toContain(slot);
       }
       const used = [...new Set(texts(message).flatMap(slots))].sort();

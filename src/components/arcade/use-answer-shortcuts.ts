@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { shouldHandleAnswerShortcut } from "@/lib/answer-shortcuts.mjs";
 import { preventQuestionClipboard, shouldBlockQuestionClipboard } from "@/lib/question-guard.mjs";
-import { isPublicKeyedAnswerQuestion } from "@/lib/public-question";
+import { isPublicKeyedAnswerQuestion } from "@/lib/public-question-contract";
 import { type GamePhase } from "./shared";
 import type { useRoundRefs } from "./use-round-refs";
 
@@ -30,7 +30,6 @@ export function useAnswerShortcuts({
           "4": 3,
           d: 3,
         };
-        // A non-Latin layout (Russian) reports its own letter, so read the physical key there.
         const key = /^[\x00-\x7f]$/.test(event.key) ? event.key : (event.code ?? "").replace(/^Key/, "");
         const answerIndex = keyMap[key.toLowerCase()];
         if (answerIndex !== undefined) {
@@ -42,7 +41,7 @@ export function useAnswerShortcuts({
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [chooseAnswer]);
+  }, [chooseAnswer, currentQuestionRef, phaseRef]);
 
   useEffect(() => {
     if (!shouldBlockQuestionClipboard(phase)) return;

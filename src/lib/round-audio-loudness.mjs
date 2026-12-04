@@ -1,8 +1,5 @@
 import loudness from "../data/audio-loudness.json" with { type: "json" };
 
-/**
- * @param {string | undefined} source
- */
 export function roundClipGain(source) {
   const entry = source ? loudness.clips?.[source] : undefined;
   const gain = entry && typeof entry === "object" ? Number(entry.gain) : NaN;

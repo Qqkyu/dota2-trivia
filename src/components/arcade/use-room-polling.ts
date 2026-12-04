@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { type PublicArcadeQuestion } from "@/lib/public-question";
+import { type PublicArcadeQuestion } from "@/lib/public-question-contract";
 import { PUBLIC_VOTE_ACCEPT_GRACE_MS } from "@/lib/round-timing.mjs";
 import {
   ROOM_SYNC_HEARTBEAT_MS,
@@ -40,7 +40,7 @@ export function useRoomPolling({
     if (phase === "lobby") return;
     const interval = window.setInterval(() => setNow(Date.now()), 100);
     return () => window.clearInterval(interval);
-  }, [phase]);
+  }, [phase, setNow]);
 
   useEffect(() => {
     if (phase === "lobby") return;
@@ -67,7 +67,7 @@ export function useRoomPolling({
       document.removeEventListener("visibilitychange", handleVisibility);
       document.removeEventListener("resume", wakeRoom);
     };
-  }, [phase, syncRoom]);
+  }, [phase, setNow, syncRoom]);
 
   useEffect(() => {
     if (phase !== "lobby") return;
@@ -90,16 +90,13 @@ export function useRoomPolling({
           setActivePlayers(payload.activePlayers);
           const pulse = normalizeLobbyPulse(payload);
           setLobbyPulse(pulse);
-          // Refetch right after this round ends so the next format shows up at the boundary, not on the next tick.
           if (pulse?.round) {
             window.clearTimeout(boundary);
             const wait = pulse.round.revealDeadline - (Date.now() + pulse.serverOffset) + 300;
             boundary = window.setTimeout(() => void loadPresence(), Math.max(300, wait));
           }
         }
-      } catch {
-        // Presence is decorative; room entry must stay independent from it.
-      }
+      } catch {}
     };
     void loadPresence();
     const interval = window.setInterval(() => void loadPresence(), 5_000);
@@ -108,7 +105,7 @@ export function useRoomPolling({
       window.clearInterval(interval);
       window.clearTimeout(boundary);
     };
-  }, [phase]);
+  }, [phase, setActivePlayers, setLobbyPulse]);
 
   useEffect(() => {
     const phaseDeadline =
@@ -138,10 +135,6 @@ export function useRoomPolling({
         : (progressiveClueDeadline ?? phaseDeadline);
     const delay = roomDeadlineSyncDelay(activeDeadline, Date.now());
     if (delay === null) return;
-    // The deadline has passed and the room already answered a request sent after
-    // it with this same phase: the clocks disagree. Leave that to the heartbeat
-    // rather than polling in a tight loop. A snapshot requested before the
-    // deadline is simply stale, so sync again now.
     if (delay === 0 && activeDeadline !== null && lastSnapshotRequestedAt > activeDeadline) return;
 
     let timeout = 0;
@@ -160,6 +153,7 @@ export function useRoomPolling({
     lastSnapshotRequestedAt,
     phase,
     revealDeadline,
+    setNow,
     syncRoom,
   ]);
 }

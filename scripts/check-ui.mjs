@@ -1,9 +1,5 @@
 #!/usr/bin/env node
 
-/**
- * Runs browser click-throughs. Uses a live app if one is up, else `pnpm start`.
- */
-
 import { spawn } from "node:child_process";
 import { createServer } from "node:net";
 import { mkdtemp, rm } from "node:fs/promises";
@@ -38,7 +34,6 @@ async function healthy(url) {
 }
 
 function run(entry, appUrl) {
-  // "check-layout.mjs ru" runs a browser check with the browser language set to Russian.
   const [script, locale] = entry.split(" ");
   return new Promise((resolve, reject) => {
     const child = spawn("node", [`scripts/${script}`], {
@@ -53,9 +48,6 @@ function run(entry, appUrl) {
   });
 }
 
-// Each script starts its own browser and mocks its own server state, so a rerun
-// starts clean. One retry absorbs timing noise on shared CI runners; a script
-// that fails twice in a row still fails the gate. UI_CHECK_RETRIES=0 disables it.
 const retries = Number(process.env.UI_CHECK_RETRIES ?? 1);
 const retried = [];
 async function runWithRetry(script, appUrl) {
@@ -118,7 +110,6 @@ if (!(await healthy(appUrl))) {
 
 try {
   for (const script of [
-    // First: it needs a live server with no other open party.
     "check-deploy-handoff.mjs",
     "check-pages.mjs",
     "check-party-lobby.mjs",
@@ -139,7 +130,6 @@ try {
     "check-flashback-ui.mjs",
     "check-ui-recovery.mjs",
     "check-gameplay-recovery.mjs",
-    // A stalled poll and a frozen tab must not cost the next round (#70).
     "room-resume-smoke.mjs",
     "check-user-journeys.mjs",
     "check-answer-shortcuts.mjs",

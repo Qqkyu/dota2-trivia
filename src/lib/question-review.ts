@@ -6,10 +6,9 @@ import {
   isQuestionReviewer as reviewerCheck,
   isQuestionReviewState as stateCheck,
   reviewerSteamIds as configuredIds,
-} from "@/lib/question-review.mjs";
+} from "@/lib/question-review-rules.mjs";
 
-export const QUESTION_REVIEW_STATES = ["open", "reviewed", "quarantined"] as const;
-export type QuestionReviewState = (typeof QUESTION_REVIEW_STATES)[number];
+export type QuestionReviewState = "open" | "reviewed" | "quarantined";
 export type QuestionReviewStatus = "unreviewed" | QuestionReviewState;
 
 export interface StoredQuestionReview {

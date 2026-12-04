@@ -1,10 +1,5 @@
 #!/usr/bin/env node
 
-/**
- * Party layout on big and small screens. 1 / 20 / 50 / 100 seats must not
- * overlap. The 101st join must fail.
- */
-
 import { randomUUID } from "node:crypto";
 import { spawn } from "node:child_process";
 import { mkdtemp } from "node:fs/promises";
@@ -36,9 +31,7 @@ async function waitJson(url, timeout = 15_000) {
     try {
       const response = await fetch(url);
       if (response.ok) return await response.json();
-    } catch {
-      // Chrome is still binding.
-    }
+    } catch {}
     await delay(100);
   }
   throw new Error(`Chrome debug HTTP did not open at ${url}`);
@@ -122,14 +115,10 @@ let browser = null;
 async function cleanup() {
   try {
     page?.socket.close();
-  } catch {
-    // gone
-  }
+  } catch {}
   try {
     browser?.socket.close();
-  } catch {
-    // gone
-  }
+  } catch {}
   await stopChrome(chrome, userDataDir);
 }
 

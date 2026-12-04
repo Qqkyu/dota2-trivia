@@ -1,6 +1,3 @@
-/**
- * @type {readonly { id: string, body: import("../i18n/types").MessageKey }[]}
- */
 export const ENTRY_WAIT_TIPS = Object.freeze([
   {
     id: "keys",
@@ -16,7 +13,6 @@ export const ENTRY_WAIT_TIPS = Object.freeze([
   },
 ]);
 
-/** @param {readonly typeof ENTRY_WAIT_TIPS[number][]} [tips] */
 export function shuffleEntryWaitTips(tips = ENTRY_WAIT_TIPS, random = Math.random) {
   const next = [...tips];
   for (let index = next.length - 1; index > 0; index -= 1) {

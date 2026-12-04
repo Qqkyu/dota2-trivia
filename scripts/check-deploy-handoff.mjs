@@ -1,10 +1,4 @@
 #!/usr/bin/env node
-/**
- * Deploy handoff: a fresh server with ARCADE_DEPLOY_HANDOFF=on (the next deploy) holds its
- * health check while the live server (APP_URL) has an open party, then passes only early in
- * a reveal and stays ready after. With no live server to protect, it passes at once.
- * Starts two extra production servers from the current build.
- */
 import { spawn } from "node:child_process";
 import { randomBytes, randomUUID } from "node:crypto";
 import { mkdtemp, rm } from "node:fs/promises";
@@ -78,7 +72,6 @@ try {
   const live = await health(appUrl);
   if (live.status !== 200 || !live.body?.instance) throw new Error(`The live server is not ready (${live.status}).`);
 
-  // An open party on the live server: one player keeps polling it.
   const code = `H${Date.now().toString(36).slice(-6).toUpperCase()}`;
   const playerId = `handoff-${randomUUID()}`;
   const created = await fetch(`${appUrl}/api/private-rooms`, {
@@ -148,7 +141,6 @@ try {
   const logged = next.output.join("").includes('"reason":"reveal-window"');
   if (!logged) throw new Error("The new server did not log its handoff decision.");
 
-  // A server with nothing live to protect (first boot, crash) is ready at once.
   const nobody = `http://127.0.0.1:${await freePort()}`;
   const first = await startServer(nobody);
   const firstHealth = await health(first.url);

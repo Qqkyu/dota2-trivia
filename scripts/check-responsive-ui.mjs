@@ -1,7 +1,5 @@
 #!/usr/bin/env node
 
-// Render all answer formats, both phases, and party controls at phone through 4K sizes.
-// Mock only the public API snapshots; the actual Next pages, CSS and controls render.
 import assert from "node:assert/strict";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { soundBrowser, delay, click } from "./lib/feedback-browser.mjs";
@@ -9,7 +7,6 @@ import { publicQuestionForRound } from "../src/lib/public-question.mjs";
 
 const appUrl = (process.env.APP_URL ?? "http://localhost:3000").replace(/\/$/, "");
 const evidence = process.env.RESPONSIVE_SCREENSHOTS;
-// Visual reviews need real artwork; ordinary layout checks keep all API traffic blocked.
 const loadArtwork = Boolean(evidence) && process.env.RESPONSIVE_ARTWORK === "1";
 const viewports = [
   [320, 568],
@@ -259,7 +256,6 @@ async function reachable(page, selector, label) {
 try {
   const { page } = await browser.newPage();
   if (loadArtwork) await page.send("Network.setBlockedURLs", { urls: [] });
-  // A crashed or stalled renderer must fail the check instead of leaving CI open.
   for (const method of ["send", "evaluate", "waitFor"]) {
     const original = page[method].bind(page);
     page[method] = (...args) =>

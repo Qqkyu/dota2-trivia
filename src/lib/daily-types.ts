@@ -1,5 +1,5 @@
 import type { DAILY_ESTIMATE_FAMILIES, DAILY_SLOTS } from "@/lib/daily.mjs";
-import type { PublicArcadeQuestion } from "@/lib/public-question";
+import type { PublicArcadeQuestion } from "@/lib/public-question-contract";
 
 export type DailyGame = (typeof DAILY_SLOTS)[number];
 export type EstimateFamily = keyof typeof DAILY_ESTIMATE_FAMILIES;

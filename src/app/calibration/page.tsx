@@ -23,8 +23,6 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-// The page renders every question in the catalog, so public loads are capped per
-// address and in total. Reviewers are not limited.
 const PUBLIC_LOADS_PER_ADDRESS = 20;
 const PUBLIC_LOADS_TOTAL = 60;
 

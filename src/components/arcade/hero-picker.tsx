@@ -16,8 +16,8 @@ import {
   HERO_PICKER_HEROES,
   heroPickerPortraitSrc,
   type HeroPickerHero,
-} from "@/lib/hero-picker";
-import type { PublicArcadeQuestion } from "@/lib/public-question";
+} from "@/lib/hero-picker-catalog";
+import type { PublicArcadeQuestion } from "@/lib/public-question-contract";
 import type { GamePhase, RoundAward } from "./shared";
 import styles from "../queue-arcade.module.css";
 import own from "./hero-picker.module.css";
@@ -30,11 +30,11 @@ export const HERO_ATTRIBUTE_ICONS = {
   universal: "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/icons/hero_universal.png",
 } satisfies Record<(typeof HERO_PICKER_CATALOG.groups)[number]["key"], string>;
 
-export function HeroPickerPortrait({ hero }: { hero: HeroPickerHero }) {
+function HeroPickerPortrait({ hero }: { hero: HeroPickerHero }) {
   return <Image src={heroPickerPortraitSrc(hero.image)} alt="" fill sizes="44px" loading="eager" unoptimized />;
 }
 
-export function heroMatchesQuery(hero: HeroPickerHero, normalizedQuery: string) {
+function heroMatchesQuery(hero: HeroPickerHero, normalizedQuery: string) {
   if (!normalizedQuery) return true;
   const name = hero.name.toLocaleLowerCase("en-US");
   const slug = hero.key.replace(/^npc_dota_hero_/, "").replaceAll("_", " ");
@@ -48,7 +48,7 @@ export function heroMatchesQuery(hero: HeroPickerHero, normalizedQuery: string) 
   );
 }
 
-export function searchHeroes(query: string) {
+function searchHeroes(query: string) {
   const normalized = query.trim().toLocaleLowerCase("en-US");
   return normalized ? HERO_PICKER_HEROES.filter((hero) => heroMatchesQuery(hero, normalized)) : [];
 }

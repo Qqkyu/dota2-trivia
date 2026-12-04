@@ -1,0 +1,17 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": [
+    ".agents/skills/verify-queue-arcade/scripts/verify.mjs",
+    "scripts/check-*.mjs",
+    "scripts/native-audio/entry.mjs",
+    "scripts/party-bots.mjs",
+    "scripts/visual-*.mjs",
+    "src/lib/*.d.mts",
+    "src/lib/alpha-store.ts",
+    "src/lib/atomic-json-file.ts",
+    "src/lib/store-maintenance.ts",
+    "src/lib/vote-store.ts",
+    "verification/*/code-tables.mjs"
+  ],
+  "ignoreBinaries": ["mise", "ffmpeg", "openssl"]
+}

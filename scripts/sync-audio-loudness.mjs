@@ -2,13 +2,6 @@ import { spawn } from "node:child_process";
 import { readFile, writeFile } from "node:fs/promises";
 import { AUDIO_HOSTS, AUDIO_TYPES, fetchMedia } from "../src/lib/media-fetch.mjs";
 
-/**
- * Measure every round clip once (EBU R128 integrated loudness via ffmpeg) and
- * record the gain that brings it down to the feedback cues' level. Game sounds
- * from the VPK sit around -17 LUFS at 0 dBFS peaks; the cues sit near -23 LUFS.
- * The client multiplies its volume by the gain, so a clip is only ever made
- * quieter, never louder. Reuses stored values unless --refresh is given.
- */
 const TARGET_LUFS = -23;
 const OUTPUT = "src/data/audio-loudness.json";
 const refresh = process.argv.includes("--refresh");

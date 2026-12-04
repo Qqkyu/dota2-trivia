@@ -106,9 +106,6 @@ async function change(page, expression) {
 }
 async function correct(page) {
   const index = fixtures.trivia.reveal.reveal.correctIndex;
-  // A room poll sent just before the mock moved on can still land with the
-  // previous round; clicking its disabled cards sends no vote. Wait for the
-  // round the mock now serves.
   await page.waitFor(
     `document.querySelector('main')?.dataset.phase === 'answering' &&
       document.querySelector('main')?.dataset.roundId?.endsWith(':round:' + window.__gameplay.number) &&
@@ -136,7 +133,6 @@ async function keyboard(page, key, modifiers = 0) {
   await page.send("Input.dispatchKeyEvent", { type: "keyUp", key, code, windowsVirtualKeyCode, modifiers });
 }
 async function press(page, key, code = key, windowsVirtualKeyCode = 13) {
-  // Chromium needs text to run native Enter/Space activation, as a real key press does.
   const params = { key, code, windowsVirtualKeyCode };
   await page.send("Input.dispatchKeyEvent", { type: "keyDown", ...params, text: key === "Enter" ? "\r" : key });
   await page.send("Input.dispatchKeyEvent", { type: "keyUp", ...params });
@@ -325,8 +321,6 @@ try {
   for (const kind of ["year", "hero"]) {
     const page = await setup({ kind });
     if (kind === "hero") {
-      // The hero grid attaches its typing shortcut after it mounts. Wait for the
-      // grid, then confirm the filter received every letter before moving on.
       await page.waitFor(`document.querySelectorAll('[data-testid="hero-picker-hero"]').length > 100`);
       for (const letter of "abaddon") await keyboard(page, letter);
       await page.waitFor(`document.querySelector('[data-testid="hero-search"]')?.dataset.query === "abaddon"`);

@@ -1,5 +1,5 @@
 import { SOUNDCHECK_SEQUENCE_GAP_SECONDS } from "@/lib/soundcheck.mjs";
-import type { PublicArcadeQuestion } from "@/lib/public-question";
+import type { PublicArcadeQuestion } from "@/lib/public-question-contract";
 
 export function waitForMediaEvent(
   audio: HTMLAudioElement,

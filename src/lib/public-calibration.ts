@@ -7,7 +7,7 @@ import { localizeQuestion } from "@/lib/question-locale";
 import type { QuestionReviewStatus } from "@/lib/question-review";
 import type { QuestionKind, RoundGame, TriviaCategory, TriviaQuestion } from "@/lib/trivia";
 
-export interface PublicCalibrationSignal {
+interface PublicCalibrationSignal {
   status: "collecting" | "reported";
   label: string;
   recommendation: string;

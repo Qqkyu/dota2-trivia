@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createFeedbackPlayer } from "@/lib/feedback-player.mjs";
 import { claimAudioTab } from "@/lib/audio-tab.mjs";
-import { type PublicArcadeQuestion } from "@/lib/public-question";
+import { type PublicArcadeQuestion } from "@/lib/public-question-contract";
 import { echoHuntCutDuration, soundcheckCutDuration } from "@/lib/soundcheck.mjs";
 import { audioUrlStage, roundAudioSourceKey, waitForAudioCut, waitForAudioGap, waitForMediaEvent } from "./round-audio";
 import { audioProbe, keepAliveMode, recordAudioEvent, subscribeKeepAliveMode } from "@/lib/audio-diagnostics.mjs";
@@ -64,12 +64,15 @@ export function useArcadeAudio({
 
   const playPickSound = useCallback(() => playSound("lock"), [playSound]);
 
-  const stopRoundAudio = useCallback((showReadyState = true) => {
-    roundAudioAbortRef.current?.abort();
-    roundAudioAbortRef.current = null;
-    for (const audio of roundAudioRefs.current) audio?.pause();
-    if (showReadyState && phaseRef.current === "answering") setRoundAudioState("ready");
-  }, []);
+  const stopRoundAudio = useCallback(
+    (showReadyState = true) => {
+      roundAudioAbortRef.current?.abort();
+      roundAudioAbortRef.current = null;
+      for (const audio of roundAudioRefs.current) audio?.pause();
+      if (showReadyState && phaseRef.current === "answering") setRoundAudioState("ready");
+    },
+    [phaseRef],
+  );
 
   useEffect(() => {
     const tab = claimAudioTab(() => {
@@ -193,7 +196,7 @@ export function useArcadeAudio({
         }
       })();
     },
-    [gameVolume, stopRoundAudio],
+    [currentQuestionRef, gameVolume, roundIdRef, setSoundEnabled, stopRoundAudio],
   );
 
   useEffect(() => {
@@ -240,15 +243,7 @@ export function useArcadeAudio({
   };
 }
 
-/**
- * Keeps the audio output open while a round is live. Bluetooth speakers and
- * some USB devices drop their link after a few seconds of silence and swallow
- * the first few hundred milliseconds of the next sound, which is the whole pick
- * click. A running AudioContext rendering digital silence adds nothing to the
- * mix the sound check records; it only stops the device from sleeping between
- * cues. It is not a media element, so the per-voice tap never sees it.
- */
-export function useOutputKeepAlive({ phase, soundEnabled }: { phase: GamePhase; soundEnabled: boolean }) {
+function useOutputKeepAlive({ phase, soundEnabled }: { phase: GamePhase; soundEnabled: boolean }) {
   const mode = useSyncExternalStore(subscribeKeepAliveMode, keepAliveMode, () => "tone");
   const active = phase !== "lobby" && soundEnabled && mode !== "off";
 
@@ -273,11 +268,6 @@ export function useOutputKeepAlive({ phase, soundEnabled }: { phase: GamePhase; 
           audioProbe.keepAlive = `${created.state} (${mode})`;
           recordAudioEvent("keepalive", { state: created.state, mode });
         });
-        // Some Bluetooth speakers idle their amplifier on a silent signal and
-        // swallow the next sound's start, so by default the loop carries a 20 Hz
-        // sine at -54 dBFS: below what a speaker can reproduce (white noise at
-        // this level was an audible hiss), under 0.1% of a cue's energy, and
-        // within the floor the native sound check budgets for.
         const silence = context.createBufferSource();
         const buffer = context.createBuffer(1, context.sampleRate, context.sampleRate);
         if (mode === "tone") {
@@ -358,6 +348,7 @@ export function useRoundAutoplay({
     playRoundAudio(false, isProgressiveAudioRound ? clueStage : 1);
   }, [
     activeRoundId,
+    autoPlayedAudioKeyRef,
     clueStage,
     currentQuestion,
     currentQuestion?.audio,
@@ -367,6 +358,7 @@ export function useRoundAutoplay({
     isSoundcheckRound,
     phase,
     playRoundAudio,
+    roundAudioRefs,
     soundEnabled,
   ]);
 

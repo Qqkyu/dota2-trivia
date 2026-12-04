@@ -4,7 +4,7 @@ import { preflightRateLimit, requestOriginAllowed } from "@/lib/api-protection";
 import { deleteAccountData, getAccountProfile } from "@/lib/account-store";
 import { DEFAULT_GAME_ID } from "@/lib/game-catalogs";
 import { logServerError } from "@/lib/server-diagnostics";
-import { refreshSteamIdentityIfNeeded } from "@/lib/steam-profile";
+import { refreshSteamIdentityIfNeeded } from "@/lib/steam-identity";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";

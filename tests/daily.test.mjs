@@ -28,7 +28,6 @@ describe("daily numbers", () => {
   });
 
   it("opens only the dates in use somewhere on Earth", () => {
-    // 2026-12-01 12:00 UTC: UTC-12 is still on 1 December, UTC+14 is already on 2 December.
     const noon = Date.UTC(2026, 11, 1, 12);
     expect(openDailyNumbers(noon)).toEqual({ earliest: 5, latest: 6 });
     expect(isOpenDailyNumber(4, noon)).toBe(false);

@@ -4,7 +4,7 @@ export const ROOM_SYNC_REQUEST_TIMEOUT_MS = 10_000;
 export const ROOM_SYNC_FORCE_REPLACE_AFTER_MS = 1_500;
 export const ROOM_SYNC_DEADLINE_GRACE_MS = 75;
 export const ROOM_SYNC_HEARTBEAT_MS = 5_000;
-export const ROOM_SYNC_OVERDUE_RETRY_MS = ROOM_SYNC_FORCE_REPLACE_AFTER_MS;
+export const ROOM_SYNC_OVERDUE_RETRY_MS = 1_500;
 
 export function roomSyncForceReplaceAfter(
   lastDurationMs,

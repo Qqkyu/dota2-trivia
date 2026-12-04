@@ -1,4 +1,3 @@
-// Fixed server responses, shared by the tapped and native-output browser checks.
 export function installSoundFixtures(fixtures) {
   const nativeFetch = window.fetch.bind(window);
   const crowd = { counts: [0, 0, 0, 0], total: 0, keyCounts: [], scoreSummary: null };
@@ -42,8 +41,6 @@ export function installSoundFixtures(fixtures) {
       };
       if (state.revealOnVote) {
         state.reveal = true;
-        // A reveal delivered right after a last-moment vote uses the same UI
-        // callbacks as the normal room deadline, without a 15-second wait.
         setTimeout(wake, 0);
       }
       return json({ accepted: true, ...crowd, playerVote: state.vote });
@@ -77,8 +74,6 @@ export function installSoundFixtures(fixtures) {
   };
 }
 
-// This tap changes the media output path. It checks event coverage, but cannot
-// prove native output is intact. check-native-feedback-sounds.mjs does that.
 export function installSoundProbe(fault) {
   const nativeFetch = window.fetch.bind(window);
   const NativeAudio = window.Audio;
@@ -145,7 +140,6 @@ export function installSoundProbe(fault) {
     record.intent = intent;
     record.calledAt = performance.now();
     record.volume = this.volume;
-    // Negative controls: both fooled a play()-promise-only check.
     if (fault === "silent-lock" && record.src.includes("button_click")) this.muted = true;
     const request = nativePlay.apply(this, arguments);
     return request.then(

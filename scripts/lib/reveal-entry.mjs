@@ -52,7 +52,6 @@ export async function waitForRevealEntryWindow(
     ) {
       throw new Error("Round response has invalid phase or timing data.");
     }
-    // Include the full request time so a delayed snapshot cannot overstate the entry window.
     const latestServerNow = serverNow + Math.max(0, receivedAt - requestStartedAt);
     if (round.phase === "reveal" && round.revealDeadline - latestServerNow >= 5_000) return;
     const nextPhaseAt =

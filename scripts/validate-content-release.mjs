@@ -70,7 +70,6 @@ async function snapshot(root) {
   return { gameplayPatch: metadata.patch, files };
 }
 
-/** Record a completed review. This function does not perform the factual review. */
 export async function recordContentReview(root, { reviewedBy, evidence }) {
   if (typeof reviewedBy !== "string" || !reviewedBy.trim()) throw new Error("A named reviewer is required.");
   if (!isRepoPath(evidence) || !evidence.endsWith(".md") || evidence === MANIFEST_PATH) {
@@ -95,7 +94,6 @@ export async function recordContentReview(root, { reviewedBy, evidence }) {
   return manifest;
 }
 
-/** Reject a release when its content differs from the last recorded review. */
 export async function validateContentRelease(root) {
   let manifest;
   try {

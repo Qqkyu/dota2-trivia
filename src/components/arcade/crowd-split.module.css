@@ -143,7 +143,6 @@
   padding: 0 1px;
 }
 
-/* Keeps the column, so the percentages stay in line. Screen readers get the names from the row label. */
 .crowdSplitMeta[data-ordered="true"] > strong {
   visibility: hidden;
 }

@@ -1,11 +1,11 @@
 import { valueOrderAnswerKey, valueOrderKeysFromAnswerKey } from "./value-order.mjs";
 
-export const FLASHBACK_FAMILIES = Object.freeze(["year", "choice", "order"]);
-export const FLASHBACK_CARD_COUNT = 4;
+const FLASHBACK_FAMILIES = Object.freeze(["year", "choice", "order"]);
+const FLASHBACK_CARD_COUNT = 4;
 export const FLASHBACK_YEAR_EPOCH = 2009;
-export const FLASHBACK_YEAR_ANSWER_PREFIX = "year-v1:";
+const FLASHBACK_YEAR_ANSWER_PREFIX = "year-v1:";
 
-export function isFlashbackQuestion(question) {
+function isFlashbackQuestion(question) {
   return typeof question?.kind === "string" && question.kind.startsWith("flashback-");
 }
 

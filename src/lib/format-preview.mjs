@@ -61,7 +61,6 @@ function publicPreviewForQuestion(question, game) {
   };
 }
 
-/** @param {{ kind?: string, prompt?: string, image?: { src?: string }, answers?: string[], shopkeeper?: { promptItems?: unknown[] }, valueOrder?: { cards?: unknown[] }, aghanim?: { effect?: string } }[]} questions */
 export function formatPreviewsFromQuestions(questions) {
   const chosen = new Map();
   for (const question of questions ?? []) {
@@ -72,7 +71,6 @@ export function formatPreviewsFromQuestions(questions) {
   return Object.fromEntries(LIVE_ROUND_GAMES.map((game) => [game, chosen.get(game) ?? { game, prompt: null }]));
 }
 
-/** @param {unknown} preview */
 export function formatPreviewLeaksAnswer(preview) {
   if (!preview || typeof preview !== "object") return false;
   const encoded = JSON.stringify(preview);

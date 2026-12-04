@@ -10,7 +10,6 @@ const MAX_RATE_LIMIT_BUCKETS = 20_000;
 const MAX_IDENTITIES_PER_ADDRESS = 150;
 for (const bucket of buckets.values()) expiry.nextAt = Math.min(expiry.nextAt, bucket.resetAt);
 
-/** One IPv6 customer usually owns a whole /64, so a limit per full address limits nothing. */
 function ipv6Prefix(canonical) {
   const [head = "", tail] = canonical.split("::");
   const left = head ? head.split(":") : [];
@@ -34,14 +33,6 @@ function canonicalAddress(value) {
   return `${high >>> 8}.${high & 255}.${low >>> 8}.${low & 255}`;
 }
 
-/**
- * Only enable a proxy header when the ingress sets it from the connecting client.
- * For an appended X-Forwarded-For chain, the last address is the nearest peer.
- * A missing, invalid, or untrusted address shares one conservative bucket.
- *
- * @param {Request} request
- * @param {string} [trustProxy]
- */
 export function requestClientAddress(request, trustProxy = process.env.ARCADE_TRUST_PROXY ?? "none") {
   if (trustProxy === "cf-connecting-ip") return canonicalAddress(request.headers.get("cf-connecting-ip"));
   if (trustProxy === "x-real-ip") return canonicalAddress(request.headers.get("x-real-ip"));
@@ -65,9 +56,6 @@ export function rateLimitDisabled(env = process.env.NODE_ENV) {
   return env !== "production";
 }
 
-/**
- * @param {{ key: string; identity: string; windowMs?: number; now?: number }} input
- */
 export function admitRateLimitIdentity(input) {
   const windowMs = input.windowMs ?? 60_000;
   const now = input.now ?? Date.now();
@@ -101,9 +89,6 @@ export function admitRateLimitIdentity(input) {
   };
 }
 
-/**
- * @param {{ scope: string; key: string; limit: number; windowMs?: number; now?: number }} input
- */
 export function consumeRateLimit(input) {
   const windowMs = input.windowMs ?? 60_000;
   const now = input.now ?? Date.now();

@@ -59,8 +59,6 @@ export async function fetchMedia(source, { hosts, types, maxBytes, timeoutMs = 8
     let total = 0;
     while (true) {
       controller.signal.throwIfAborted();
-      // Remove each read's abort listener before the next chunk. One shared
-      // rejection promise would retain a reaction for every completed chunk.
       const { done, value } = await waitForMedia(reader.read(), controller.signal);
       if (done) break;
       if (total + value.byteLength > maxBytes) throw new Error("Media exceeds the size limit.");

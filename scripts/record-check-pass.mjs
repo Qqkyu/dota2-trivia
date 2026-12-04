@@ -1,6 +1,4 @@
 #!/usr/bin/env node
-// The last step of `pnpm check`: remember which tree passed, so `pnpm run deploy:production`
-// can refuse a commit nobody tested. Untracked files do not count as changes.
 import { execFileSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
 

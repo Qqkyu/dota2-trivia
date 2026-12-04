@@ -23,7 +23,7 @@ function stableHash(input) {
   return value >>> 0;
 }
 
-export function itemNameTokens(value) {
+function itemNameTokens(value) {
   return String(value ?? "")
     .toLocaleLowerCase("en-US")
     .replace(/[^a-z0-9]+/g, " ")
@@ -32,7 +32,7 @@ export function itemNameTokens(value) {
     .filter((word) => word.length >= 4 && !CONNECTOR_WORDS.has(word));
 }
 
-export function itemNamesOverlap(left, right) {
+function itemNamesOverlap(left, right) {
   const leftTokens = new Set(itemNameTokens(left));
   return itemNameTokens(right).some((token) => leftTokens.has(token));
 }

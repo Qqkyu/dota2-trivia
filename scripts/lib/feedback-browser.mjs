@@ -25,9 +25,7 @@ async function waitJson(url, timeout = 15_000) {
     try {
       const response = await fetch(url);
       if (response.ok) return await response.json();
-    } catch {
-      // Chrome is still binding the port.
-    }
+    } catch {}
     await delay(100);
   }
   throw new Error(`Chrome debug HTTP did not open at ${url}`);
@@ -151,7 +149,6 @@ export async function soundBrowser({ muteAudio = true, env = process.env } = {})
       await tab.send("Page.enable");
       await tab.send("Runtime.enable");
       await tab.send("Network.enable");
-      // Block all real API traffic, including writes and beacons.
       await tab.send("Network.setBlockedURLs", { urls: ["*/api/*"] });
       return { page: tab, targetId };
     }

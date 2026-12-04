@@ -1587,7 +1587,6 @@ if (
 if (revealCopyGuard.copyGuard !== "allowed" || revealCopyGuard.blocked) {
   failures.push("Question copy stayed blocked after the answer clock stopped.");
 }
-// The public room shows the split only in the Room split card, so the answers carry no percentages.
 if (
   !reveal.result ||
   !reveal.crowdSplit.visible ||

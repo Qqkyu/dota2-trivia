@@ -9,12 +9,6 @@ export const PROGRESSIVE_ROUND_GAMES = new Set([
   "aghanim-lab",
 ]);
 
-/**
- * @param {string} roundGame
- * @param {number} timeRemaining
- * @param {number} duration
- * @returns {1 | 2 | 3 | null}
- */
 export function answerStageForRound(roundGame, timeRemaining, duration) {
   if (!PROGRESSIVE_ROUND_GAMES.has(roundGame)) return null;
   const safeDuration = Math.max(1, duration);
@@ -26,20 +20,6 @@ export function answerStageForRound(roundGame, timeRemaining, duration) {
   return 1;
 }
 
-/**
- * @param {Array<{
- *   roundId: string;
- *   roundNumber: number;
- *   gameId: string;
- *   questionId: string;
- *   questionRevision: string;
- *   roundGame: string;
- *   roundFormat: string;
- *   correct: boolean;
- *   answerStage: 1 | 2 | 3 | null;
- *   submittedAt: number;
- * }>} inputRounds
- */
 export function summarizePlayerRounds(inputRounds) {
   const rounds = [...inputRounds].sort(
     (left, right) => left.submittedAt - right.submittedAt || left.roundNumber - right.roundNumber,

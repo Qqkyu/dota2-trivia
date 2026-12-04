@@ -1,9 +1,5 @@
 #!/usr/bin/env node
 
-/**
- * Deterministic UI -> native media -> PCM check. No speakers, API writes,
- * autoplay exemptions, fake successful play(), or random format coverage.
- */
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { readFile } from "node:fs/promises";
@@ -126,7 +122,6 @@ async function measure(label, kinds) {
     if (voices.length >= wanted.length && voices.every((voice) => voice.ended || voice.error)) break;
     await delay(25);
   } while (Date.now() < deadline);
-  // Flush the final audio-thread messages after ended.
   await delay(100);
   snapshot = await page.evaluate("window.__soundProbe.snapshot()");
   voices = snapshot.voices.filter((voice) => voice.intent === label && voice.plays);
@@ -193,8 +188,6 @@ try {
     await pick("shop-build");
     await measure("probe pick", ["lock"]);
   } else {
-    // The maintainer's Shopkeeper silent pick: adding a component is a pick,
-    // even though it does not submit the complete recipe to /api/votes yet.
     await round("shop-recipe", { revealOnVote: true });
     await mark("Shopkeeper recipe mouse pick");
     await click(page, selector("shopkeeper-store-item"));
@@ -242,7 +235,6 @@ try {
       await measure(`${name} correct Enter pick`, ["lock", "correct"]);
     }
 
-    // Each partial ordering pick needs its own cue; the last pick locks once.
     for (const [name, testId] of [
       ["value-order", "value-order-card"],
       ["flashback-order", "flashback-order-card"],
@@ -259,7 +251,6 @@ try {
       }
     }
 
-    // A delayed reveal and the next pick must not cancel the wrong-answer cue.
     await round("trivia");
     await mark("before delayed result");
     await pick("trivia");
@@ -273,7 +264,6 @@ try {
     await measure("delayed wrong result", ["wrong"]);
     await measure("next round pick", ["lock"]);
 
-    // Exercise a genuinely hidden tab under Chrome's normal autoplay rules.
     await round("trivia");
     await mark("before hidden result");
     await pick("trivia");

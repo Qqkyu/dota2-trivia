@@ -16,7 +16,7 @@ const ABILITY_VALUE_KINDS = new Set(["ability-damage", "cooldown", "mana-cost"])
 const ABILITY_HERO_PREFIX_ALIASES = new Map([["sandking", "sand_king"]]);
 const preparedScheduleCache = new WeakMap();
 
-export function semanticSlotCountForFormats(formats) {
+function semanticSlotCountForFormats(formats) {
   const gcd = (left, right) => (right ? gcd(right, left % right) : left);
   let count = SEMANTIC_SLOT_COUNT;
   while (gcd(count, formats.length) !== 1 && formats.length > 0) count += 1;

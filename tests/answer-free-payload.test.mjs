@@ -3,7 +3,7 @@ import { flashbackYearCorrectAnswerKey } from "../src/lib/flashback.mjs";
 import { GAME_CATALOGS } from "../src/lib/game-catalogs.ts";
 import { heroCorrectAnswerKey } from "../src/lib/hero-picker.mjs";
 import { itemPickerCorrectAnswerKey } from "../src/lib/item-picker.mjs";
-import { publicQuestionForRound } from "../src/lib/public-question.ts";
+import { publicQuestionForRound } from "../src/lib/public-question-contract";
 import { gameForQuestion } from "../src/lib/trivia.ts";
 
 const NOW = 100_000;

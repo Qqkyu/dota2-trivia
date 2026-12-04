@@ -76,8 +76,6 @@ const originalChannels = wavChannels(originalClick);
 const paddedChannels = wavChannels(
   await readFile(new URL(`../public${DOTA_FEEDBACK_SOUNDS.lock.clips[0].src}`, import.meta.url)),
 );
-// Channels decode as floats in [-1, 1); compare in the 16-bit integer domain
-// the runtime file was written in: round(original * bakedGain), clamped.
 const { bakedGain, leadInSeconds, gain: lockGain } = DOTA_FEEDBACK_SOUNDS.lock.clips[0];
 if (leadInSeconds !== 0.02) {
   failures.push(

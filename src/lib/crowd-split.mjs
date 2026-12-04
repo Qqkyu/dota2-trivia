@@ -7,11 +7,6 @@ export function crowdPercentage(count, total) {
   return Math.min(100, Math.max(0, Math.round((safeCount(count) / total) * 100)));
 }
 
-/**
- * @param {Array<{answerKey: string, count: number}>} keyCounts
- * @param {Array<string | null | undefined>} requiredKeys
- * @param {number} maxChoices
- */
 export function prioritizedKeyCounts(keyCounts, requiredKeys = [], maxChoices = 12) {
   const countByKey = new Map();
   for (const entry of Array.isArray(keyCounts) ? keyCounts : []) {
@@ -50,11 +45,6 @@ export function prioritizedKeyCounts(keyCounts, requiredKeys = [], maxChoices = 
   return visible.sort((left, right) => right.count - left.count || left.answerKey.localeCompare(right.answerKey));
 }
 
-/**
- * @param {Array<{answerKey: string, count: number}>} keyCounts
- * @param {number} total
- * @param {{correctKey?: string | null, selectedKey?: string | null, maxChoices?: number}} options
- */
 export function keyedCrowdSplitRows(keyCounts, total, { correctKey = null, selectedKey = null, maxChoices = 4 } = {}) {
   const countByKey = new Map();
   for (const entry of Array.isArray(keyCounts) ? keyCounts : []) {

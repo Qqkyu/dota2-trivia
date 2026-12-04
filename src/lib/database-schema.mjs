@@ -2,7 +2,6 @@ const MIGRATION_LOCK = 174813177;
 const CLEANUP_LOCK = 174813178;
 const schemaPromises = new WeakMap();
 
-/** @param {import("postgres").TransactionSql} sql */
 async function createInitialSchema(sql) {
   await sql`
     CREATE TABLE IF NOT EXISTS queue_arcade_rounds (
@@ -159,7 +158,6 @@ async function createInitialSchema(sql) {
   `;
 }
 
-/** @param {import("postgres").TransactionSql} sql */
 async function addRevealTimeAndAlphaOwnership(sql) {
   await sql`
     ALTER TABLE queue_arcade_player_rounds
@@ -196,7 +194,6 @@ async function addRevealTimeAndAlphaOwnership(sql) {
   `;
 }
 
-/** @param {import("postgres").TransactionSql} sql */
 async function addDailyCounts(sql) {
   await sql`
     CREATE TABLE queue_arcade_daily_counts (
@@ -232,10 +229,6 @@ function validateMigrationVersions(rows) {
   }
 }
 
-/**
- * @param {import("postgres").Sql} sql
- * @returns {Promise<void>}
- */
 export async function verifyDatabaseSchema(sql) {
   const instruction = "Run node scripts/migrate-db.mjs with the migration role before starting the app.";
   let rows;
@@ -257,11 +250,6 @@ export async function verifyDatabaseSchema(sql) {
   }
 }
 
-/**
- * Apply migrations under one database lock. All changes and ledger entries commit together.
- * @param {import("postgres").Sql} sql
- * @returns {Promise<number[]>} Versions applied by this call.
- */
 export async function migrateDatabase(sql) {
   return sql.begin(async (transaction) => {
     await transaction`SET LOCAL lock_timeout = '60s'`;
@@ -289,12 +277,6 @@ export async function migrateDatabase(sql) {
   });
 }
 
-/**
- * Share initialization within a process and retry failures on the next request.
- * Development migrations use a database lock to cover other processes too.
- * @param {import("postgres").Sql} sql
- * @returns {Promise<void>}
- */
 export function ensureDatabaseSchema(sql) {
   let promise = schemaPromises.get(sql);
   if (!promise) {
@@ -317,7 +299,6 @@ function positiveNumber(value, fallback, name) {
   return parsed;
 }
 
-/** @param {Record<string, string | undefined>} env */
 export function databaseRetention(env = process.env) {
   return {
     roundRetentionHours: positiveNumber(env.ARCADE_ROUND_RETENTION_HOURS, 2, "ARCADE_ROUND_RETENTION_HOURS"),
@@ -325,12 +306,8 @@ export function databaseRetention(env = process.env) {
   };
 }
 
-export const REPORTER_RETENTION_DAYS = 90;
+const REPORTER_RETENTION_DAYS = 90;
 
-/**
- * @param {import("postgres").Sql} sql
- * @param {{ now?: number; roundRetentionHours?: number; alphaRetentionDays?: number; dryRun?: boolean }} options
- */
 export async function cleanupDatabase(sql, options = {}) {
   const defaults = databaseRetention();
   const now = options.now ?? Date.now();

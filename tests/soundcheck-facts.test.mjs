@@ -62,8 +62,6 @@ describe("Soundcheck source facts", () => {
       const question = questions.find((entry) => entry.id === `soundcheck-ability:${subject}`);
       expect(question.answers).not.toContain(formerAnswer);
       expect(question.answers).toContain(source.replacement.name);
-      // Valve's behavior bit mask confirms an active target, point, no-target,
-      // or toggle ability. This avoids replacing the removed cue with a passive.
       expect(BigInt(source.replacement.behavior) & (4n | 8n | 16n | 512n)).not.toBe(0n);
       expect(source.replacement.key.startsWith(`${hero}_`)).toBe(true);
     },
@@ -125,8 +123,6 @@ describe("Soundcheck source facts", () => {
         expect(soundcheckEventDetails(fixture.events, other).audioPaths).toEqual(source.audioPaths);
       }
       const question = questions.find((entry) => entry.id === `soundcheck-item:${subject}`);
-      // Before the fix, every single-item round used the whole shop. These valid
-      // base-cue owners were offered and marked wrong because their keys differ.
       expect(question.soundcheck.format).toBe("single");
       for (const alternative of alternatives) expect(shopKeys).toContain(alternative);
       expect(isSingleItemSoundPickerQuestion(question)).toBe(false);

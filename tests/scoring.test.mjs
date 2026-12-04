@@ -7,7 +7,7 @@ import {
   scoreBreakdown,
 } from "../src/lib/scoring.mjs";
 import { GAME_CATALOGS } from "../src/lib/game-catalogs.ts";
-import { publicQuestionForRound } from "../src/lib/public-question.ts";
+import { publicQuestionForRound } from "../src/lib/public-question-contract";
 import { gameForQuestion } from "../src/lib/trivia.ts";
 
 const duration = 15_000;

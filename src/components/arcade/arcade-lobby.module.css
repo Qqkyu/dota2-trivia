@@ -240,7 +240,6 @@
   text-transform: uppercase;
 }
 
-/* The client's Find Match green, flat, with a bevelled edge and no stripes. */
 .primaryButton {
   position: relative;
   display: inline-flex;
@@ -319,7 +318,6 @@
   color: var(--red-bright);
 }
 
-/* The live room: the clock the player is about to join, never a mockup. */
 .liveRoom {
   position: relative;
   min-width: 0;

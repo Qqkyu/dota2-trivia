@@ -1,7 +1,3 @@
-/**
- * @param {{ number: number, game: string, nextGame?: string | null, phase: "answering" | "reveal", answerDeadline: number, revealDeadline: number, answerDuration: number }} round
- * @param {number} serverNow
- */
 export function lobbyRoundAt(round, serverNow) {
   const revealLength = Math.max(1, round.revealDeadline - round.answerDeadline);
   const period = round.answerDuration + revealLength;

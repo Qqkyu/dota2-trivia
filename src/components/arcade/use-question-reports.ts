@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { isReportReason, QUESTION_REPORT_GRACE_MS, type ReportReason } from "@/lib/calibration";
 import type { PublicRoomSettings, ReportResult, RoomSnapshot } from "@/lib/arcade-contract";
-import { publicCorrectIndex } from "@/lib/public-question";
+import { publicCorrectIndex } from "@/lib/public-question-contract";
 import { keyedAnswerLabel, type QuestionReportNotice, type QuestionReportTarget } from "./shared";
 
 import type { useRoundRefs } from "./use-round-refs";
@@ -108,7 +108,15 @@ export function useQuestionReports({
         }
       }
     },
-    [ensurePlayerId, updateReportState, updateReportTarget],
+    [
+      ensurePlayerId,
+      identityGenerationRef,
+      roomSettingsRef,
+      roomSnapshotRef,
+      roundIdRef,
+      updateReportState,
+      updateReportTarget,
+    ],
   );
 
   const toggleQuestionReport = useCallback(() => {
@@ -141,14 +149,22 @@ export function useQuestionReports({
         : (question.answers[publicCorrectIndex(question)] ?? question.eyebrow),
       expiresAt: Math.max(Date.now() + 1_000, (revealDeadline ?? Date.now()) + QUESTION_REPORT_GRACE_MS),
     });
-  }, [revealDeadline, updateReportState, updateReportTarget]);
+  }, [
+    currentQuestionRef,
+    phaseRef,
+    revealDeadline,
+    roomSnapshotRef,
+    roundIdRef,
+    updateReportState,
+    updateReportTarget,
+  ]);
 
   const dismissQuestionReport = useCallback(() => {
     updateReportTarget(null);
     const currentReport = roomSnapshotRef.current?.playerReport ?? null;
     setReportedReason(currentReport);
     updateReportState(currentReport ? "sent" : "idle");
-  }, [updateReportState, updateReportTarget]);
+  }, [roomSnapshotRef, updateReportState, updateReportTarget]);
 
   useEffect(() => {
     if (!reportTarget) return;
@@ -163,7 +179,7 @@ export function useQuestionReports({
       Math.max(0, reportTarget.expiresAt - Date.now()),
     );
     return () => window.clearTimeout(timeout);
-  }, [reportTarget, updateReportState, updateReportTarget]);
+  }, [reportTarget, roomSnapshotRef, updateReportState, updateReportTarget]);
 
   useEffect(() => {
     const reason = reportFocusRef.current;

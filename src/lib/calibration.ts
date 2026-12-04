@@ -1,22 +1,14 @@
 import {
   CALIBRATION_MIN_SAMPLE as minimumSample,
-  CALIBRATION_REVIEW_REPORTS as reviewReports,
   QUESTION_REPORT_GRACE_MS as reportGrace,
   REPORT_REASONS as reportReasons,
   calibrationSignal as buildSignal,
   reportTotal as sumReports,
-} from "@/lib/calibration.mjs";
+} from "@/lib/calibration-rules.mjs";
 import type { MessageKey, MessageVars } from "@/i18n/types";
 
 export const REPORT_REASONS = reportReasons as readonly ["incorrect", "outdated", "ambiguous", "unclear"];
 export type ReportReason = (typeof REPORT_REASONS)[number];
-
-export const REPORT_REASON_LABELS: Record<ReportReason, string> = {
-  incorrect: "Wrong answer",
-  outdated: "Outdated",
-  ambiguous: "Ambiguous",
-  unclear: "Unclear",
-};
 
 export const REPORT_REASON_LABEL_KEYS: Record<ReportReason, MessageKey> = {
   incorrect: "round.report.reason.incorrect",
@@ -26,7 +18,6 @@ export const REPORT_REASON_LABEL_KEYS: Record<ReportReason, MessageKey> = {
 };
 
 export const CALIBRATION_MIN_SAMPLE = minimumSample;
-export const CALIBRATION_REVIEW_REPORTS = reviewReports;
 export const QUESTION_REPORT_GRACE_MS = reportGrace;
 
 export type CalibrationStatus = "reported" | "collecting" | "too-easy" | "too-hard" | "on-target";

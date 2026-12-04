@@ -21,7 +21,6 @@ function answerNames(question) {
   if (!hero && !item) return [];
   return [hero, hero?.replace(/^npc_dota_hero_/, ""), item, question.answers[question.correctIndex]].filter(Boolean);
 }
-// The first daily: every check runs against a real set from the live catalog.
 const DAY = 1;
 const NOW = Date.UTC(2026, 10, 27, 12);
 

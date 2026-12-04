@@ -200,8 +200,6 @@ export async function touchRange(page, selector, target) {
       `(() => {const node=document.querySelector(${JSON.stringify(selector)});node.scrollIntoView({block:'center'});const bounds=node.getBoundingClientRect();return{left:bounds.left,width:bounds.width,y:bounds.top+bounds.height/2,min:Number(node.min),max:Number(node.max),value:Number(node.value)};})()`,
     );
     if (slider.value === target) {
-      // Chromium's native range suppresses compatibility clicks briefly after a drag,
-      // including on a plain HTML page. Let that gesture end before the next tap.
       await delay(350);
       return;
     }

@@ -10,8 +10,6 @@ function isVocalization(word) {
   return /^(?:h[aeo]{2,}h*|(?:ha|he|ho){2,}h*|h[aeo]h+|a+h+|a+gh+|u+gh+|u+h+|h+m+|gr+r+|a+w{2,})$/i.test(word);
 }
 
-// Rejected in the 2026-10-06 source and audio reviews. Audio reasons include
-// unusable opening cuts and a large full-clip loudness outlier.
 const REJECTED_RESPONSES = Object.freeze({
   quote: Object.freeze({
     lich_kill_06: "Disruptor also speaks this exact line.",
@@ -29,16 +27,12 @@ const REJECTED_RESPONSES = Object.freeze({
 export function responseSelectionAllowed(response, purpose) {
   const exclusions = REJECTED_RESPONSES[purpose];
   if (!exclusions || !response?.name || Object.hasOwn(exclusions, response.name)) return false;
-  // Keep the measured replacement on future syncs. If its source disappears,
-  // generation must fail the normal per-hero coverage check instead of using
-  // an unreviewed alternative. Text quotes retain their existing selection.
   if (purpose === "echo" && (response.hero_id === 95 || response.heroKey === "npc_dota_hero_troll_warlord")) {
     return response.name === "troll_respawn_10";
   }
   return true;
 }
 
-/** Count spoken words, not repeated laugh syllables or one repeated word. */
 export function isSubstantialResponseText(value, minimumCharacters, minimumWords) {
   const text = String(value ?? "")
     .replace(/\s+/g, " ")
@@ -53,7 +47,6 @@ export function isSubstantialResponseText(value, minimumCharacters, minimumWords
   );
 }
 
-/** Ignore small transcript variants when selecting another clue for one hero. */
 export function responseTextsAreNearDuplicates(left, right) {
   const normalize = (value) =>
     responseWords(value)
@@ -82,7 +75,6 @@ function normalizedText(value) {
     .trim();
 }
 
-/** Index every downloaded response, including responses not selected for play. */
 export function buildResponseTextOwners(responses) {
   const owners = new Map();
   for (const response of responses) {

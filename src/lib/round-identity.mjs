@@ -1,7 +1,7 @@
 import { LIVE_ROUND_GAMES, PUBLIC_ROUND_FORMATS, roundGameForFormat } from "./arcade-games.mjs";
 import { PROGRESSIVE_ROUND_GAMES } from "./player-profile.mjs";
 
-export const LIVE_ROUND_IDENTITIES = Object.freeze({
+const LIVE_ROUND_IDENTITIES = Object.freeze({
   trivia: { label: "Classic Trivia", look: "Four choices" },
   shopkeeper: { label: "Shopkeeper", look: "The shop" },
   "spell-link": { label: "Spell Link", look: "Ability to hero" },
@@ -31,12 +31,6 @@ function stageCount(row, correctKey, answeredKey) {
   };
 }
 
-/** @param {string} game */
-export function liveRoundIdentity(game) {
-  return LIVE_ROUND_IDENTITIES[game] ?? null;
-}
-
-/** @param {1 | 2 | 3 | null | undefined} stage */
 export function answerStageLabel(stage) {
   if (stage === 1) return "early";
   if (stage === 2) return "mid";
@@ -44,7 +38,6 @@ export function answerStageLabel(stage) {
   return null;
 }
 
-/** @param {number} submittedAt @param {number} [now] */
 export function compactElapsedLabel(submittedAt, now = Date.now()) {
   if (!Number.isFinite(submittedAt) || !Number.isFinite(now) || now < submittedAt) return null;
   const elapsed = now - submittedAt;
@@ -54,9 +47,6 @@ export function compactElapsedLabel(submittedAt, now = Date.now()) {
   return `${Math.floor(elapsed / 86_400_000)}d`;
 }
 
-/**
- * @param {Array<{ format: string, answered: number, correct?: number, accuracy: number, firstStageCorrect?: number, progressiveAnswered?: number }>} formatStats
- */
 export function groupFormatMastery(formatStats) {
   const grouped = new Map(
     LIVE_ROUND_GAMES.map((game) => [
@@ -130,10 +120,7 @@ export function groupFormatMastery(formatStats) {
   });
 }
 
-/**
- * @param {Array<{ game?: string, format?: string, total?: number, answered?: number, correct?: number }>} roomRecords
- */
-export function roomAccuracyByGame(roomRecords) {
+function roomAccuracyByGame(roomRecords) {
   const grouped = new Map(LIVE_ROUND_GAMES.map((game) => [game, { answered: 0, correct: 0 }]));
   for (const row of roomRecords ?? []) {
     const game = row.game ?? roundGameForFormat(row.format);
@@ -145,10 +132,6 @@ export function roomAccuracyByGame(roomRecords) {
   return grouped;
 }
 
-/**
- * @param {Array<{ format: string, answered: number, correct?: number, accuracy: number, firstStageCorrect?: number, progressiveAnswered?: number }>} playerFormats
- * @param {Array<{ game?: string, format?: string, total?: number, answered?: number, correct?: number }>} [roomRecords]
- */
 export function compareFormatMastery(playerFormats, roomRecords = []) {
   const room = roomAccuracyByGame(roomRecords);
   return groupFormatMastery(playerFormats).map((row) => {

@@ -137,7 +137,6 @@ describe("file store integrity", () => {
     expect(
       await account.updateSteamUser(user.id, { ...identity, displayName: "Late name", authenticatedAt: now + 1 }),
     ).toBeNull();
-    // Visits are never linked to an account, so a late analytics event stays an anonymous visit.
     await alpha.recordAlphaSessionStart(alphaIdentity, now + 1);
     const visits = await alpha.getAlphaSessionsSince(0);
     expect(visits.length).toBeGreaterThan(0);

@@ -1,9 +1,4 @@
 #!/usr/bin/env node
-/**
- * A party the server no longer knows (it restarted, for example for a deploy) must not
- * freeze the tab. In the waiting room and mid-game, the tab returns to the party screen,
- * says the party ended, stops polling the dead code, and nothing moves while it shows.
- */
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { mkdtemp } from "node:fs/promises";
@@ -34,9 +29,7 @@ async function waitJson(url, timeout = 15_000) {
     try {
       const response = await fetch(url);
       if (response.ok) return await response.json();
-    } catch {
-      // Chrome is still binding.
-    }
+    } catch {}
     await delay(100);
   }
   throw new Error(`Chrome debug HTTP did not open at ${url}`);
@@ -170,7 +163,6 @@ try {
     source: `sessionStorage.setItem("queue-arcade:player:v2:tab", ${JSON.stringify(hostId)});`,
   });
 
-  // 1. The waiting room: the party was never started.
   const waitCode = `W${Date.now().toString(36).slice(-6).toUpperCase()}`;
   const waitParty = await post("/api/private-rooms", {
     playerId: hostId,
@@ -180,11 +172,9 @@ try {
   });
   if (waitParty.status !== 200) throw new Error(`waiting room: could not create the party (${waitParty.status}).`);
   await page.send("Page.navigate", { url: `${appUrl}/play?room=${waitCode}` });
-  // The bare section shows while the tab still joins; its lobby shows once the tab is in the party.
   await page.waitFor(`document.querySelector('[data-testid="private-room-wait"] > div')`, 20_000);
   const waitMs = await expectEnded("waiting room", waitCode, hostId, []);
 
-  // 2. Mid-game, with a second player.
   const playCode = `P${Date.now().toString(36).slice(-6).toUpperCase()}`;
   const guestId = `ended-guest-${randomUUID()}`;
   const playParty = await post("/api/private-rooms", {
@@ -205,7 +195,6 @@ try {
   );
   const playMs = await expectEnded("mid-game", playCode, hostId, [guestId]);
 
-  // 3. Acting on the party screen dismisses the notice for good.
   await page.evaluate(`document.querySelector('[data-testid="private-room-choose-create"]').click()`);
   await page.waitFor(`document.querySelector('[data-testid="private-room-setup"]')?.dataset.path === "create"`);
   await page.evaluate(`document.querySelector('[data-testid="private-room-leave"]').click()`);
@@ -221,9 +210,7 @@ try {
   for (const client of [page, browser]) {
     try {
       client?.socket.close();
-    } catch {
-      // gone
-    }
+    } catch {}
   }
   await stopChrome(chrome, userDataDir);
 }

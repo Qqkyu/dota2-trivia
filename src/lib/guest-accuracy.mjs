@@ -1,6 +1,6 @@
-export const GUEST_PENDING_VOTES_KEY = "queue-arcade:pending-votes:v2";
-export const GUEST_SETTLED_ROUNDS_KEY = "queue-arcade:settled-rounds:v2";
-export const PENDING_VOTE_MAX_AGE_MS = 48 * 60 * 60 * 1000;
+const GUEST_PENDING_VOTES_KEY = "queue-arcade:pending-votes:v2";
+const GUEST_SETTLED_ROUNDS_KEY = "queue-arcade:settled-rounds:v2";
+const PENDING_VOTE_MAX_AGE_MS = 48 * 60 * 60 * 1000;
 const MAX_PENDING = 24;
 const MAX_SETTLED = 200;
 const MAX_ROUND_ID_LENGTH = 512;
@@ -19,9 +19,7 @@ function readList(storage, key) {
 function writeList(storage, key, values) {
   try {
     storage?.setItem(key, JSON.stringify(values));
-  } catch {
-    // Callers use safeBrowserStorage. A supplied unavailable store is optional too.
-  }
+  } catch {}
 }
 
 function validRoundId(roundId) {
@@ -46,17 +44,12 @@ function pendingEntries(storage, now) {
     .slice(-MAX_PENDING);
 }
 
-/** @param {{getItem: Function, setItem: Function}} storage
- * @param {{playerId?: string, roomId?: string, now?: number}} scope */
 export function guestPendingRoundIds(storage, scope = {}) {
   const pending = pendingEntries(storage, scope.now ?? Date.now());
   writeList(storage, GUEST_PENDING_VOTES_KEY, pending);
   return pending.filter((entry) => sameScope(entry, scope)).map((entry) => entry.roundId);
 }
 
-/** @param {{getItem: Function, setItem: Function}} storage
- * @param {string} roundId
- * @param {{playerId?: string, roomId?: string, now?: number}} scope */
 export function rememberGuestPendingVote(storage, roundId, scope = {}) {
   if (!storage || !validRoundId(roundId)) return;
   if (scope.roomId && !roundId.startsWith(`${scope.roomId}:round:`)) return;
@@ -69,9 +62,6 @@ export function rememberGuestPendingVote(storage, roundId, scope = {}) {
   writeList(storage, GUEST_PENDING_VOTES_KEY, pending.slice(-MAX_PENDING));
 }
 
-/** @param {{getItem: Function, setItem: Function}} storage
- * @param {string} roundId
- * @param {{playerId?: string, roomId?: string, now?: number}} scope */
 export function forgetGuestPendingVote(storage, roundId, scope = {}) {
   writeList(
     storage,
@@ -82,7 +72,7 @@ export function forgetGuestPendingVote(storage, roundId, scope = {}) {
   );
 }
 
-export function guestRoundIsSettled(storage, roundId, scope = {}) {
+function guestRoundIsSettled(storage, roundId, scope = {}) {
   return readList(storage, GUEST_SETTLED_ROUNDS_KEY).some(
     (entry) => entry?.roundId === roundId && sameScope(entry, scope),
   );

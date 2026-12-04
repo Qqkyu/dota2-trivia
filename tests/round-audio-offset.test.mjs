@@ -41,7 +41,6 @@ import { GET, HEAD } from "../src/app/api/round-audio/route.ts";
 const SAMPLE_RATE = 1_000;
 const AUDIBLE = 5_000;
 
-// One second of mono 16-bit PCM at 1 kHz: silent until 0.6 s, audible after.
 function wav() {
   const bytes = Buffer.alloc(44 + 2_000);
   bytes.write("RIFF", 0);
@@ -83,7 +82,6 @@ function setup({ offset = 0.6, game = "soundcheck", phase = "answering", daily =
 }
 
 const dataBytes = async (response) => Buffer.from(await response.arrayBuffer()).readUInt32LE(40);
-// One 16-bit frame of rounding is allowed: the cutter rounds the cut length up.
 const aboutMs = (ms) => ({
   asymmetricMatch: (bytes) => bytes >= ms * 2 && bytes <= ms * 2 + 2,
   toString: () => `${ms} ms of audio`,
@@ -92,7 +90,6 @@ const aboutMs = (ms) => ({
 afterEach(() => vi.restoreAllMocks());
 
 describe("round audio during answering", () => {
-  // The audible part is 0.4 s. Stage 1 may play 40 ms, stage 2 80 ms, stage 3 all of it.
   it.each([
     [1_000, 80],
     [6_000, 160],

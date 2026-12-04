@@ -1,16 +1,12 @@
 export const LOCALES = Object.freeze(["en", "ru"]);
-export const DEFAULT_LOCALE = "en";
+const DEFAULT_LOCALE = "en";
 export const LOCALE_COOKIE = "queue_arcade_lang";
 export const LOCALE_COOKIE_MAX_AGE_SECONDS = 365 * 24 * 60 * 60;
 
-/** @param {unknown} value */
 export function isLocale(value) {
   return typeof value === "string" && LOCALES.includes(value);
 }
 
-/**
- * @param {string | null | undefined} header
- */
 export function localeFromAcceptLanguage(header) {
   if (typeof header !== "string") return DEFAULT_LOCALE;
   const ranked = header
@@ -26,10 +22,6 @@ export function localeFromAcceptLanguage(header) {
   return ranked.find((entry) => isLocale(entry.language))?.language ?? DEFAULT_LOCALE;
 }
 
-/**
- * @param {string | null | undefined} cookieValue
- * @param {string | null | undefined} acceptLanguage
- */
 export function resolveLocale(cookieValue, acceptLanguage) {
   return isLocale(cookieValue) ? cookieValue : localeFromAcceptLanguage(acceptLanguage);
 }

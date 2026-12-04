@@ -11,7 +11,7 @@ import {
 import { LIVE_ARCADE_MODES } from "@/lib/arcade-games.mjs";
 import { DEFAULT_GAME_ID, type GameId, type PublicGameInfo } from "@/lib/game-identity";
 
-export { DEFAULT_GAME_ID, GAME_IDS, isGameId, type GameId } from "@/lib/game-identity";
+export { DEFAULT_GAME_ID, isGameId, type GameId } from "@/lib/game-identity";
 
 export interface GameCatalog {
   id: GameId;
