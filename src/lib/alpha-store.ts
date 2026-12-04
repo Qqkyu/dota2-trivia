@@ -283,6 +283,11 @@ export async function cleanupAlphaStore() {
   await mutate(() => undefined);
 }
 
+export async function getAlphaSessionsSince(since: number): Promise<StoredAlphaSession[]> {
+  if (usesPostgres()) return (await postgresStore()).getAlphaSessionsSince(since);
+  return fileSessionsSince(since);
+}
+
 export async function deleteAlphaVisitor(voterId: string) {
   if (usesPostgres()) return (await postgresStore()).deleteAlphaVisitor(voterId);
   return fileDeleteVisitor(voterId);

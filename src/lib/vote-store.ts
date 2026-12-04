@@ -567,6 +567,11 @@ export async function getQuestionReviews(
   return fileGetQuestionReviews(gameId, questionRevisions);
 }
 
+export async function recordRoundVote(input: RoundVoteInput): Promise<Omit<VoteResult, "playerIdentity">> {
+  if (usesPostgres()) return (await postgresStore()).recordRoundVote(input);
+  return fileRecordRoundVote(input);
+}
+
 async function applyOutcome(outcome: PendingRoundOutcome) {
   const { recordPlayerRound } = await import("@/lib/account-store");
   const { recordAlphaSessionRound } = await import("@/lib/alpha-store");
@@ -599,7 +604,7 @@ async function replayOutcome(key: string) {
   else await apply();
 }
 
-async function replayPendingRoundOutcomes() {
+export async function replayPendingRoundOutcomes() {
   if (usesPostgres()) return;
   await runtime.writeQueue;
   const keys = Object.keys((await stateForRuntime()).pendingOutcomes ?? {});

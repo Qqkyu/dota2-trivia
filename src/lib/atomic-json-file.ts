@@ -2,7 +2,7 @@ import { mkdir, open, rename, unlink } from "node:fs/promises";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 
-class CommittedFileWriteError extends Error {
+export class CommittedFileWriteError extends Error {
   constructor(cause: unknown) {
     super("The store file was replaced, but its directory could not be synchronized.", { cause });
     this.name = "CommittedFileWriteError";

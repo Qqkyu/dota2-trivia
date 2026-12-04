@@ -7,6 +7,9 @@
     "scripts/party-bots.mjs",
     "scripts/visual-*.mjs",
     "src/lib/*.d.mts",
+    "src/lib/alpha-store.ts",
+    "src/lib/atomic-json-file.ts",
+    "src/lib/vote-store.ts",
     "verification/*/code-tables.mjs"
   ],
   "ignoreBinaries": ["mise", "ffmpeg", "openssl"]
