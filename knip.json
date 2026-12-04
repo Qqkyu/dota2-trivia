@@ -9,6 +9,7 @@
     "src/lib/*.d.mts",
     "src/lib/alpha-store.ts",
     "src/lib/atomic-json-file.ts",
+    "src/lib/store-maintenance.ts",
     "src/lib/vote-store.ts",
     "verification/*/code-tables.mjs"
   ],
