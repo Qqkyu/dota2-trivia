@@ -1,8 +1,8 @@
 # Launch status
 
-Updated 15 October 2026. This page replaces the old root `HANDOFF.md` and records the
-current deployment, what is left before a public soft launch, and local housekeeping.
-The October audit itself is summarized in [docs/audits/2026-10-06](audits/2026-10-06/README.md).
+Updated 15 October 2026. This page records the current deployment, what is left before a
+public soft launch, and local housekeeping. The October audit is archived on Git tag
+`launch-evidence-20261010` and in Git history.
 
 ## Git
 
