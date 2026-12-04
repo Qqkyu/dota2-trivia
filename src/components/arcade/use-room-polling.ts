@@ -40,7 +40,7 @@ export function useRoomPolling({
     if (phase === "lobby") return;
     const interval = window.setInterval(() => setNow(Date.now()), 100);
     return () => window.clearInterval(interval);
-  }, [phase]);
+  }, [phase, setNow]);
 
   useEffect(() => {
     if (phase === "lobby") return;
@@ -67,7 +67,7 @@ export function useRoomPolling({
       document.removeEventListener("visibilitychange", handleVisibility);
       document.removeEventListener("resume", wakeRoom);
     };
-  }, [phase, syncRoom]);
+  }, [phase, setNow, syncRoom]);
 
   useEffect(() => {
     if (phase !== "lobby") return;
@@ -108,7 +108,7 @@ export function useRoomPolling({
       window.clearInterval(interval);
       window.clearTimeout(boundary);
     };
-  }, [phase]);
+  }, [phase, setActivePlayers, setLobbyPulse]);
 
   useEffect(() => {
     const phaseDeadline =
@@ -160,6 +160,7 @@ export function useRoomPolling({
     lastSnapshotRequestedAt,
     phase,
     revealDeadline,
+    setNow,
     syncRoom,
   ]);
 }

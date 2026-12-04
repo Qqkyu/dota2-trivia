@@ -139,7 +139,7 @@ export function useSessionScore({
       }
       return true;
     },
-    [refreshShop],
+    [alphaSessionIdRef, playerIdentityRef, refreshShop, setLifetimeStats],
   );
 
   return {

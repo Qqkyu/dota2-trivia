@@ -273,10 +273,13 @@ export function useArcadeRoom({
     }
   }, []);
 
-  const setPhase = useCallback((nextPhase: GamePhase) => {
-    phaseRef.current = nextPhase;
-    setPhaseState(nextPhase);
-  }, []);
+  const setPhase = useCallback(
+    (nextPhase: GamePhase) => {
+      phaseRef.current = nextPhase;
+      setPhaseState(nextPhase);
+    },
+    [phaseRef],
+  );
 
   const setCrowd = useCallback((nextCrowd: CrowdResult) => {
     crowdRef.current = nextCrowd;
@@ -362,7 +365,25 @@ export function useArcadeRoom({
       }
       return changed;
     },
-    [loadAccount, sendAlphaSessionEvent, updateReportState, updateReportTarget],
+    [
+      alphaSessionFinishedRef,
+      alphaSessionIdRef,
+      loadAccount,
+      reportFocusRef,
+      resetShop,
+      runSavedRef,
+      scoreRef,
+      sendAlphaSessionEvent,
+      sessionResultsRef,
+      setCorrectCount,
+      setHistory,
+      setReportNotice,
+      setReportedReason,
+      setScore,
+      setStreak,
+      updateReportState,
+      updateReportTarget,
+    ],
   );
 
   const requestRoomSnapshot = useCallback(
@@ -461,7 +482,7 @@ export function useArcadeRoom({
         else if (!pickedCorrect) playSound(answerFeedbackKind(false));
       }
     },
-    [creditRound, playSound, setCrowd, setDeadline, setPhase],
+    [creditRound, currentQuestionRef, playSound, roundIdRef, setCrowd, setDeadline, setPhase],
   );
 
   const applyRoomSnapshot = useCallback(
@@ -645,10 +666,20 @@ export function useArcadeRoom({
     [
       adoptPlayerIdentity,
       creditRound,
+      currentQuestionRef,
+      feedbackPlayerRef,
       finalizeRound,
+      reportFocusRef,
+      reportTargetRef,
+      roundIdRef,
+      scrollToRoundRef,
       setCrowd,
       setDeadline,
       setPhase,
+      setReportedReason,
+      setRoundAudioClipIndex,
+      setRoundAudioPlayCount,
+      setRoundAudioState,
       updateReportState,
       updateReportTarget,
     ],
@@ -706,7 +737,7 @@ export function useArcadeRoom({
       setRevealDeadlineState(null);
       setPhase("lobby");
     },
-    [setDeadline, setPhase],
+    [currentQuestionRef, phaseRef, roundIdRef, setDeadline, setPhase],
   );
 
   const ignorePartyStart = useCallback(() => undefined, []);
@@ -797,11 +828,26 @@ export function useArcadeRoom({
       }
     },
     [
+      alphaSessionFinishedRef,
+      alphaSessionIdRef,
       applyRoomSnapshot,
+      currentQuestionRef,
       ensurePlayerId,
+      feedbackPlayerRef,
       playSound,
       requestRoomSnapshot,
+      resetShop,
+      roundIdRef,
+      runSavedRef,
+      scoreRef,
       sendAlphaSessionEvent,
+      sessionResultsRef,
+      setCorrectCount,
+      setHistory,
+      setReportNotice,
+      setReportedReason,
+      setScore,
+      setStreak,
       updateReportState,
       updateReportTarget,
     ],
@@ -923,7 +969,17 @@ export function useArcadeRoom({
         void syncRoom();
       }
     },
-    [adoptPlayerIdentity, ensurePlayerId, finalizeRound, resultVoterId, setCrowd, syncRoom],
+    [
+      adoptPlayerIdentity,
+      alphaSessionIdRef,
+      ensurePlayerId,
+      finalizeRound,
+      phaseRef,
+      resultVoterId,
+      roundIdRef,
+      setCrowd,
+      syncRoom,
+    ],
   );
 
   const chooseAnswer = useCallback(
@@ -949,7 +1005,7 @@ export function useArcadeRoom({
       setAnswerTimeLeft(timeLeft);
       void submitVote(answerIndex);
     },
-    [playSound, submitVote],
+    [currentQuestionRef, phaseRef, playSound, submitVote],
   );
 
   const chooseKeyedAnswer = useCallback(
@@ -987,7 +1043,7 @@ export function useArcadeRoom({
       setAnswerTimeLeft(timeLeft);
       void submitVote(answerIndex, { answerKey });
     },
-    [playSound, submitVote],
+    [currentQuestionRef, phaseRef, playSound, submitVote],
   );
 
   const returnToLobby = useCallback(
@@ -1047,10 +1103,15 @@ export function useArcadeRoom({
     },
     [
       ensurePlayerId,
+      feedbackPlayerRef,
       finishAlphaSession,
       loadAccount,
+      phaseRef,
+      roundIdRef,
+      scrollToRoundRef,
       setDeadline,
       setPhase,
+      setReportNotice,
       stopRoundAudio,
       updateReportState,
       updateReportTarget,
@@ -1101,7 +1162,7 @@ export function useArcadeRoom({
 
     window.addEventListener("popstate", handlePopState);
     return () => window.removeEventListener("popstate", handlePopState);
-  }, [returnToLobby, startRun]);
+  }, [phaseRef, returnToLobby, startRun]);
 
   useRoomPolling({
     phase,

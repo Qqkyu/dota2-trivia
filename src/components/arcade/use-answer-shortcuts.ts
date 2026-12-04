@@ -42,7 +42,7 @@ export function useAnswerShortcuts({
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [chooseAnswer]);
+  }, [chooseAnswer, currentQuestionRef, phaseRef]);
 
   useEffect(() => {
     if (!shouldBlockQuestionClipboard(phase)) return;

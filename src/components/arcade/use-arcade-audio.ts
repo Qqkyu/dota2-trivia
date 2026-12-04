@@ -64,12 +64,15 @@ export function useArcadeAudio({
 
   const playPickSound = useCallback(() => playSound("lock"), [playSound]);
 
-  const stopRoundAudio = useCallback((showReadyState = true) => {
-    roundAudioAbortRef.current?.abort();
-    roundAudioAbortRef.current = null;
-    for (const audio of roundAudioRefs.current) audio?.pause();
-    if (showReadyState && phaseRef.current === "answering") setRoundAudioState("ready");
-  }, []);
+  const stopRoundAudio = useCallback(
+    (showReadyState = true) => {
+      roundAudioAbortRef.current?.abort();
+      roundAudioAbortRef.current = null;
+      for (const audio of roundAudioRefs.current) audio?.pause();
+      if (showReadyState && phaseRef.current === "answering") setRoundAudioState("ready");
+    },
+    [phaseRef],
+  );
 
   useEffect(() => {
     const tab = claimAudioTab(() => {
@@ -193,7 +196,7 @@ export function useArcadeAudio({
         }
       })();
     },
-    [gameVolume, stopRoundAudio],
+    [currentQuestionRef, gameVolume, roundIdRef, setSoundEnabled, stopRoundAudio],
   );
 
   useEffect(() => {
@@ -358,6 +361,7 @@ export function useRoundAutoplay({
     playRoundAudio(false, isProgressiveAudioRound ? clueStage : 1);
   }, [
     activeRoundId,
+    autoPlayedAudioKeyRef,
     clueStage,
     currentQuestion,
     currentQuestion?.audio,
@@ -367,6 +371,7 @@ export function useRoundAutoplay({
     isSoundcheckRound,
     phase,
     playRoundAudio,
+    roundAudioRefs,
     soundEnabled,
   ]);
 

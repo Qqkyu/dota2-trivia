@@ -1,6 +1,6 @@
 import { categoryLabel } from "@/i18n/category";
 import clsx from "clsx";
-import { ChevronLeft, ChevronRight, Clock3 } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { splitAccent } from "@/i18n/format.mjs";
 import { useLocale } from "@/i18n/provider";
