@@ -24,9 +24,9 @@ Preconditions:
 
 - **Guest profile.** Run `$V open / --player prof1` and `$V click --player prof1 --role link --name "Profile"`. `state` shows the URL `/profile`. `<main>` has `data-authenticated="false"`, the heading is `Keep your streak.`, and the link `Sign in with Steam` exists.
 - **Steam entry.** Read where the link goes without leaving the site. Run `$V eval --player prof1 "document.querySelector('[data-testid=steam-sign-in]').href"`. The value is `<run url>/api/auth/steam?returnTo=%2Fprofile`. Then run `curl -s -o /dev/null -w '%{http_code} %{redirect_url}\n' '<that URL>'`. Expect a redirect to `https://steamcommunity.com/openid/login`.
-- **Privacy.** Run `$V click --player prof1 --role link --name "Privacy"`. The headings include `Privacy, without fog.`, `Who is responsible`, `What stays in your browser` and `What the server stores`.
+- **Privacy.** Run `$V click --player prof1 --role link --name "Privacy"`. The headings include `Privacy, without fog.`, `Who is responsible`, `What stays in your browser` and `What the server stores`. Take the proof now, before the next step leaves the page: `$V aria --player prof1 --out profile/privacy.aria.txt` and `$V shot --player prof1 --out profile/privacy.png --full`.
 - **Question stats.** Run `$V open / --player prof1` and `$V click --player prof1 --role link --name "Question stats"`. The URL is `/calibration`, `<main>` has `data-testid="calibration-dashboard"`, and the heading is `Question calibration`. The region `Calibration overview` counts the answers and reports this run made. Choose `Reported` in the group `Calibration filter`. The list shows each question that a player reported, for example after the report step in `public-room.md`.
-- **Proof.** Run `$V aria --player prof1 --out profile/privacy.aria.txt` and `$V shot --player prof1 --out profile/privacy.png --full`.
+- **Proof.** Keep the privacy snapshot and screenshot, and run `$V aria --player prof1 --out profile/calibration.aria.txt` on Question stats.
 
 ## Gotchas
 
@@ -35,7 +35,7 @@ Preconditions:
 - Do not click `Sign in with Steam` in the browser. The page leaves for steamcommunity.com, and the player is no longer on the run.
 - The lobby's `Sign in with Steam` goes to `/api/auth/steam?returnTo=%2F`. Only the profile's link uses `returnTo=%2Fprofile`.
 - A signed-in player sees an avatar link `[data-testid=profile-action]` to `/profile` in the lobby's account slot. A guest sees `Sign in with Steam` there, and reaches `/profile` through the footer link `Profile`.
-- On `/profile` and `/privacy`, the footer shows the current page as plain text, not a link.
-- A guest reads a shared Question stats snapshot. The server builds a new one only when the last one is more than 30 s old and the public room is in a reveal. A report or answer from the last 30 s can be missing. To see it, wait 30 s, then load the page during a reveal (`$V wait --player room1 --phase reveal`).
+- On `/profile`, `/privacy` and `/calibration`, the footer shows the current page as plain text, not a link.
+- A guest reads a shared Question stats snapshot. The first load after the server starts builds one at any time. After that, the server builds a new one only when the last one is more than 30 s old and the public room is in the first 5 s of a reveal. A report or answer from the last 30 s can be missing. To see it, wait 30 s, then load the page right after a reveal starts (`$V wait --player room1 --phase reveal`, then `open /calibration` at once).
 - The run is a production build, so a guest can load `/calibration` only 20 times a minute per address and 60 times a minute in total. The run trusts no proxy header, so every player and every `curl` share one address: 20 loads a minute for the whole run. After that, `<main>` has `data-testid="calibration-busy"` and the heading `Calibration Lab is busy.` Every `curl` of the page counts. Wait a minute to load it again.
 - `/ops` and the review controls on `/calibration` need a signed-in Steam account on the reviewer list. A guest gets the sign-in gate on `/ops`. Report them as not verified.
