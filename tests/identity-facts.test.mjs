@@ -3,8 +3,6 @@ import { describe, expect, it } from "vitest";
 
 const questions = JSON.parse(readFileSync(new URL("../src/data/questions.generated.json", import.meta.url), "utf8"));
 
-// Independent facts checked against Valve hero data and the pinned Dotabase game extract on 2026-10-06.
-// Hidden controls are included under their native hero, not the unit that performs their effect.
 const expectedAbilities = {
   abaddon_aphotic_shield: ["npc_dota_hero_abaddon", "Abaddon", "Aphotic Shield"],
   abyssal_underlord_pit_of_malice: ["npc_dota_hero_abyssal_underlord", "Underlord", "Pit of Malice"],

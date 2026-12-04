@@ -1,7 +1,4 @@
 #!/usr/bin/env node
-// `pnpm test`: run Vitest with a real PostgreSQL 17, so the database suites run instead of skipping.
-// When TEST_DATABASE_URL and LAUNCH_DATABASE_TEST_URL are set (CI, or your own disposable database), use them.
-// Otherwise start a throwaway local cluster and delete it after the run, also after a failure or Ctrl-C.
 import { execFile, spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { mkdtemp, open, readFile, rm, writeFile } from "node:fs/promises";
@@ -73,7 +70,6 @@ async function startCluster(binDir, directory) {
   const port = await freePort();
   const logPath = join(directory, "server.log");
   const log = await open(logPath, "a");
-  // Durability is off because the cluster is deleted after the run.
   server = spawn(
     bin("postgres"),
     ["-D", data, "-h", "127.0.0.1", "-p", String(port), "-k", "", "-c", "fsync=off", "-c", "full_page_writes=off"],
@@ -133,7 +129,6 @@ try {
   const args = fullRun ? ["--reporter=default", "--reporter=json", `--outputFile.json=${reportPath}`] : vitestArgs;
   const result = await run(process.execPath, [vitest, "run", ...args], { env, stdio: "inherit" });
   process.exitCode = result.code ?? 1;
-  // A full run must not skip a test. A skipped database suite is how stale tests passed the local gate before.
   if (fullRun && result.code === 0) {
     const missed = testsThatDidNotRun(JSON.parse(await readFile(reportPath, "utf8")));
     if (missed.length) {

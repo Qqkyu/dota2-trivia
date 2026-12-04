@@ -49,8 +49,6 @@ record(
   source.upgrades.length >= 80,
   `Aghanim's Lab needs at least 80 reviewed upgrades (found ${source.upgrades.length}).`,
 );
-// The last clue shows the ability name. When it is also the hero's name, the round names its answer (#77),
-// so generate-aghanim.mjs leaves that upgrade out of the catalog.
 const namesItsHero = (upgrade) =>
   upgrade.abilityName.toLowerCase() === heroesByKey.get(upgrade.heroKey)?.name.toLowerCase();
 const questionId = (upgrade) =>

@@ -1,9 +1,5 @@
 #!/usr/bin/env node
 
-/**
- * Opens the party picker and fails if a format preview is clipped.
- */
-
 import { spawn } from "node:child_process";
 import { CHROME_BINARY } from "./lib/chrome-binary.mjs";
 import { firstPartyRequests } from "./lib/first-party-requests.mjs";
@@ -37,9 +33,7 @@ async function waitJson(url, timeout = 15_000) {
     try {
       const response = await fetch(url);
       if (response.ok) return await response.json();
-    } catch {
-      // Chrome is still binding.
-    }
+    } catch {}
     await delay(100);
   }
   throw new Error(`Chrome debug HTTP did not open at ${url}`);
@@ -136,14 +130,10 @@ let browser = null;
 async function cleanup() {
   try {
     page?.socket.close();
-  } catch {
-    // gone
-  }
+  } catch {}
   try {
     browser?.socket.close();
-  } catch {
-    // gone
-  }
+  } catch {}
   await stopChrome(chrome, userDataDir);
 }
 
@@ -183,8 +173,6 @@ try {
   await page.send("Runtime.enable");
   await page.send("Network.enable");
   await page.send("Page.navigate", { url: `${appUrl}/profile?recordsPreview=short` });
-  // Wait for a stage that has laid out, not merely one that exists: on a busy
-  // machine the first stage measured 0 px once per gate and failed the run.
   await page.waitFor(
     `(() => { const stage = document.querySelector('[data-testid^="format-preview-stage-"]'); return Boolean(stage) && stage.getBoundingClientRect().height > 0; })()`,
   );

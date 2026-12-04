@@ -1,14 +1,4 @@
 #!/usr/bin/env node
-/**
- * Synthetic LOCAL load only. Start a separate production server and empty store.
- * CAPACITY_ISOLATED=1 APP_URL=http://127.0.0.1:3313 node scripts/check-capacity.mjs
- * Add --full for ten rounds across the 1/20/50/100-seat matrix and mixed traffic.
- * --busy-chat rotates 10% of each party through chat each round, up to 10 messages.
- * --players=N sets the small-party size from one to 100; it cannot be combined with --full.
- * The server must use ARCADE_TRUST_PROXY=x-real-ip; addresses below are test inputs.
- * Uses the UI cadence: one-second private membership, five-second active rounds.
- * This is an HTTP/DB capacity check, not a browser or hosting-capacity benchmark.
- */
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
@@ -201,8 +191,6 @@ function expectedPoints(question, round, vote, correct, correctCount, total) {
 }
 async function mediaRead(scenario, snapshot) {
   if (!scenario.media) return;
-  // A browser cancels clue requests when the answering clock ends. Do not start
-  // a new probe from a snapshot taken just before that transition.
   if (snapshot.round.answerDeadline - Date.now() < 2000) {
     scenario.mediaSkippedNearDeadline = (scenario.mediaSkippedNearDeadline ?? 0) + 1;
     return;
@@ -355,8 +343,6 @@ async function playRounds(scenario) {
       scenario.maxMessageCount = Math.max(scenario.maxMessageCount, board.privateRoom.messages.length);
     }
     await mediaRead(scenario, initial);
-    // The final player deliberately misses the reveal. The next answering read
-    // must recover that player's committed result without submitting a new vote.
     const returningIndex = scenario.size > 1 && index % 2 === 0 ? scenario.size - 1 : -1;
     if (returningIndex >= 0) scenario.players[returningIndex].pausedUntil = initial.round.revealDeadline + 150;
     let nextPoll = initial.round.startedAt + 5_000;
@@ -435,8 +421,6 @@ async function playRounds(scenario) {
     }
     const late = await request(scenario, host, "/api/votes", { method: "POST", body: answers[0], expected: [409] });
     assert.match(late.payload.error, /closed|moved on/i);
-    // Each real client warms the next audio source once it sees the reveal.
-    // Do not delay its next round poll while a shared source warms.
     for (const [playerIndex, player] of scenario.players.entries()) {
       if (playerIndex === returningIndex) continue;
       const query = new URLSearchParams({ roundId: initial.round.id, playerId: player.id });
@@ -581,7 +565,6 @@ const cases = full
 if (full) {
   cases.push(cohort("mixed-party-a", 50, "nat", 20));
   cases.push(cohort("mixed-party-b", 50, "nat", 20));
-  // Same source address, different identities and codes for the shared-NAT case.
   cases.at(-1).code += "B";
   cases.at(-1).players.forEach((player) => {
     player.id += "b";

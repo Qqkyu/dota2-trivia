@@ -1,7 +1,3 @@
-// `DAMAGE:` is only a display header in Valve/OpenDota data. It can mean
-// direct damage, DPS, bonus attack damage, a percentage, or damage from one
-// part of a multi-part spell. Keep this list explicit so a new tooltip field
-// can never silently become a misleading trivia question.
 export const DAMAGE_QUESTION_FACTS = Object.freeze({
   ancient_apparition_chilling_touch: {
     attributeKey: "damage",

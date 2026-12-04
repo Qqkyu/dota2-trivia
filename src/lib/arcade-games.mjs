@@ -115,12 +115,10 @@ const ROUND_GAME_BY_FORMAT = Object.freeze({
   flashback: "flashback",
 });
 
-/** @param {{ kind?: string } | null | undefined} question */
 export function roundFormatForQuestion(question) {
   return ROUND_FORMAT_BY_KIND[question?.kind] ?? null;
 }
 
-/** @param {string} format */
 export function roundGameForFormat(format) {
   return ROUND_GAME_BY_FORMAT[format] ?? null;
 }
@@ -135,7 +133,6 @@ export function formatsForRoundGames(games) {
   return formats.length > 0 ? formats : [...PUBLIC_ROUND_FORMATS];
 }
 
-/** @param {number} length @param {number} [offset] */
 export function publicRoundFormatRotation(length, offset = 0) {
   if (length <= 0) return [];
   const normalizedOffset = Math.max(0, Math.floor(offset));

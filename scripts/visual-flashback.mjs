@@ -420,7 +420,6 @@ await evaluate(`(() => {
   slider.dispatchEvent(new Event("input", { bubbles: true }));
   return true;
 })()`);
-// Releasing the thumb must not lock the year any more; only Lock (or Enter) does.
 await evaluate(`(() => {
   const slider = document.querySelector('[data-testid="flashback-year-slider"]');
   slider?.dispatchEvent(new PointerEvent("pointerup", { bubbles: true }));

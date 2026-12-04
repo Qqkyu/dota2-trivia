@@ -82,7 +82,6 @@ function validateDatabaseLabels(schema, applicationName) {
   }
 }
 
-/** Keep legacy CLI schema labels explicit without accepting arbitrary startup options. */
 export function normalizeDatabaseCliConnection(connectionString, { schema, applicationName } = {}) {
   let url;
   try {
@@ -125,18 +124,14 @@ export function connectDatabase(connectionString, schema = "public", application
   });
 }
 
-/** Secrets stay in the child environment, never its arguments or returned errors. */
 export async function runPostgresTool(name, args, { connectionString, outputFd, captureOutput = false } = {}) {
   const binary = process.env.PG_BIN_DIR ? path.join(process.env.PG_BIN_DIR, name) : name;
   const env = { ...process.env };
-  // libpq has destination overrides such as PGHOSTADDR that postgres.js does not use.
-  // The explicit URL must select the same server for preflight and the native client.
   for (const key of Object.keys(env)) if (key.startsWith("PG")) delete env[key];
   env.PGCONNECT_TIMEOUT = "10";
   env.PGPASSFILE = process.platform === "win32" ? "NUL" : "/dev/null";
   if (connectionString) {
     const config = parseDatabaseConnection(connectionString);
-    // PGDATABASE is a database name, not a connection URI. libpq does not expand a URI from it.
     env.PGHOST = config.host;
     env.PGPORT = String(config.port);
     env.PGDATABASE = config.database;
@@ -144,12 +139,10 @@ export async function runPostgresTool(name, args, { connectionString, outputFd, 
     env.PGPASSWORD = config.password;
     env.PGCONNECT_TIMEOUT = String(config.timeout);
     env.PGTARGETSESSIONATTRS = config.target;
-    // Both clients verify the server certificate. "require" is deliberately stricter here.
     env.PGSSLMODE = config.ssl ? "verify-full" : "disable";
     if (config.ssl) env.PGSSLROOTCERT = "system";
     env.PGAPPNAME = `queue-arcade-${name}`;
     if (name === "pg_restore" && args.includes("--dbname=")) {
-      // Supply only the database name in this argument; the credentials stay in the environment.
       const dbname = env.PGDATABASE.replaceAll("\\", "\\\\").replaceAll("'", "\\'");
       args = args.map((arg) => (arg === "--dbname=" ? `--dbname=dbname='${dbname}'` : arg));
     }
@@ -183,7 +176,6 @@ async function fileHash(filename) {
   return hash.digest("hex");
 }
 
-/** Read all app rows in a stable order without holding their JSON in memory. */
 export async function databaseInventory(sql) {
   await sql`SET LOCAL TIME ZONE 'UTC'`;
   await sql`SET LOCAL DateStyle = 'ISO, YMD'`;
@@ -208,8 +200,6 @@ export async function databaseInventory(sql) {
     `;
     const hash = createHash("sha256");
     let rows = 0;
-    // Sorting the canonical row text also works for tables without a primary key.
-    // PostgreSQL can spill this sort to disk; the Node process streams one batch at a time.
     for await (const batch of sql`
       SELECT row_to_json(t)::text AS serialized FROM ${sql(schema)}.${sql(name)} t
       ORDER BY row_to_json(t)::text COLLATE "C"
@@ -233,7 +223,6 @@ async function syncFile(filename) {
   }
 }
 
-/** Create a new private directory; manifest.json is written only after the complete dump. */
 export async function backupDatabase({
   connectionString,
   outputDirectory,
@@ -243,7 +232,6 @@ export async function backupDatabase({
   const sourceIdentity = connectionIdentity(connectionString);
   const directory = path.resolve(outputDirectory);
   const startedAt = Date.now();
-  // mkdir without recursive reserves this path and refuses any existing backup.
   await mkdir(directory, { mode: 0o700 });
   let sql;
   try {
@@ -303,7 +291,6 @@ export async function backupDatabase({
       elapsedMs: Date.now() - startedAt,
     };
   } catch (error) {
-    // Only remove the new directory reserved by this call. Existing paths never reach here.
     await rm(directory, { recursive: true, force: true });
     throw error;
   } finally {
@@ -363,7 +350,6 @@ async function assertEmptyRestoreTarget(sql) {
   if (objects.length) throw backupError("RESTORE_TARGET_NOT_EMPTY");
 }
 
-/** Restore only into an empty isolated database. The caller supplies the migration owner. */
 export async function restoreDatabase({ connectionString, inputDirectory }) {
   if (!connectionString) throw backupError("RESTORE_DATABASE_URL_REQUIRED");
   const targetIdentity = connectionIdentity(connectionString);
@@ -381,8 +367,6 @@ export async function restoreDatabase({ connectionString, inputDirectory }) {
     `;
     if (clients) throw backupError("RESTORE_TARGET_IN_USE");
     const existingSchemas = await sql`SELECT nspname FROM pg_namespace WHERE nspname = ${manifest.schema}`;
-    // pg_dump -n includes CREATE SCHEMA public. A newly created database already has it.
-    // Keep the existing empty schema and its owner/grants. Do not drop it or require database CREATE.
     let restoreListDirectory;
     try {
       const args = ["--dbname=", "--single-transaction", "--no-owner", "--no-acl", "--exit-on-error"];
@@ -395,7 +379,6 @@ export async function restoreDatabase({ connectionString, inputDirectory }) {
         await writeFile(restoreList, `${schemaEntries.join("\n")}\n`, { mode: 0o600, flag: "wx" });
         args.push(`--use-list=${restoreList}`);
       }
-      // The helper replaces this marker with a database-only argument, keeping credentials private.
       await runPostgresTool("pg_restore", [...args, filename], { connectionString });
     } finally {
       if (restoreListDirectory) await rm(restoreListDirectory, { recursive: true, force: true });

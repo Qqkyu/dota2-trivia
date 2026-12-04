@@ -17,7 +17,6 @@ const questionFiles = [
 const questions = (
   await Promise.all(questionFiles.map((file) => readFile(join(root, "src", "data", file), "utf8").then(JSON.parse)))
 ).flat();
-// Include every selectable hero and shop item, even when no current clue uses its image.
 for (const file of ["hero-picker.json", "shopkeeper-catalog.json"]) {
   const catalog = JSON.parse(await readFile(join(root, "src", "data", file), "utf8"));
   questions.push(

@@ -4,8 +4,6 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { publicQuestionForRound } from "../src/lib/public-question.mjs";
 
-// Recorded from Valve's hero data on 2026-10-06, independently of the question generator.
-// Each tuple is hero ID, hero name, ability key, ability name, upgrade item, and upgrade mode.
 const valveFacts = {
   npc_dota_hero_antimage: [1, "Anti-Mage", "antimage_blink", "Blink", "scepter", "existing"],
   npc_dota_hero_axe: [2, "Axe", "axe_counter_helix", "Counter Helix", "scepter", "existing"],
@@ -158,7 +156,6 @@ const valveRoot = process.env.DOTA_VALVE_HERO_DATA_ROOT;
 describe("Aghanim facts reviewed against Valve data", () => {
   it("keeps every correct hero, ability name, and upgrade type from the primary source", () => {
     expect(source.upgrades.map((record) => record.heroKey).sort()).toEqual(Object.keys(valveFacts).sort());
-    // Doom's Scepter upgrades Doom: its last clue would name the answer (#77), so it has no question.
     expect(questions).toHaveLength(
       Object.values(valveFacts).filter(([, heroName, , abilityName]) => abilityName !== heroName).length,
     );

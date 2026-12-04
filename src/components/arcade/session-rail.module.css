@@ -55,7 +55,6 @@
   color: #e2b558;
 }
 
-/* One item per row, so a full name like "Double Damage" always fits. */
 .shop {
   display: grid;
   gap: 8px;
@@ -123,7 +122,6 @@
   padding: 15px;
 }
 
-/* Presence stays stable while answers arrive; the split takes this slot at reveal. */
 .roomCard {
   display: grid;
   min-height: 92px;

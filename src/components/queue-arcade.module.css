@@ -1152,7 +1152,6 @@
   filter: saturate(0.65);
 }
 
-/* At reveal only the correct pick and your pick stay lit. */
 .heroPicker[data-phase="reveal"] button[data-state="idle"] {
   opacity: 0.28;
   filter: saturate(0.5);
@@ -1430,12 +1429,10 @@
   }
 }
 
-/* Locked board: search packs matches but must not resize the shop. */
 .shopkeeperGroups {
   display: grid;
   height: 224px;
   gap: 7px;
-  /* All six groups fit down to about a 1040px window; below that this box scrolls. */
   grid-template-columns: repeat(6, minmax(104px, 1fr));
   padding: 9px;
   overflow: auto;
@@ -2138,7 +2135,6 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
-/* Past choices use a shorter layout; timed answering controls do not change. */
 @media (max-width: 680px) {
   .gameStage[data-game="trivia"][data-phase="reveal"] .roundHeader {
     position: sticky;
@@ -2338,7 +2334,6 @@
   border-color: rgba(118, 198, 138, 0.64);
 }
 
-/* Hover only where a pointer can hover; touch must never paint an answer before a tap. */
 @media (hover: hover) {
   .fogAnswers .answer:hover {
     border-color: rgba(107, 196, 173, 0.4);
@@ -2675,7 +2670,6 @@
   text-transform: uppercase;
 }
 
-/* A zero never wears the reward colour. */
 .pointsAward[data-award="none"] small,
 .pointsAward[data-award="none"] strong {
   color: var(--faint);
@@ -2720,7 +2714,6 @@
   }
 }
 
-/* The primary clue owns the width; later slots retain their size through unlocks. */
 .spellQuestion .clueList,
 .aghanimQuestion .clueList {
   width: 100%;
@@ -2821,7 +2814,6 @@
   }
 }
 
-/* All four practice answers fit inside the shared lesson stage. */
 .entryWait .entryWaitChoiceBoard .questionBlock {
   height: auto;
   min-height: 0;
@@ -3674,10 +3666,6 @@
   }
 }
 
-/* The one focus ring for every control in the arcade. Component rules may
-   change borders, backgrounds, or transforms on focus, but they must not set
-   outline, or keyboard users lose the ring. Composite text fields (shop and
-   hero search) move the ring to their container in their own modules. */
 .shell :is(button, a, input):focus-visible {
   outline: 2px solid var(--gold);
   outline-offset: 3px;

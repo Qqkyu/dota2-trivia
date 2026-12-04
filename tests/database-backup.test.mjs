@@ -168,7 +168,6 @@ describe.skipIf(!databaseUrl)("PostgreSQL snapshot backup and isolated restore",
       for (let index = 1; !stop && index < 200; index += 1) await answer(user, index);
     });
     const outputDirectory = path.join(directory, "snapshot");
-    // These destination and connection overrides must not redirect either client.
     vi.stubEnv("PGHOSTADDR", "127.0.0.2");
     vi.stubEnv("PGSERVICE", "a-service-that-does-not-exist");
     vi.stubEnv("PGOPTIONS", "-c search_path=wrong_schema");
@@ -187,7 +186,7 @@ describe.skipIf(!databaseUrl)("PostgreSQL snapshot backup and isolated restore",
     expect((await stat(outputDirectory)).mode & 0o777).toBe(0o700);
     expect((await stat(path.join(outputDirectory, "backup.dump"))).mode & 0o777).toBe(0o600);
     const { manifest } = await readBackup(outputDirectory);
-    await target.end(); // The restore guard requires no other clients.
+    await target.end();
     target = undefined;
     const restored = await restoreDatabase({ connectionString: targetUrl, inputDirectory: outputDirectory });
     expect(restored.verified).toBe(true);

@@ -1,17 +1,3 @@
-/**
- * Builds the Russian text of the question catalog.
- *
- * The catalog repeats a few sentence patterns with different names and numbers, so
- * `src/data/i18n/ru.units.json` stores one translation per pattern (`templates`) and one per
- * hand-written line (`prose`). This script applies them and writes
- * `src/data/i18n/questions.ru.json`, a sparse overlay keyed by question ID.
- *
- *   node scripts/build-question-locale.mjs            build; fails on a missing unit
- *   node scripts/build-question-locale.mjs --check    fail if the overlay is out of date
- *   node scripts/build-question-locale.mjs --missing=<file>  list the units still to translate
- *
- * After a data sync, `--missing` lists only the lines that are new.
- */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 
 const UNITS_PATH = "src/data/i18n/ru.units.json";
@@ -36,7 +22,6 @@ export function loadQuestions() {
   });
 }
 
-/** Names stay in English in the Russian client, so they are slots, never translated. */
 function catalogNames(questions, known = []) {
   const names = new Set(known);
   const add = (value) => {
@@ -65,10 +50,8 @@ function nameMatcher(names) {
   return new RegExp(`(?<![\\p{L}\\p{N}])(?:${names.map(escapeRegExp).join("|")})(?![\\p{L}\\p{N}]|,\\d)`, "gu");
 }
 
-// A patch number ("7.41f", "patch 7.33") and a year stay as written.
 const NUMBER = /(?<![\p{L}\d.,])(?<!patch )(?<!Patch )\d[\d,.]*(?<![.,])(?=[sg]\b|[^\p{L}\d]|$)/gu;
 
-/** 1,234.5 in English is 1 234,5 in Russian. */
 function russianNumber(value) {
   if (/^(?:19|20)\d\d$/.test(value)) return value;
   return value.replace(/,/g, " ").replace(/\./g, ",");
@@ -76,7 +59,6 @@ function russianNumber(value) {
 
 const QUOTED = /“([^”]+)”/g;
 
-/** One line as a pattern: quoted lines, longer known lines, names and numbers become slots. */
 function slotify(text, { matcher, longLines }) {
   const slots = {};
   let index = 0;

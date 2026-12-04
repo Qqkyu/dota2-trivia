@@ -243,14 +243,6 @@ export function useArcadeAudio({
   };
 }
 
-/**
- * Keeps the audio output open while a round is live. Bluetooth speakers and
- * some USB devices drop their link after a few seconds of silence and swallow
- * the first few hundred milliseconds of the next sound, which is the whole pick
- * click. A running AudioContext rendering digital silence adds nothing to the
- * mix the sound check records; it only stops the device from sleeping between
- * cues. It is not a media element, so the per-voice tap never sees it.
- */
 function useOutputKeepAlive({ phase, soundEnabled }: { phase: GamePhase; soundEnabled: boolean }) {
   const mode = useSyncExternalStore(subscribeKeepAliveMode, keepAliveMode, () => "tone");
   const active = phase !== "lobby" && soundEnabled && mode !== "off";
@@ -276,11 +268,6 @@ function useOutputKeepAlive({ phase, soundEnabled }: { phase: GamePhase; soundEn
           audioProbe.keepAlive = `${created.state} (${mode})`;
           recordAudioEvent("keepalive", { state: created.state, mode });
         });
-        // Some Bluetooth speakers idle their amplifier on a silent signal and
-        // swallow the next sound's start, so by default the loop carries a 20 Hz
-        // sine at -54 dBFS: below what a speaker can reproduce (white noise at
-        // this level was an audible hiss), under 0.1% of a cue's energy, and
-        // within the floor the native sound check budgets for.
         const silence = context.createBufferSource();
         const buffer = context.createBuffer(1, context.sampleRate, context.sampleRate);
         if (mode === "tone") {

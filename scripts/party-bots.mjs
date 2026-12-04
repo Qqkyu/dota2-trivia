@@ -1,16 +1,3 @@
-/**
- * Fill a private party with labeled test bots ("Bot 1", "Bot 2", ...).
- *
- *   node scripts/party-bots.mjs --code=ABCD --bots=5 [--minutes=30] [--url=https://queuearcade.com]
- *
- * Create the party in the browser first, run this, then press Start as the host.
- * Each bot joins, stays present, and answers about 85% of rounds with a random
- * answer at a random time. Ctrl-C (or the time limit) makes every bot leave.
- *
- * Private parties only: party votes never count toward the public room, question
- * calibration, profiles or alpha sessions. All bots share this machine's address,
- * so the server's per-address limits stay in force.
- */
 import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { smokeVoteAnswer } from "./smoke-fixtures.mjs";

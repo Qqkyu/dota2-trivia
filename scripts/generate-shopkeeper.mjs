@@ -137,9 +137,6 @@ const UPGRADE_PATHS = [
   ["invis_sword", "silver_edge"],
 ];
 
-// The group names and item order mirror dota/scripts/shops.txt. The file is
-// compiled into Valve's VPKs, so we keep the audited layout here and validate
-// every item against the same live-client constants used for the questions.
 const SHOP_CATALOG_GROUPS = [
   {
     key: "consumables",

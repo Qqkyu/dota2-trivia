@@ -3,37 +3,20 @@ export const SHOP_ITEMS = Object.freeze({
   rune: Object.freeze({ price: 200, payout: 400 }),
 });
 
-/** @param {string | null | undefined} roundId */
 export function roundNumberFromId(roundId) {
   const match = /:round:(\d+)(?::|$)/.exec(roundId ?? "");
   return match ? Number(match[1]) : null;
 }
 
-/**
- * @typedef {{ item: "aegis" | "rune", firstCoveredRound: number }} ShopPurchase
- * @typedef {{ id: string, correct: boolean, points: number }} ShopRoundResult
- */
-
-/**
- * @param {"aegis" | "rune"} item
- * @param {string} boughtInRoundId
- * @returns {ShopPurchase | null}
- */
 export function shopPurchase(item, boughtInRoundId) {
   const boughtIn = roundNumberFromId(boughtInRoundId);
   return boughtIn === null ? null : { item, firstCoveredRound: boughtIn + 1 };
 }
 
-/**
- * @param {ShopRoundResult[]} records the run's results, oldest first
- * @param {ShopPurchase[]} purchases
- */
 export function goldShopState(records, purchases) {
-  /** @type {Array<ShopPurchase & { usedOn: string | null }>} */
   const shields = purchases
     .filter((purchase) => purchase.item === "aegis")
     .map((purchase) => ({ ...purchase, usedOn: null }));
-  /** @type {Array<ShopPurchase & { settledOn: string | null, won: boolean }>} */
   const runes = purchases
     .filter((purchase) => purchase.item === "rune")
     .map((purchase) => ({ ...purchase, settledOn: null, won: false }));
@@ -71,10 +54,6 @@ export function goldShopState(records, purchases) {
   };
 }
 
-/**
- * @param {ReturnType<typeof goldShopState>} state
- * @param {"aegis" | "rune"} item
- */
 export function canBuyShopItem(state, item) {
   if (item === "aegis" && state.aegisReady) return false;
   if (item === "rune" && state.runeActive) return false;

@@ -1,5 +1,3 @@
-// Inside the container: make the host's app answer on the same 127.0.0.1 address,
-// so the page keeps its origin (and its secure context), then run the check.
 import { spawn } from "node:child_process";
 import { connect, createServer } from "node:net";
 

@@ -6,11 +6,6 @@ export async function loadAbilityTextOverrides() {
   return JSON.parse(await readFile(ABILITY_TEXT_OVERRIDES_URL, "utf8"));
 }
 
-/**
- * Fill blank upstream descriptions from the hand-written file. Real OpenDota
- * text always wins; an override that is no longer needed is reported as
- * stale so the file can be trimmed. Keys starting with "$" are notes.
- */
 export function applyAbilityTextOverrides(abilitiesByKey, overrides) {
   const filled = [];
   const stale = [];

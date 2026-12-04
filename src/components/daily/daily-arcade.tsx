@@ -411,7 +411,6 @@ export function DailyArcade({ siteUrl }: { siteUrl: string }) {
         }
       });
     return () => controller.abort();
-    // `day` changes identity on each save; the round depends only on these values.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [today, nextSlot, stage, revealSlot, attempt]);
 

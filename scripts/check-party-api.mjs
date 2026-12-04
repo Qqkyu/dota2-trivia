@@ -1,10 +1,5 @@
 #!/usr/bin/env node
 
-/**
- * Party API checks without a browser: Echo Hunt audio must play inside a
- * private room, and only party members may chat or vote there.
- */
-
 import { randomUUID } from "node:crypto";
 
 const appUrl = (process.env.APP_URL ?? "http://localhost:3000").replace(/\/$/, "");

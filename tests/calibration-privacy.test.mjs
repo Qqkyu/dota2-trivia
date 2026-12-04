@@ -52,8 +52,6 @@ function review(question, signalStatusAtReview) {
   };
 }
 
-// Two stores with the same answer totals and reports. Only who was right differs:
-// out of band against in band, and a review taken at a different accuracy signal.
 const worlds = {
   easyFirst: {
     stats: [stats(questions[0], 40), stats(questions[1], 0), stats(questions[2], 40)],

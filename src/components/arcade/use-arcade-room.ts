@@ -268,9 +268,7 @@ export function useArcadeRoom({
         return;
       accountRef.current = next;
       setAccount(next);
-    } catch {
-      // A temporary profile failure does not change the server's session cookie.
-    }
+    } catch {}
   }, []);
 
   const setPhase = useCallback(

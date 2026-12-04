@@ -6,7 +6,6 @@ import postgresEsm from "postgres";
 
 const postgres = process.env.POSTGRES_MODULE === "cjs" ? createRequire(import.meta.url)("postgres") : postgresEsm;
 
-// Parent tests provide a disposable database explicitly. Never load app credentials.
 const databaseUrl = process.env.TEST_DATABASE_URL;
 assert(databaseUrl, "TEST_DATABASE_URL is required");
 const mode = process.argv[2] ?? "transaction";
@@ -38,7 +37,6 @@ let backendPid;
 async function interruptibleQuery(connection) {
   [{ pid: backendPid }] = await connection`SELECT pg_backend_pid() AS pid`;
   const pending = connection`SELECT pg_sleep(60)`.execute();
-  // Observe the real server query before the parent interrupts it.
   const blocked = (async () => {
     const deadline = Date.now() + 5000;
     while (Date.now() < deadline) {
@@ -83,7 +81,6 @@ try {
   const [recovered] = await sql`SELECT 1 AS value, pg_backend_pid() AS pid`;
   assert.equal(recovered.value, 1);
   assert.notEqual(recovered.pid, backendPid);
-  // An asynchronous driver exception must remain fatal, including after promise rejection.
   await new Promise((resolve) => setTimeout(resolve, 100));
   emit({ event: "result", ok: true, recovered: true, mode, disruption, interruption });
 } finally {

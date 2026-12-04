@@ -1,6 +1,4 @@
-import { readFile } from "node:fs/promises";
-import { checkFileStoreWritable, commitJsonState } from "@/lib/atomic-json-file";
-import path from "node:path";
+import { checkFileStoreWritable, commitJsonState, readUtf8File, resolveDataFilePath } from "@/lib/atomic-json-file";
 import { ALPHA_SESSION_RETENTION_DAYS, summarizeAlphaSessions } from "@/lib/alpha-analytics.mjs";
 import { withExistingAccount } from "@/lib/account-store";
 import { anonymousVoterHash } from "@/lib/voter-hash";
@@ -56,9 +54,7 @@ function configuredRetentionDays() {
 }
 
 function configuredFilePath() {
-  const configured = process.env.ARCADE_ALPHA_DATA_FILE?.trim();
-  if (configured && path.isAbsolute(configured)) return configured;
-  return path.join(/* turbopackIgnore: true */ process.cwd(), configured || ".data/queue-arcade-alpha.json");
+  return resolveDataFilePath(process.env.ARCADE_ALPHA_DATA_FILE, "queue-arcade-alpha.json");
 }
 
 const runtime =
@@ -101,7 +97,7 @@ function isDailyCountState(value: unknown): value is Record<string, Record<strin
 
 async function loadState(): Promise<AlphaFileState> {
   try {
-    const raw = await readFile(/* turbopackIgnore: true */ runtime.filePath, "utf8");
+    const raw = await readUtf8File(runtime.filePath);
     const parsed: unknown = JSON.parse(raw);
     if (!parsed || typeof parsed !== "object") throw new Error("Unsupported alpha session format.");
     const candidate = parsed as Partial<AlphaFileState>;
@@ -129,12 +125,6 @@ function stateForRuntime() {
   return runtime.statePromise;
 }
 
-/**
- * Each visit counts on its own. Its key comes from the random visit ID the page makes
- * in memory, never from the player ID the browser stores: EU rules require consent for
- * analytics that read a stored identifier, and the game needs that ID only to play.
- * So visits are not linked to each other or to an account.
- */
 export function alphaSessionKey(identity: AlphaIdentity): AlphaSessionKey {
   if ("sessionHash" in identity) return identity;
   const sessionHash = anonymousVoterHash("alpha-session", identity.sessionId);

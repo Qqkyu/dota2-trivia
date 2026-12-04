@@ -56,7 +56,6 @@
   }
 }
 
-/* Sits under the round header (app header 88 + stage padding 28 + header 64) and clears it on phones too. */
 .killStreakHud {
   position: fixed;
   z-index: 41;

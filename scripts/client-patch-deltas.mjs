@@ -8,8 +8,6 @@ function clientNumericValues(value) {
     .filter(Number.isFinite);
 }
 
-// These deltas come from the published patch notes. They deliberately do not
-// import the generator's OpenDota overrides: that would compare data to itself.
 export function applyClientPatchDeltas(catalogs, deltas) {
   for (const change of deltas.changes) {
     const entry = catalogs[change.catalog]?.[change.key];

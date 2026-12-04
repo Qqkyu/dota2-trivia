@@ -3,15 +3,9 @@ function rejectBody(status, error) {
 }
 
 function cancelBody(body) {
-  // A custom stream's cancel hook can stall, so rejection must not await it.
   void body?.cancel().catch(() => undefined);
 }
 
-/**
- * @param {Request} request
- * @param {{ maxBytes?: number; timeoutMs?: number }} [options]
- * @returns {Promise<{body: unknown} | {response: Response}>}
- */
 export async function readJsonBody(request, { maxBytes = 8_192, timeoutMs = 5_000 } = {}) {
   if (!Number.isSafeInteger(maxBytes) || maxBytes < 1 || !Number.isFinite(timeoutMs) || timeoutMs < 1) {
     throw new RangeError("Body limits must be positive finite numbers.");

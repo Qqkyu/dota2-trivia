@@ -1,8 +1,3 @@
-// OpenDota is useful for localized names and CDN artwork, but its constants can
-// lag behind the shipped game client. These are the differences found while
-// comparing generated numeric/recipe questions with Valve's 7.41f patch feed
-// and the prior 7.41e live-client audit. Keep the overrides explicit and fail
-// closed in the generator.
 export const CLIENT_CONSTANT_AUDIT = Object.freeze({
   patch: "7.41f",
   clientBuild: "6882",

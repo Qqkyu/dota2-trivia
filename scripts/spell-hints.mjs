@@ -17,11 +17,6 @@ function termPattern(term, allowPlural = false) {
   return new RegExp(`(?<![\\p{L}\\p{N}])${escapeRegExp(term)}${simplePlural}(?:['’]s?)?(?![\\p{L}\\p{N}])`, "giu");
 }
 
-/**
- * An ability name also leaks through its inflections: "Nightmared targets",
- * "the distance glimpsed", "once burrowed", "two doppelgangers". Match the
- * bare name plus a short verb/plural suffix so all of them get redacted.
- */
 function abilityPattern(abilityName) {
   return new RegExp(
     `(?<![\\p{L}\\p{N}])(${escapeRegExp(abilityName)})(s|ed|d|ing)?(?:['’]s?)?(?![\\p{L}\\p{N}])`,
@@ -33,7 +28,6 @@ export function containsAbilityLeak(text, abilityName) {
   return abilityPattern(abilityName).test(text);
 }
 
-/** Keep whole sentences while the clue stays readable on a 15-second clock. */
 export function trimToSentenceBudget(text, maxWords) {
   const sentences = text.split(/(?<=[.!?])\s+/);
   const kept = [];

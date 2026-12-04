@@ -4,7 +4,6 @@ import { LocaleProvider } from "@/i18n/provider";
 import { getLocale, getTranslator, messagesFor } from "@/i18n/server";
 import "./globals.css";
 
-// HTML needs a fresh CSP nonce and the runtime public origin on every request.
 export const dynamic = "force-dynamic";
 
 const geistSans = localFont({

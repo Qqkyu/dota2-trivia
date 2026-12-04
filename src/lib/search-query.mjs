@@ -10,11 +10,6 @@ const hasCyrillic = (text) => /[а-яё]/.test(text);
 
 const foldCyrillic = (text) => text.replaceAll("ё", "е");
 
-/**
- * @param {string} query lowercase and trimmed
- * @param {readonly string[] | undefined} aliases
- * @param {(latinQuery: string) => boolean} matchesLatin
- */
 export function cyrillicQueryMatches(query, aliases, matchesLatin) {
   if (!hasCyrillic(query)) return false;
   const folded = foldCyrillic(query);

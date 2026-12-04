@@ -55,7 +55,6 @@ try {
           if (rows.length) {
             const [client, upstream] = pairs[0];
             upstream.destroy();
-            // Send a real TCP reset. Clean socket destruction does not exercise the error/close gap.
             client.resetAndDestroy();
             return;
           }
@@ -72,7 +71,6 @@ try {
     const [row] = await deadline(sql`SELECT ${value}::integer AS value`);
     assert.equal(row.value, value);
   }
-  // Retain normal process-fatal behavior for asynchronous driver exceptions.
   await new Promise((resolve) => setTimeout(resolve, 100));
   process.stdout.write(`${JSON.stringify({ ok: true, recoveredQueries: 3 })}\n`);
 } finally {

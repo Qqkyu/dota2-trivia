@@ -5,28 +5,18 @@ const PRIVATE_ROOM_CODE_MIN = 3;
 export const PRIVATE_ROOM_CODE_MAX = 16;
 export const PRIVATE_ROOM_CODE_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
 export const PRIVATE_ROOM_IDLE_MS = 30 * 60 * 1000;
-/**
- * A player who stops polling (closed tab, lost network, suspended phone) is
- * marked away after this long. Away players keep their seat and score, so a
- * returning tab never loses anything; they only leave the ranking view and
- * hand off host duty. Background tabs throttle timers to about once a
- * minute, so this must stay well above 60s or minimised players look away.
- */
 export const PRIVATE_ROOM_MEMBER_TIMEOUT_MS = 90_000;
 export const PRIVATE_ROOM_POLL_MS = 1_000;
 const PRIVATE_ROOM_MAX_MESSAGES = 40;
 export const PRIVATE_ROOM_MESSAGE_MAX = 80;
 export const PRIVATE_ROOM_NAME_MAX = 24;
-/** One private room keeps at most this many seats. Leave frees a seat. */
 export const PRIVATE_ROOM_PLAYER_MAX = 100;
 export const PRIVATE_ROOM_MAX = 500;
 export const PRIVATE_ROOM_SOURCE_MAX = 20;
 export const PRIVATE_ROOM_HOST_MAX = 5;
-/** Retain recent awards so a late commit can revise the round's crowd bonus. */
 export const PRIVATE_ROOM_AWARD_HISTORY_MAX = 128;
 export const PRIVATE_ROOM_NAME_NOTICE_MS = 2_500;
 export const PRIVATE_ROOM_COUNTDOWN_MS = 3_000;
-/** Message key shown on the party screen when the server no longer knows a party this tab was in. */
 export const PARTY_ENDED_NOTICE = "party.ended";
 
 const globalStore = globalThis;
@@ -44,10 +34,6 @@ export function normalizePrivateRoomCode(value) {
   return code;
 }
 
-/**
- * @param {unknown} value
- * @returns {{ key: "party.error.codeEmpty" | "party.error.codeFormat", vars?: Record<string, number> } | null}
- */
 export function partyCodeError(value) {
   if (typeof value !== "string" || !value.trim()) return { key: "party.error.codeEmpty" };
   if (!normalizePrivateRoomCode(value)) {
@@ -56,7 +42,6 @@ export function partyCodeError(value) {
   return null;
 }
 
-/** @returns {"party.error.nameEmpty" | null} A message key. */
 export function partyNameError(value) {
   if (typeof value !== "string" || !sanitizeLine(value, PRIVATE_ROOM_NAME_MAX)) return "party.error.nameEmpty";
   return null;
@@ -96,7 +81,6 @@ export function isPrivateRoomId(roomId) {
   return typeof roomId === "string" && roomId.includes(":private:");
 }
 
-/** Round IDs look like `<game>:<version>:private:<CODE>:round:<n>` or `…:round:<n>:<startedAt>`. */
 export function privateRoomCodeFromRoundId(roundId) {
   if (typeof roundId !== "string") return null;
   const match = /:private:([0-9A-Za-z]{3,16}):round:\d+(?::\d+)?$/.exec(roundId);
@@ -221,7 +205,6 @@ function expireIdlePrivateRooms(now = Date.now()) {
   }
 }
 
-/** Flag members nobody has heard from; pass host to an active player. Nobody is removed. */
 function markAwayMembers(record, now) {
   for (const member of record.members ?? []) {
     member.away = now >= member.lastSeenAt && now - member.lastSeenAt >= PRIVATE_ROOM_MEMBER_TIMEOUT_MS;
@@ -231,10 +214,6 @@ function markAwayMembers(record, now) {
   if ((!host || host.away) && active) record.hostId = active.playerId;
 }
 
-/**
- * Parties where someone is still polling. A deploy that replaced the server now
- * would end them, because parties live in this process's memory.
- */
 export function privateRoomStats(now = Date.now()) {
   let open = 0;
   for (const record of rooms.values()) {
@@ -275,7 +254,6 @@ export function touchPrivateRoom(code, now = Date.now(), identity) {
   return { ...publicView(record, identity?.playerId), nameTaken: nameTakenFlag };
 }
 
-/** The member record for a player in a party, or null for strangers. */
 export function privateRoomMember(code, playerId) {
   const record = rooms.get(normalizePrivateRoomCode(code) ?? "");
   if (!record || typeof playerId !== "string" || !playerId) return null;
@@ -283,7 +261,6 @@ export function privateRoomMember(code, playerId) {
   return member ? { playerId: member.playerId, name: member.name } : null;
 }
 
-/** Only players already on the roster can score; a vote never joins a party. */
 export function addPrivateRoomScore(code, playerId, points, now = Date.now(), roundId = "") {
   const record = rooms.get(normalizePrivateRoomCode(code) ?? "");
   if (!record || typeof playerId !== "string" || !playerId) return null;
@@ -297,7 +274,6 @@ export function addPrivateRoomScore(code, playerId, points, now = Date.now(), ro
       const history = [...pending, { roundId, points: awarded, version: record.awardVersion }];
       while (history.length > PRIVATE_ROOM_AWARD_HISTORY_MAX) {
         const oldest = history.shift();
-        // Keep the accepted base score even if no reveal was read for 128 rounds.
         if (oldest.appliedPoints === undefined) member.score = (Number(member.score) || 0) + oldest.points;
       }
       member.pendingAwards = history;
@@ -310,12 +286,10 @@ export function addPrivateRoomScore(code, playerId, points, now = Date.now(), ro
   return publicView(record, playerId);
 }
 
-/** Capture before reading votes, so an older read cannot settle a newer award. */
 export function privateRoomAwardVersion(code) {
   return rooms.get(normalizePrivateRoomCode(code) ?? "")?.awardVersion ?? 0;
 }
 
-/** Reconcile committed awards, including a late vote that changes the crowd bonus. */
 export function applyPrivateRoomCrowdBonus(code, roundId, multiplier, now = Date.now(), snapshot) {
   const record = rooms.get(normalizePrivateRoomCode(code) ?? "");
   if (!record || typeof roundId !== "string" || !roundId) return null;
@@ -334,7 +308,6 @@ export function applyPrivateRoomCrowdBonus(code, roundId, multiplier, now = Date
   return publicView(record);
 }
 
-/** Unsettled awards from earlier rounds, excluding the round that is still open. */
 export function pendingPrivateRoomRoundIds(code, currentRoundId) {
   const record = rooms.get(normalizePrivateRoomCode(code) ?? "");
   if (!record) return [];
@@ -348,7 +321,6 @@ export function pendingPrivateRoomRoundIds(code, currentRoundId) {
   return [...ids];
 }
 
-/** Keep base points when a later round starts before this round was settled. */
 export function flushStalePrivateRoomScores(code, currentRoundId, now = Date.now()) {
   const record = rooms.get(normalizePrivateRoomCode(code) ?? "");
   if (!record || typeof currentRoundId !== "string" || !currentRoundId) return null;
@@ -417,7 +389,6 @@ export function createPrivateRoom({
     games: selectedGames,
     formats: selectedFormats,
     hostId,
-    // Creation quotas stay with the creator when host duties change.
     creatorId: hostId,
     sourceKey,
     createdAt: now,
@@ -444,7 +415,6 @@ export function startPrivateRoom(code, playerId, now = Date.now()) {
   return { ok: true, alreadyStarted: false, room: publicView(record) };
 }
 
-/** Chat lines carry the sender's roster name; the client never names itself. */
 export function addPrivateRoomMessage(code, { playerId, text, now = Date.now() }) {
   const record = rooms.get(normalizePrivateRoomCode(code) ?? "");
   if (!record) return { ok: false, reason: "missing" };
@@ -480,12 +450,6 @@ export function resetPrivateRoomsForTests() {
   rooms.clear();
 }
 
-/**
- * Roster helpers for the party panel. Away players keep their seat and
- * score and stay listed with a tag; only Leave removes anyone.
- *
- * @returns {"party.tag.away" | "party.tag.host" | "party.tag.you" | ""} A message key, or nothing.
- */
 export function partyPlayerTag(player) {
   if (player.away && !player.self) return "party.tag.away";
   if (player.host) return "party.tag.host";

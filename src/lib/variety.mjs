@@ -18,12 +18,6 @@ function mulberry32(seed) {
   };
 }
 
-/**
- * @template T
- * @param {readonly T[]} values
- * @param {string} seed
- * @returns {T[]}
- */
 export function seededShuffle(values, seed) {
   const random = mulberry32(hash(seed));
   const shuffled = [...values];
@@ -36,12 +30,6 @@ export function seededShuffle(values, seed) {
   return shuffled;
 }
 
-/**
- * @template {{ kind: string, varietyKey?: string, difficulty?: number }} T
- * @param {readonly T[]} values
- * @param {string} seed
- * @returns {T[]}
- */
 export function varietyShuffle(values, seed) {
   const buckets = new Map();
 

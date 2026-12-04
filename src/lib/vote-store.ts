@@ -1,6 +1,4 @@
-import { readFile } from "node:fs/promises";
-import { checkFileStoreWritable, commitJsonState } from "@/lib/atomic-json-file";
-import path from "node:path";
+import { checkFileStoreWritable, commitJsonState, readUtf8File, resolveDataFilePath } from "@/lib/atomic-json-file";
 import type { CrowdResult, PlayerVote, ReportResult, VoteResult } from "@/lib/arcade-contract";
 import { emptyReportCounts, isReportReason, type ReportCounts, type ReportReason } from "@/lib/calibration";
 import type { GameId } from "@/lib/game-catalogs";
@@ -123,9 +121,7 @@ const globalVoteStore = globalThis as typeof globalThis & {
 };
 
 function configuredFilePath() {
-  const configured = process.env.ARCADE_DATA_FILE?.trim();
-  if (configured && path.isAbsolute(configured)) return configured;
-  return path.join(/* turbopackIgnore: true */ process.cwd(), configured || ".data/queue-arcade-votes.json");
+  return resolveDataFilePath(process.env.ARCADE_DATA_FILE, "queue-arcade-votes.json");
 }
 
 const runtime =
@@ -167,7 +163,7 @@ function validState(value: unknown): value is PersistentVoteState {
 
 async function loadState(): Promise<PersistentVoteState> {
   try {
-    const raw = await readFile(/* turbopackIgnore: true */ runtime.filePath, "utf8");
+    const raw = await readUtf8File(runtime.filePath);
     const parsed: unknown = JSON.parse(raw);
     if (!validState(parsed)) throw new Error("Unsupported persistent vote format.");
     return { ...parsed, version: 3 as const, reviews: parsed.reviews ?? {} };

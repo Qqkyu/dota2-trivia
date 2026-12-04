@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-/** Local Docker only. Creates and removes only its own containers and network. */
 import assert from "node:assert/strict";
 import { spawn, execFileSync } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
@@ -27,9 +26,6 @@ assert(!full || !playersOption, "Use --players only for the small-party check");
 assert(Number.isInteger(smallPlayers) && smallPlayers >= 1 && smallPlayers <= 100, "Use one to 100 players");
 const coldMediaPlayers = full ? 100 : smallPlayers;
 const runs = Number(process.env.CONTAINER_RUNS ?? 1);
-// The p95 target is a release gate on a dedicated host. Shared CI runners give a
-// 0.1-CPU container noisy timing, so CI sets CONTAINER_LATENCY_ADVISORY=1 and
-// keeps the correctness, memory, restart, and health assertions strict.
 const latencyTargetMs = Number(process.env.CONTAINER_LATENCY_TARGET_MS ?? 1000);
 const latencyAdvisory = process.env.CONTAINER_LATENCY_ADVISORY === "1";
 assert(Number.isInteger(runs) && runs >= 1 && runs <= 6, "Use one to six bounded workload runs");
@@ -495,7 +491,6 @@ ALTER SCHEMA public OWNER TO arcade_migration;
       const afterStop = await dock(["inspect", app, "--format", "{{json .State}}"], { allowFailure: true });
       report.shutdown = { milliseconds: Date.now() - stopAt, status: stopped.status };
       if (afterStop.status === 0) report.shutdown.state = JSON.parse(afterStop.stdout);
-      // Next exits with 128 + SIGTERM after its asynchronous shutdown finishes.
       if (
         stopped.status !== 0 ||
         ![0, 143].includes(report.shutdown.state?.ExitCode) ||

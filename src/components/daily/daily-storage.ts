@@ -68,9 +68,7 @@ export function writeDailyState(state: DailyState, today: number) {
   const days = Object.fromEntries(Object.entries(state.days).filter(([day]) => Number(day) > today - KEPT_DAYS));
   try {
     safeBrowserStorage("local").setItem(DAILY_STORAGE_KEY, JSON.stringify({ ...state, days }));
-  } catch {
-    // Private windows may refuse storage; the daily still plays, it just forgets on reload.
-  }
+  } catch {}
 }
 
 export function finishDay(state: DailyState, day: number): DailyState {

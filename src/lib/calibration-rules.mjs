@@ -9,37 +9,14 @@ const EXPECTED_ACCURACY = {
   3: [0.25, 0.65],
 };
 
-/**
- * @param {Record<string, number> | undefined} reports
- */
 export function reportTotal(reports) {
   return REPORT_REASONS.reduce((total, reason) => total + Math.max(0, reports?.[reason] ?? 0), 0);
 }
 
-/**
- * True while a public snapshot built now could hold votes for the open public question.
- * Votes count on arrival, so two fresh snapshots would differ on exactly that question,
- * and its revision maps to its answer through the public catalog. The margin covers the
- * time a build takes when it starts late in a reveal.
- *
- * @param {{ phase: "answering" | "reveal"; msIntoPhase: number }} clock
- * @param {number} revealMs
- */
 export function publicAnswersOpen(clock, revealMs, marginMs = 2_000) {
   return clock.phase === "answering" || clock.msIntoPhase >= revealMs - marginMs;
 }
 
-/**
- * Produces a recommendation only after the sample threshold is met. Reports
- * always remain a manual-review signal and never mutate a live difficulty.
- *
- * @param {{
- *   difficulty: 1 | 2 | 3;
- *   total: number;
- *   correct: number;
- *   reports?: Record<string, number>;
- * }} input
- */
 export function calibrationSignal(input) {
   const total = Math.max(0, Math.floor(input.total));
   const correct = Math.max(0, Math.min(total, Math.floor(input.correct)));

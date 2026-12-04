@@ -5,11 +5,6 @@ function pluralCategory(locale, count) {
   return pluralRules.get(locale).select(count);
 }
 
-/**
- * @param {string} locale
- * @param {string | Record<string, string>} message
- * @param {Record<string, string | number>} [vars]
- */
 export function formatMessage(locale, message, vars = {}) {
   const template =
     typeof message === "string"
@@ -18,9 +13,6 @@ export function formatMessage(locale, message, vars = {}) {
   return template.replace(/\{(\w+)\}/g, (slot, name) => (name in vars ? String(vars[name]) : slot));
 }
 
-/**
- * @param {string} text
- */
 export function splitAccent(text) {
   const start = text.indexOf("[");
   const end = text.indexOf("]", start);

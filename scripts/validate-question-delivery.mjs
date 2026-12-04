@@ -425,10 +425,6 @@ const [roundsSource, votesSource, reportsSource, roundAudioSource] = await Promi
 const clientSource = await readArcadeSource(root);
 record(!clientSource.includes("@/lib/game-catalogs"), "The gameplay client imports the private game catalog.");
 
-// Every "use client" module and everything it imports (transitively, value
-// imports only) ships to the browser. None of that graph may reach the
-// private catalog. This caught /calibration shipping all 1,589 answers via
-// site-chrome.tsx -> game-catalogs -> trivia.ts.
 const PRIVATE_MODULES = [
   "src/lib/trivia.ts",
   "src/lib/game-catalogs.ts",

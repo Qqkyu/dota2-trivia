@@ -71,15 +71,6 @@ const sharedSnapshots = ((
   }
 ).__queueArcadeCalibrationSnapshots ??= new Map());
 
-/**
- * Public readers share one snapshot for 30 seconds. It is the heaviest public read:
- * every stored total and review across the whole catalog. Reviewers read fresh.
- *
- * An expired snapshot is rebuilt only in a reveal, so no public snapshot can show votes
- * for the open question (see publicAnswersOpen). A reader during answering gets the last
- * one. The one exception is the first read after a restart or a review, when there is
- * no last snapshot.
- */
 export async function getPublicCalibrationSnapshot(
   gameId: GameId,
   locale: Locale,
@@ -101,7 +92,6 @@ function sharedCalibrationSnapshot(gameId: GameId, now: number) {
   return snapshot;
 }
 
-/** A review changed: the next public read builds a new snapshot. */
 export function forgetSharedCalibrationSnapshot(gameId: GameId) {
   sharedSnapshots.delete(gameId);
 }

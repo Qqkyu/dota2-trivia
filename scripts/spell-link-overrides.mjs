@@ -11,17 +11,12 @@ function assertReviewedPatch(overrides, patch) {
   }
 }
 
-/** Load reviewed descriptions. A new patch requires a fresh content review. */
 export async function loadSpellLinkOverrides(patch) {
   const overrides = JSON.parse(await readFile(SPELL_LINK_OVERRIDES_URL, "utf8"));
   assertReviewedPatch(overrides, patch);
   return overrides;
 }
 
-/**
- * Apply after question selection. Upstream text does not replace reviewed wording.
- * Keep the question ID, selected ability, answers, and artwork unchanged.
- */
 export function applySpellLinkOverride(question, overrides, patch = question.patch) {
   if (question.kind !== "spell-owner") return question;
   assertReviewedPatch(overrides, patch);

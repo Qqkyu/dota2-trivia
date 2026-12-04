@@ -10,7 +10,6 @@ function quiet(...args) {
   return spawnSync(docker, args, { encoding: "utf8" });
 }
 
-// Built again when the Dockerfile changes and once a month, so Chrome stays current.
 function ensureImage(root) {
   const directory = join(root, "scripts/native-audio");
   const hash = createHash("sha256")
@@ -28,10 +27,6 @@ function ensureImage(root) {
   return image;
 }
 
-/**
- * Runs the native sound check in a Linux container and returns its exit code.
- * The container sees only the app's URL and three read-only source folders.
- */
 export async function runNativeAudioInContainer(args, { appUrl }) {
   const info = quiet("info", "--format", "{{.ServerVersion}}");
   if (info.status !== 0) {

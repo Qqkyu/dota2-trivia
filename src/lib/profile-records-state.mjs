@@ -39,7 +39,6 @@ function samplePreview(game, extra = {}) {
   };
 }
 
-/** @param {(key: any, vars?: Record<string, string | number>) => string} t */
 function samplePreviews(t) {
   return {
     trivia: samplePreview("trivia", {
@@ -173,10 +172,6 @@ const SHARED_PLAYER_FORMATS = [
   },
 ];
 
-/**
- * @param {"short" | "long"} size
- * @param {(key: any, vars?: Record<string, string | number>) => string} [t] Without it, text stays as message keys.
- */
 export function profileRecordsPreview(size, t = (key) => key) {
   const previews = samplePreviews(t);
   return {

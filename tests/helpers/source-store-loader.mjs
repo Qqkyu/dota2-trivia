@@ -7,7 +7,6 @@ import ts from "typescript";
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const nativeRequire = createRequire(import.meta.url);
 
-/** Load the real store modules with a separate module cache for each fixture. */
 export function sourceStores() {
   const cache = new Map();
   const load = (filename) => {

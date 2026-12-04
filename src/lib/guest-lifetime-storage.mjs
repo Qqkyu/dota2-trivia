@@ -65,15 +65,6 @@ function openDatabase() {
   return databasePromise;
 }
 
-/**
- * IndexedDB serializes the entire read, modify, and write across renderer processes.
- * A Web Lock alone cannot make another renderer's localStorage cache current.
- * @template T
- * @param {{getItem: Function, setItem: Function}} storage
- * @param {(storage: {getItem: Function, setItem: Function}) => T} apply
- * @param {boolean} change
- * @returns {Promise<{value: T, current: boolean, persisted: boolean}>}
- */
 async function accessLifetime(storage, apply, change) {
   let callbackError;
   let callbackFailed = false;

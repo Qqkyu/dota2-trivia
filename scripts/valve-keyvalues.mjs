@@ -1,6 +1,3 @@
-// Minimal Valve KeyValues 1 parser for the decompiled Dota constants used by
-// the live-client audit. Repeated keys follow Valve's override behavior here:
-// the final value wins.
 export function parseValveKeyValues(source) {
   const withoutComments = source.replace(/\/\*[\s\S]*?\*\//g, " ").replace(/\/\/[^\r\n]*/g, " ");
   const tokens = [];

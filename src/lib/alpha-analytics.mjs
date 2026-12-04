@@ -2,7 +2,6 @@ export const ALPHA_SESSION_RETENTION_DAYS = 30;
 
 const SESSION_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-/** @param {unknown} value */
 export function isAlphaSessionId(value) {
   return typeof value === "string" && SESSION_ID_PATTERN.test(value);
 }
@@ -11,17 +10,6 @@ function utcDay(timestamp) {
   return new Date(timestamp).toISOString().slice(0, 10);
 }
 
-/**
- * @param {Array<{
- *   visitorHash: string;
- *   startedAt: number;
- *   lastSeenAt: number;
- *   finishedAt: number | null;
- *   roundsAnswered: number;
- *   correctAnswers: number;
- * }>} sessions
- * @param {{ now?: number; windowDays?: number; dailyDays?: number }} [options]
- */
 export function summarizeAlphaSessions(sessions, options = {}) {
   const now = Number.isFinite(options.now) ? options.now : Date.now();
   const windowDays = Number.isInteger(options.windowDays) && options.windowDays > 0 ? options.windowDays : 30;

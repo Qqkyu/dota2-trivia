@@ -23,10 +23,6 @@ function remember(url, entry) {
   }
 }
 
-/**
- * @param {string} url an address from steamArtTarget
- * @param {{ now?: number, fetcher?: typeof fetchMedia }} [options]
- */
 export async function cachedSteamArt(url, { now = Date.now(), fetcher = fetchMedia } = {}) {
   const hit = cache.entries.get(url);
   if (hit && now - hit.at < ART_TTL_MS) {

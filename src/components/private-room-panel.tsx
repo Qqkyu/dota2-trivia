@@ -637,7 +637,7 @@ export function PrivateRoomPanel({
   const joinRoom = async () => {
     const hint = partyCodeError(joinCode);
     if (hint) {
-      setError(t(hint.key, hint.vars));
+      setError(t(hint.key === "party.error.codeEmpty" ? "party.error.codeEmpty" : "party.error.codeFormat", hint.vars));
       setErrorField("code");
       joinInputRef.current?.focus();
       return;
@@ -682,7 +682,7 @@ export function PrivateRoomPanel({
   const createRoom = async () => {
     const hint = partyCodeError(joinCode);
     if (hint) {
-      setError(t(hint.key, hint.vars));
+      setError(t(hint.key === "party.error.codeEmpty" ? "party.error.codeEmpty" : "party.error.codeFormat", hint.vars));
       setErrorField("code");
       joinInputRef.current?.focus();
       return;

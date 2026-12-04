@@ -4,7 +4,6 @@ import { request } from "node:https";
 import { isIP } from "node:net";
 import { INGRESS_PROBE_PATH, ingressProbeAuthorization, ingressProbeProof } from "../src/lib/ingress-probe.mjs";
 
-// Read-only operator check. Secrets enter through the environment and are never printed.
 assert.equal(process.argv.length, 3, "Usage: node scripts/check-ingress-proof.mjs HTTPS_ORIGIN");
 const origin = new URL(process.argv[2]);
 assert(
@@ -55,7 +54,6 @@ function read(url, headers) {
         }
       });
     });
-    // Socket timeouts reset when data arrives. This deadline also bounds a trickling response.
     deadline = setTimeout(() => req.destroy(new Error("Probe request deadline exceeded.")), 10_000);
     req.on("timeout", () => req.destroy(new Error("Probe request timed out.")));
     req.on("error", () => finish(new Error("Probe connection failed.")));
@@ -87,7 +85,6 @@ for (const test of cases) {
   assert.deepEqual(Object.keys(response.data).sort(), ["nonce", "proof", "version"]);
   assert.equal(response.data.version, 1);
   assert.equal(response.data.nonce, nonce);
-  // Keep values out of assertion messages. Only a pass/fail classification is retained.
   assert(
     response.data.proof === ingressProbeProof(env, nonce, expected),
     `Received header did not match independently checked egress in ${test.name}.`,

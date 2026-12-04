@@ -37,6 +37,21 @@ async function writeJsonAtomically(filePath: string, state: unknown) {
   }
 }
 
+export function resolveDataFilePath(configured: string | undefined, defaultFileName: string) {
+  const trimmed = configured?.trim();
+  if (trimmed) return path.resolve(trimmed);
+  return path.join(process.cwd(), ".data", defaultFileName);
+}
+
+export async function readUtf8File(filePath: string) {
+  const handle = await open(filePath, "r");
+  try {
+    return await handle.readFile("utf8");
+  } finally {
+    await handle.close();
+  }
+}
+
 export async function commitJsonState<T>(filePath: string, state: T, adopt: (state: T) => void) {
   try {
     await writeJsonAtomically(filePath, state);

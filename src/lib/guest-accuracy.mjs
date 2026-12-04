@@ -19,9 +19,7 @@ function readList(storage, key) {
 function writeList(storage, key, values) {
   try {
     storage?.setItem(key, JSON.stringify(values));
-  } catch {
-    // Callers use safeBrowserStorage. A supplied unavailable store is optional too.
-  }
+  } catch {}
 }
 
 function validRoundId(roundId) {
@@ -46,17 +44,12 @@ function pendingEntries(storage, now) {
     .slice(-MAX_PENDING);
 }
 
-/** @param {{getItem: Function, setItem: Function}} storage
- * @param {{playerId?: string, roomId?: string, now?: number}} scope */
 export function guestPendingRoundIds(storage, scope = {}) {
   const pending = pendingEntries(storage, scope.now ?? Date.now());
   writeList(storage, GUEST_PENDING_VOTES_KEY, pending);
   return pending.filter((entry) => sameScope(entry, scope)).map((entry) => entry.roundId);
 }
 
-/** @param {{getItem: Function, setItem: Function}} storage
- * @param {string} roundId
- * @param {{playerId?: string, roomId?: string, now?: number}} scope */
 export function rememberGuestPendingVote(storage, roundId, scope = {}) {
   if (!storage || !validRoundId(roundId)) return;
   if (scope.roomId && !roundId.startsWith(`${scope.roomId}:round:`)) return;
@@ -69,9 +62,6 @@ export function rememberGuestPendingVote(storage, roundId, scope = {}) {
   writeList(storage, GUEST_PENDING_VOTES_KEY, pending.slice(-MAX_PENDING));
 }
 
-/** @param {{getItem: Function, setItem: Function}} storage
- * @param {string} roundId
- * @param {{playerId?: string, roomId?: string, now?: number}} scope */
 export function forgetGuestPendingVote(storage, roundId, scope = {}) {
   writeList(
     storage,

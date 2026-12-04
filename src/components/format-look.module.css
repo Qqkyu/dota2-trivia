@@ -51,7 +51,6 @@
   object-fit: contain;
 }
 
-/* These are decorative excerpts, not the live question's complete clues. */
 .frame .stage .cluePreview > div:first-child span {
   display: -webkit-box;
   overflow: hidden;

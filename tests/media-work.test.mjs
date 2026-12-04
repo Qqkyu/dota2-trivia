@@ -126,7 +126,6 @@ describe("media admission and caching", () => {
     const job = deferred();
     await expect(waitForMedia(job.promise, controller.signal)).rejects.toThrow("already disconnected");
     job.reject(new Error("job failed later"));
-    // Vitest fails this test run if the original promise has no rejection handler.
     await new Promise((resolve) => setTimeout(resolve, 0));
   });
 

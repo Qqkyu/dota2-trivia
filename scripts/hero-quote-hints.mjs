@@ -32,11 +32,6 @@ function roleCandidates(definition, roster) {
   }));
 }
 
-/**
- * Quote Hunt starts with all 127 heroes, so these clues deliberately narrow in
- * two broad steps. The final role is selected for a useful candidate pool,
- * avoiding a one-hero giveaway whenever the live roster offers an alternative.
- */
 export function buildHeroQuoteHints(heroKey, definitions) {
   const definition = definitions?.[heroKey];
   const attribute = ATTRIBUTE_LABELS[definition?.AttributePrimary];

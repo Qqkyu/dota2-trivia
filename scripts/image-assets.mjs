@@ -7,8 +7,6 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 
 const delay = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
 
-// These local drawings contain only basic geometry and plain text. Remote SVGs
-// stay outside the media allowlist, as do SVGs with executable or external content.
 export function isStaticLocalSvg(bytes) {
   const text = Buffer.from(bytes).toString("utf8");
   return (

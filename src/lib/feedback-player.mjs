@@ -3,14 +3,6 @@ import { DOTA_FEEDBACK_SOUNDS, dotaFeedbackSoundForKind } from "./feedback-sound
 const FEEDBACK_SOUND_KINDS = Object.freeze(["lock", "correct", "wrong", "start"]);
 const RESULT_KINDS = new Set(["correct", "wrong"]);
 
-/**
- * Each accepted pick/result owns a one-shot voice until it ends. In particular,
- * a reveal must not pause a lock whose asynchronous play() has not started yet.
- * Only the decorative entry cue is superseded by another cue. Mute/exit stop all.
- * Retain unused preload nodes and consume each once; warming just the HTTP cache
- * does not make a newly constructed media element ready to play.
- * @param {{ AudioCtor?: typeof Audio, isHidden?: () => boolean, isOwner?: () => boolean }} [options]
- */
 export function createFeedbackPlayer({
   AudioCtor,
   isHidden = () => typeof document !== "undefined" && Boolean(document.hidden),
@@ -75,8 +67,6 @@ export function createFeedbackPlayer({
 
   function play(kind, { enabled = true, volume = 1 } = {}) {
     lastOptions = { enabled, volume };
-    // A pick click is local to this tab. Play it even when hasFocus() has not
-    // caught up yet. Result cues stay owner-only so a hidden tab cannot echo.
     if (!isOwner() && kind !== "lock") {
       pauseAll();
       return skipped("other-tab");

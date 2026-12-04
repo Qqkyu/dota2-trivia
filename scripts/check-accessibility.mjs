@@ -1,13 +1,5 @@
 #!/usr/bin/env node
 
-/**
- * Audit rendered pages and every answer format in an isolated browser context.
- * Supply PLAYWRIGHT_MODULE and AXE_SOURCE when these tools are not installed in
- * the repository. BROWSER_EXECUTABLE selects a locally installed browser.
- * APP_URL points to an isolated app server. API responses for round fixtures,
- * votes, sessions, and reports are local test data and never reach storage.
- * Reflow modes use the CSS viewport and device scale for 200% and 400% zoom.
- */
 import { execFileSync } from "node:child_process";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
@@ -104,9 +96,7 @@ const fixtures = choices.map(([name, game, dataset, kind]) => {
   if (!raw) throw new Error(`Missing fixture ${name}: ${kind}`);
   return { name, game, raw };
 });
-// Safari's Tab key skips buttons on a Mac; Option+Tab reaches every control.
 const tabKey = engine === "webkit" && process.platform === "darwin" ? "Alt+Tab" : "Tab";
-// macOS 27 denies a terminal's Firefox the shared app-data folder, so it gets its own home folder.
 const firefoxHome =
   engine === "firefox" && process.platform === "darwin"
     ? await mkdtemp(path.join(tmpdir(), "queue-arcade-firefox-"))
@@ -204,8 +194,6 @@ async function fixturePage(fixture, mode) {
   });
   await page.goto(`${appUrl}/play`, { waitUntil: "domcontentloaded" });
   try {
-    // Account initialization can cancel an early request. Advance only after
-    // the app has accepted the entry round, rather than counting requests.
     await page.waitForSelector('main[data-phase="waiting"][data-round-id="a11y-gate"]', { timeout: timeoutMs });
     state.gate = false;
     await page.evaluate(() => window.dispatchEvent(new Event("focus")));
@@ -296,14 +284,10 @@ async function inspect(page, label, errors, mode) {
     };
   });
   const screenshot = path.join(outputDir, `${runName}-${label}.png`);
-  // Capture CSS pixels so long pages at 400% reflow stay below browser image
-  // dimension limits. Layout and device-scale measurements remain unchanged.
   await page.screenshot({ path: screenshot, fullPage: true, scale: "css" });
   if (geometry.scrollWidth > modes[mode].viewport.width + 2) results.failures.push(`${label}: horizontal overflow`);
   for (const rule of axe)
     if (["critical", "serious"].includes(rule.impact) && !(mode.startsWith("forced") && rule.id === "color-contrast")) {
-      // Axe uses authored colors here, although forced-color painting replaces
-      // them. Keep its raw output and inspect those screenshots separately.
       results.failures.push(`${label}: ${rule.id}`);
     }
   if (errors.length) results.failures.push(`${label}: browser error`);
@@ -603,7 +587,6 @@ try {
   await save();
   await browser.close();
   if (firefoxHome) {
-    // macOS adds a rule against deletion to the standard folders it makes there.
     execFileSync("chmod", ["-R", "-N", firefoxHome]);
     await rm(firefoxHome, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
   }

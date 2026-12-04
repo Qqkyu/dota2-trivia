@@ -1,9 +1,5 @@
 #!/usr/bin/env node
 
-/**
- * Clicks public play: lobby → answer → reveal.
- */
-
 import { spawn } from "node:child_process";
 import { mkdtemp } from "node:fs/promises";
 import { createServer } from "node:net";
@@ -33,9 +29,7 @@ async function waitJson(url, timeout = 15_000) {
     try {
       const response = await fetch(url);
       if (response.ok) return await response.json();
-    } catch {
-      // Chrome is still binding.
-    }
+    } catch {}
     await delay(100);
   }
   throw new Error(`Chrome debug HTTP did not open at ${url}`);
@@ -110,14 +104,10 @@ let browser = null;
 async function cleanup() {
   try {
     page?.socket.close();
-  } catch {
-    // gone
-  }
+  } catch {}
   try {
     browser?.socket.close();
-  } catch {
-    // gone
-  }
+  } catch {}
   await stopChrome(chrome, userDataDir);
 }
 
@@ -281,7 +271,6 @@ try {
     return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
   })()`);
   if (!reason) throw new Error("Report reasons did not open.");
-  // A live check must not file a false report against a real question.
   if (/^https?:\/\/(?:127\.0\.0\.1|localhost)[:/]/.test(`${appUrl}/`)) {
     await page.send("Input.dispatchMouseEvent", {
       type: "mousePressed",

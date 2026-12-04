@@ -24,8 +24,6 @@
   background: #000;
 }
 
-/* A typed query lifts the field; focus draws exactly one ring, the shell's
-   gold one. No blue border or glow on focus, so nothing reads as a second ring. */
 .shopSearchBox[data-focused="true"] {
   background: rgb(44, 51, 58);
 }
