@@ -1,6 +1,6 @@
 # Lobby and settings
 
-The lobby at `/` is the start screen. It leads with Queue Daily, offers the public room and a party, shows a live-room card with the current format and clock, and holds the account entry. The header on `/`, `/play` and `/party` has mute, volume and language controls. The header on `/daily`, `/profile` and `/privacy` has only the home link and the language links. Each player's choices persist in that browser.
+The lobby at `/` is the start screen. It leads with Queue Daily, offers the public room and a party, shows a live-room card with the current format and clock, and holds the account entry. The header on `/`, `/play` and `/party` has mute, volume and language controls. The header on `/daily`, `/profile`, `/privacy` and `/ops` has only the home link and the language links. Each player's choices persist in that browser.
 
 ## Sub-features
 
@@ -13,8 +13,8 @@ The lobby at `/` is the start screen. It leads with Queue Daily, offers the publ
 ## How to get to it (user POV)
 
 - Open `/`.
-- Choose `Queue Arcade home` in the header of `/play` or `/party`. On `/daily`, `/profile` and `/privacy` the home link has the name `Queue Arcade Dota 2 trivia`. Use `--css '[data-testid=site-home]'` there.
-- For mute and volume: the header on `/`, `/play` and `/party`. For language: the header on every app page. The 404 and error pages have no language links.
+- Choose `Queue Arcade home` in the header of `/play` or `/party`. On `/daily`, `/profile`, `/privacy` and `/ops` the home link has the name `Queue Arcade Dota 2 trivia`. Use `--css '[data-testid=site-home]'` there.
+- For mute and volume: the header on `/`, `/play` and `/party`. For language: the header on every app page but one. The Question stats dashboard at `/calibration` has its own header with the links `Queue Arcade Calibration lab` and `Back to arcade`, and no language links. Its busy page has them. The 404 and error pages have no language links.
 
 ## Driving it with verify.mjs
 
