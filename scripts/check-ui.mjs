@@ -6,6 +6,9 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { randomBytes } from "node:crypto";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { assertNativeAudioContainerReady } from "./lib/native-audio-container.mjs";
+
+if (process.platform === "darwin") assertNativeAudioContainerReady();
 
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
