@@ -2,10 +2,8 @@
 
 import { spawn } from "node:child_process";
 import { createServer } from "node:net";
-import { mkdtemp, rm } from "node:fs/promises";
 import { randomBytes } from "node:crypto";
-import { tmpdir } from "node:os";
-import path from "node:path";
+import { startDisposablePostgres } from "./lib/disposable-postgres.mjs";
 import { assertNativeAudioContainerReady } from "./lib/native-audio-container.mjs";
 
 if (process.platform === "darwin") assertNativeAudioContainerReady();
@@ -36,12 +34,17 @@ async function healthy(url) {
   }
 }
 
-function run(entry, appUrl) {
+function run(entry, appUrl, databaseUrl) {
   const [script, locale] = entry.split(" ");
   return new Promise((resolve, reject) => {
     const child = spawn("node", [`scripts/${script}`], {
       stdio: "inherit",
-      env: { ...process.env, APP_URL: appUrl, ...(locale ? { CHECK_LOCALE: locale } : {}) },
+      env: {
+        ...process.env,
+        APP_URL: appUrl,
+        ...(databaseUrl ? { DATABASE_URL: databaseUrl } : {}),
+        ...(locale ? { CHECK_LOCALE: locale } : {}),
+      },
     });
     child.on("error", reject);
     child.on("exit", (code) => {
@@ -53,10 +56,10 @@ function run(entry, appUrl) {
 
 const retries = Number(process.env.UI_CHECK_RETRIES ?? 1);
 const retried = [];
-async function runWithRetry(script, appUrl) {
+async function runWithRetry(script, appUrl, databaseUrl) {
   for (let attempt = 0; ; attempt += 1) {
     try {
-      await run(script, appUrl);
+      await run(script, appUrl, databaseUrl);
       if (attempt > 0) retried.push(script);
       return;
     } catch (error) {
@@ -69,27 +72,28 @@ async function runWithRetry(script, appUrl) {
 const preferred = process.env.APP_URL ?? "http://localhost:3000";
 let appUrl = preferred;
 let server = null;
-let dataDirectory = null;
+let postgres = null;
+let databaseUrl = process.env.DATABASE_URL?.trim() || "";
 
 if (!(await healthy(appUrl))) {
+  if (!databaseUrl) {
+    postgres = await startDisposablePostgres({ prefix: "queue-arcade-ui-pg-", migrate: true });
+    databaseUrl = postgres.url;
+    console.log(`Started a disposable PostgreSQL 17 on 127.0.0.1:${postgres.port} for UI checks.`);
+  }
   const port = await freePort();
   appUrl = `http://127.0.0.1:${port}`;
-  dataDirectory = await mkdtemp(path.join(tmpdir(), "queue-arcade-ui-"));
   server = spawn(process.execPath, ["scripts/start-production.mjs", "-H", "127.0.0.1", "-p", String(port)], {
     stdio: ["ignore", "ignore", "inherit"],
     env: {
       ...process.env,
       PORT: String(port),
       HOSTNAME: "127.0.0.1",
-      DATABASE_URL: "",
-      ARCADE_ALLOW_FILE_STORE: "true",
+      DATABASE_URL: databaseUrl,
       ARCADE_APP_URL: appUrl,
       ARCADE_DATA_COUNTRIES: "temporary local verification",
       ARCADE_VOTER_SALT: randomBytes(32).toString("hex"),
       ARCADE_AUTH_SECRET: randomBytes(32).toString("hex"),
-      ARCADE_DATA_FILE: path.join(dataDirectory, "votes.json"),
-      ARCADE_ACCOUNT_DATA_FILE: path.join(dataDirectory, "accounts.json"),
-      ARCADE_ALPHA_DATA_FILE: path.join(dataDirectory, "alpha.json"),
       ARCADE_TRUST_PROXY: "none",
       STEAM_WEB_API_KEY: "",
     },
@@ -106,7 +110,7 @@ if (!(await healthy(appUrl))) {
   }
   if (!(await healthy(appUrl))) {
     server.kill("SIGKILL");
-    await rm(dataDirectory, { recursive: true, force: true });
+    if (postgres) await postgres.stop();
     throw startupError ?? new Error("Could not start the app for UI checks. Run pnpm dev or pnpm build first.");
   }
 }
@@ -143,7 +147,7 @@ try {
     "check-feedback-sounds.mjs",
     "check-rate-limit-live.mjs",
   ]) {
-    await runWithRetry(script, appUrl);
+    await runWithRetry(script, appUrl, databaseUrl);
   }
   if (retried.length) console.warn(`Passed on retry: ${retried.join(", ")}`);
 } finally {
@@ -154,5 +158,5 @@ try {
     await stopped;
     clearTimeout(timeout);
   }
-  if (dataDirectory) await rm(dataDirectory, { recursive: true, force: true });
+  if (postgres) await postgres.stop();
 }

@@ -1,14 +1,14 @@
 #!/usr/bin/env node
 import { spawn } from "node:child_process";
 import { randomBytes, randomUUID } from "node:crypto";
-import { mkdtemp, rm } from "node:fs/promises";
 import { createServer } from "node:net";
-import { tmpdir } from "node:os";
-import path from "node:path";
+import { startDisposablePostgres } from "./lib/disposable-postgres.mjs";
 
 const appUrl = (process.env.APP_URL ?? "http://localhost:3000").replace(/\/$/, "");
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const json = { "Content-Type": "application/json", Origin: new URL(appUrl).origin };
+let postgres = null;
+let databaseUrl = process.env.DATABASE_URL?.trim() || "";
 
 function freePort() {
   return new Promise((resolve, reject) => {
@@ -32,8 +32,11 @@ async function health(url) {
 
 const started = [];
 async function startServer(liveOrigin) {
+  if (!databaseUrl) {
+    postgres = await startDisposablePostgres({ prefix: "queue-arcade-handoff-pg-", migrate: true });
+    databaseUrl = postgres.url;
+  }
   const port = await freePort();
-  const dataDirectory = await mkdtemp(path.join(tmpdir(), "queue-arcade-handoff-"));
   const output = [];
   const child = spawn(process.execPath, ["scripts/start-production.mjs", "-H", "127.0.0.1", "-p", String(port)], {
     stdio: ["ignore", "pipe", "inherit"],
@@ -41,22 +44,18 @@ async function startServer(liveOrigin) {
       ...process.env,
       PORT: String(port),
       HOSTNAME: "127.0.0.1",
-      DATABASE_URL: "",
-      ARCADE_ALLOW_FILE_STORE: "true",
+      DATABASE_URL: databaseUrl,
       ARCADE_APP_URL: liveOrigin,
       ARCADE_DEPLOY_HANDOFF: "on",
       ARCADE_DATA_COUNTRIES: "temporary local verification",
       ARCADE_VOTER_SALT: randomBytes(32).toString("hex"),
       ARCADE_AUTH_SECRET: randomBytes(32).toString("hex"),
-      ARCADE_DATA_FILE: path.join(dataDirectory, "votes.json"),
-      ARCADE_ACCOUNT_DATA_FILE: path.join(dataDirectory, "accounts.json"),
-      ARCADE_ALPHA_DATA_FILE: path.join(dataDirectory, "alpha.json"),
       ARCADE_TRUST_PROXY: "none",
       STEAM_WEB_API_KEY: "",
     },
   });
   child.stdout.on("data", (chunk) => output.push(String(chunk)));
-  const server = { url: `http://127.0.0.1:${port}`, child, dataDirectory, output };
+  const server = { url: `http://127.0.0.1:${port}`, child, output };
   started.push(server);
   const startedAt = Date.now();
   while (Date.now() - startedAt < 60_000) {
@@ -161,6 +160,6 @@ try {
       await stopped;
       clearTimeout(timeout);
     }
-    await rm(server.dataDirectory, { recursive: true, force: true });
   }
+  if (postgres) await postgres.stop();
 }

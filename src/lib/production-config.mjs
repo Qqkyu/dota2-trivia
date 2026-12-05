@@ -37,7 +37,7 @@ export function validateProductionConfig(env = process.env) {
     } catch {
       fail("DATABASE_URL", "CONFIG_DATABASE_INVALID");
     }
-  } else if (value("ARCADE_ALLOW_FILE_STORE") !== "true") {
+  } else {
     fail("DATABASE_URL", "CONFIG_DATABASE_MISSING");
   }
   if (

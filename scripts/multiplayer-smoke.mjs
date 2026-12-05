@@ -785,38 +785,7 @@ try {
       await sql.end({ timeout: 2 });
     }
   } else {
-    const configuredDataFile = process.env.ARCADE_DATA_FILE?.trim();
-    const dataFile = path.resolve(process.cwd(), configuredDataFile || ".data/queue-arcade-votes.json");
-    const persistedText = await readFile(dataFile, "utf8");
-    const persistedState = JSON.parse(persistedText);
-    const question = Object.values(persistedState.questions ?? {}).find(
-      (candidate) => candidate.questionId === privateQuestionId && candidate.questionRevision,
-    );
-    persisted = persistedText.includes(firstSnapshot.round.id) && persistedState.version === 3;
-    questionRevision = question?.questionRevision;
-
-    if (persistedText.includes(firstPlayer) || persistedText.includes(secondPlayer)) {
-      throw new Error("A raw anonymous player ID was written to file storage.");
-    }
-    if (!persistedText.includes('"ambiguous"') || !persistedText.includes('"outdated"')) {
-      throw new Error("The anonymous question reports were not written to file storage.");
-    }
-    const configuredAlphaFile = process.env.ARCADE_ALPHA_DATA_FILE?.trim();
-    const alphaFile = path.resolve(process.cwd(), configuredAlphaFile || ".data/queue-arcade-alpha.json");
-    const alphaText = await readFile(alphaFile, "utf8");
-    const alphaState = JSON.parse(alphaText);
-    const alphaSession = alphaState.sessions?.[alphaSessionHash];
-    if (
-      alphaState.version !== 1 ||
-      !alphaSession ||
-      alphaSession.visitorHash !== alphaVisitorHash ||
-      alphaSession.roundsAnswered !== 1 ||
-      !alphaSession.finishedAt ||
-      alphaText.includes(firstPlayer) ||
-      alphaText.includes(alphaSessionId)
-    ) {
-      throw new Error("The file backend did not persist the minimal hashed alpha visit safely.");
-    }
+    throw new Error("DATABASE_URL is required for multiplayer persistence verification.");
   }
 
   if (!persisted) {

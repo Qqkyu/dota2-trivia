@@ -252,7 +252,6 @@ ALTER SCHEMA public OWNER TO arcade_migration;
     DATABASE_URL: `postgres://arcade_runtime:${secrets[2]}@database:5432/arcade_check`,
     DATABASE_POOL_SIZE: "5",
     ARCADE_AUTO_MIGRATE: "false",
-    ARCADE_ALLOW_FILE_STORE: "false",
     ARCADE_APP_URL: appUrl,
     ARCADE_TRUST_PROXY: "x-real-ip",
     ARCADE_AUTH_SECRET: randomBytes(32).toString("hex"),

@@ -1,6 +1,7 @@
-import { checkFileStoreWritable, commitJsonState, readUtf8File, resolveDataFilePath } from "@/lib/atomic-json-file";
-import { ALPHA_SESSION_RETENTION_DAYS, summarizeAlphaSessions } from "@/lib/alpha-analytics.mjs";
 import { withExistingAccount } from "@/lib/account-store";
+import { ALPHA_SESSION_RETENTION_DAYS, type summarizeAlphaSessions } from "@/lib/alpha-analytics.mjs";
+import { configuredPostgres, databasePool, databaseTransaction } from "@/lib/database-client";
+import { ensureDatabaseSchema } from "@/lib/database-schema.mjs";
 import { anonymousVoterHash } from "@/lib/voter-hash";
 
 interface AlphaSessionIdentity {
@@ -16,114 +17,13 @@ export interface AlphaSessionKey {
 
 export type AlphaIdentity = AlphaSessionIdentity | AlphaSessionKey;
 
-export interface StoredAlphaSession {
-  sessionHash: string;
-  visitorHash: string;
-  startedAt: number;
-  lastSeenAt: number;
-  finishedAt: number | null;
-  roundsAnswered: number;
-  correctAnswers: number;
-  roundIds?: string[];
-}
-
-interface AlphaFileState {
-  version: 1;
-  sessions: Record<string, StoredAlphaSession>;
-  daily?: Record<string, Record<string, number>>;
-}
-
-interface RuntimeAlphaStore {
-  filePath: string;
-  statePromise: Promise<AlphaFileState> | null;
-  writeQueue: Promise<void>;
-}
-
 export interface AlphaStoreHealth {
-  backend: "file" | "postgres";
+  backend: "postgres";
   ok: true;
   retentionDays: number;
 }
 
-const globalAlphaStore = globalThis as typeof globalThis & {
-  __queueArcadeAlphaStore?: RuntimeAlphaStore;
-};
-
-function configuredRetentionDays() {
-  return ALPHA_SESSION_RETENTION_DAYS;
-}
-
-function configuredFilePath() {
-  return resolveDataFilePath(process.env.ARCADE_ALPHA_DATA_FILE, "queue-arcade-alpha.json");
-}
-
-const runtime =
-  globalAlphaStore.__queueArcadeAlphaStore ??
-  ({
-    filePath: configuredFilePath(),
-    statePromise: null,
-    writeQueue: Promise.resolve(),
-  } satisfies RuntimeAlphaStore);
-
-globalAlphaStore.__queueArcadeAlphaStore = runtime;
-
-function emptyState(): AlphaFileState {
-  return { version: 1, sessions: {} };
-}
-
-function isStoredAlphaSession(value: unknown): value is StoredAlphaSession {
-  if (!value || typeof value !== "object") return false;
-  const candidate = value as Partial<StoredAlphaSession>;
-  return (
-    typeof candidate.sessionHash === "string" &&
-    typeof candidate.visitorHash === "string" &&
-    typeof candidate.startedAt === "number" &&
-    typeof candidate.lastSeenAt === "number" &&
-    (candidate.finishedAt === null || typeof candidate.finishedAt === "number") &&
-    typeof candidate.roundsAnswered === "number" &&
-    typeof candidate.correctAnswers === "number"
-  );
-}
-
-function isDailyCountState(value: unknown): value is Record<string, Record<string, number>> {
-  if (!value || typeof value !== "object") return false;
-  return Object.values(value).every(
-    (counts) =>
-      Boolean(counts) &&
-      typeof counts === "object" &&
-      Object.values(counts as object).every((count) => Number.isInteger(count) && count >= 0),
-  );
-}
-
-async function loadState(): Promise<AlphaFileState> {
-  try {
-    const raw = await readUtf8File(runtime.filePath);
-    const parsed: unknown = JSON.parse(raw);
-    if (!parsed || typeof parsed !== "object") throw new Error("Unsupported alpha session format.");
-    const candidate = parsed as Partial<AlphaFileState>;
-    if (candidate.version !== 1 || !candidate.sessions || typeof candidate.sessions !== "object") {
-      throw new Error("Unsupported alpha session format.");
-    }
-    return {
-      version: 1,
-      ...(isDailyCountState(candidate.daily) ? { daily: candidate.daily } : {}),
-      sessions: Object.fromEntries(
-        Object.entries(candidate.sessions).filter((entry): entry is [string, StoredAlphaSession] =>
-          isStoredAlphaSession(entry[1]),
-        ),
-      ),
-    };
-  } catch (error) {
-    const code = error && typeof error === "object" && "code" in error ? error.code : null;
-    if (code === "ENOENT") return emptyState();
-    throw error;
-  }
-}
-
-function stateForRuntime() {
-  runtime.statePromise ??= loadState();
-  return runtime.statePromise;
-}
+type Numeric = number | string;
 
 export function alphaSessionKey(identity: AlphaIdentity): AlphaSessionKey {
   if ("sessionHash" in identity) return identity;
@@ -131,140 +31,12 @@ export function alphaSessionKey(identity: AlphaIdentity): AlphaSessionKey {
   return { userId: null, sessionHash, visitorHash: sessionHash };
 }
 
-function newSession(identity: AlphaIdentity, at: number): StoredAlphaSession {
-  const { sessionHash, visitorHash } = alphaSessionKey(identity);
-  return {
-    sessionHash,
-    visitorHash,
-    startedAt: at,
-    lastSeenAt: at,
-    finishedAt: null,
-    roundsAnswered: 0,
-    correctAnswers: 0,
-  };
+function alphaRoundKey(sessionHash: string, roundId: string) {
+  return `r1_${anonymousVoterHash("alpha-round", `${sessionHash}:${roundId}`)}`;
 }
 
-async function mutate<T>(operation: (state: AlphaFileState) => T) {
-  const task = runtime.writeQueue
-    .catch(() => undefined)
-    .then(async () => {
-      const state = structuredClone(await stateForRuntime());
-      const result = operation(state);
-      const expiresBefore = Date.now() - configuredRetentionDays() * 24 * 60 * 60 * 1_000;
-      for (const [sessionHash, session] of Object.entries(state.sessions)) {
-        if (session.lastSeenAt < expiresBefore) delete state.sessions[sessionHash];
-      }
-      await commitJsonState(runtime.filePath, state, (committed) => {
-        runtime.statePromise = Promise.resolve(committed);
-      });
-      return result;
-    });
-  runtime.writeQueue = task.then(
-    () => undefined,
-    () => undefined,
-  );
-  return task;
-}
-
-async function fileRecordStart(identity: AlphaIdentity, at: number) {
-  return mutate((state) => {
-    const { sessionHash, visitorHash } = alphaSessionKey(identity);
-    const session = state.sessions[sessionHash] ?? newSession(identity, at);
-    if (session.visitorHash !== visitorHash) throw new Error("Alpha session identity mismatch.");
-    session.startedAt = Math.min(session.startedAt, at);
-    session.lastSeenAt = Math.max(session.lastSeenAt, at);
-    state.sessions[sessionHash] = session;
-    return { ...session };
-  });
-}
-
-async function fileRecordRound(identity: AlphaIdentity, correct: boolean, at: number, roundId?: string) {
-  return mutate((state) => {
-    const { sessionHash, visitorHash } = alphaSessionKey(identity);
-    const session = state.sessions[sessionHash] ?? newSession(identity, at);
-    if (session.visitorHash !== visitorHash) throw new Error("Alpha session identity mismatch.");
-    if (roundId && session.roundIds?.includes(roundId)) return { ...session };
-    if (roundId) session.roundIds = [...(session.roundIds ?? []), roundId];
-    session.lastSeenAt = Math.max(session.lastSeenAt, at);
-    session.roundsAnswered += 1;
-    session.correctAnswers += Number(correct);
-    state.sessions[sessionHash] = session;
-    return { ...session };
-  });
-}
-
-async function fileRecordFinish(identity: AlphaIdentity, at: number) {
-  return mutate((state) => {
-    const { sessionHash, visitorHash } = alphaSessionKey(identity);
-    const session = state.sessions[sessionHash] ?? newSession(identity, at);
-    if (session.visitorHash !== visitorHash) throw new Error("Alpha session identity mismatch.");
-    session.lastSeenAt = Math.max(session.lastSeenAt, at);
-    session.finishedAt = Math.max(session.finishedAt ?? 0, at);
-    state.sessions[sessionHash] = session;
-    return { ...session };
-  });
-}
-
-async function fileSessionsSince(since: number) {
-  await runtime.writeQueue;
-  const state = await stateForRuntime();
-  return Object.values(state.sessions)
-    .filter((session) => session.startedAt >= since)
-    .map((session) => ({ ...session }));
-}
-
-async function fileDeleteVisitor(voterId: string) {
-  return mutate((state) => {
-    const visitorHash = anonymousVoterHash("alpha-visitor", voterId);
-    let deleted = 0;
-    for (const [sessionHash, session] of Object.entries(state.sessions)) {
-      if (session.visitorHash !== visitorHash) continue;
-      delete state.sessions[sessionHash];
-      deleted += 1;
-    }
-    return deleted;
-  });
-}
-
-type PostgresAlphaStore = typeof import("@/lib/alpha-store-postgres");
-let postgresStorePromise: Promise<PostgresAlphaStore> | null = null;
-
-function usesPostgres() {
-  return Boolean(process.env.DATABASE_URL?.trim());
-}
-
-function postgresStore() {
-  postgresStorePromise ??= import("@/lib/alpha-store-postgres");
-  return postgresStorePromise;
-}
-
-export async function getAlphaStoreHealth(): Promise<AlphaStoreHealth> {
-  if (usesPostgres()) return (await postgresStore()).getPostgresAlphaStoreHealth();
-  await runtime.writeQueue;
-  await stateForRuntime();
-  await checkFileStoreWritable(runtime.filePath);
-  return { backend: "file", ok: true, retentionDays: configuredRetentionDays() };
-}
-
-export async function recordAlphaSessionStart(identity: AlphaIdentity, at: number) {
-  return withSessionOwner(identity, async () => {
-    if (usesPostgres()) return (await postgresStore()).recordAlphaSessionStart(identity, at);
-    return fileRecordStart(identity, at);
-  });
-}
-
-export async function recordAlphaSessionRound(identity: AlphaIdentity, correct: boolean, at: number, roundId?: string) {
-  return withSessionOwner(identity, async () => {
-    if (usesPostgres()) return (await postgresStore()).recordAlphaSessionRound(identity, correct, at, roundId);
-    return fileRecordRound(identity, correct, at, roundId);
-  });
-}
-
-export async function recordAlphaSessionFinish(identity: AlphaIdentity, at: number) {
-  return withSessionOwner(identity, async () => {
-    if (usesPostgres()) return (await postgresStore()).recordAlphaSessionFinish(identity, at);
-    return fileRecordFinish(identity, at);
-  });
+function ensureSchema() {
+  return ensureDatabaseSchema(databasePool());
 }
 
 async function withSessionOwner<T>(identity: AlphaIdentity, operation: () => Promise<T>) {
@@ -272,32 +44,166 @@ async function withSessionOwner<T>(identity: AlphaIdentity, operation: () => Pro
   return userId ? withExistingAccount(userId, operation) : operation();
 }
 
-export async function getAlphaSummary(now = Date.now()) {
-  if (usesPostgres()) return (await postgresStore()).getAlphaSummary(now);
-  const sessions = await fileSessionsSince(now - ALPHA_SESSION_RETENTION_DAYS * 86_400_000);
-  return summarizeAlphaSessions(sessions, { now, windowDays: ALPHA_SESSION_RETENTION_DAYS, dailyDays: 14 });
+export async function getAlphaStoreHealth(): Promise<AlphaStoreHealth> {
+  await ensureSchema();
+  await configuredPostgres()`SELECT 1 AS healthy`;
+  return { backend: "postgres", ok: true, retentionDays: ALPHA_SESSION_RETENTION_DAYS };
 }
 
-export async function cleanupAlphaStore() {
-  if (usesPostgres()) return;
-  await mutate(() => undefined);
+export async function recordAlphaSessionStart(identity: AlphaIdentity, at: number) {
+  return withSessionOwner(identity, async () => {
+    await ensureSchema();
+    const { sessionHash, visitorHash, userId } = alphaSessionKey(identity);
+    await configuredPostgres()`
+      INSERT INTO queue_arcade_alpha_sessions (
+        session_hash, visitor_hash, user_id, started_at, last_seen_at, finished_at, rounds_answered, correct_answers
+      )
+      VALUES (${sessionHash}, ${visitorHash}, ${userId}, ${at}, ${at}, NULL, 0, 0)
+      ON CONFLICT (session_hash) DO UPDATE SET
+        started_at = LEAST(queue_arcade_alpha_sessions.started_at, EXCLUDED.started_at),
+        last_seen_at = GREATEST(queue_arcade_alpha_sessions.last_seen_at, EXCLUDED.last_seen_at)
+    `;
+  });
 }
 
-export async function getAlphaSessionsSince(since: number): Promise<StoredAlphaSession[]> {
-  if (usesPostgres()) return (await postgresStore()).getAlphaSessionsSince(since);
-  return fileSessionsSince(since);
+export async function recordAlphaSessionRound(identity: AlphaIdentity, correct: boolean, at: number, roundId?: string) {
+  return withSessionOwner(identity, async () => {
+    await ensureSchema();
+    return databaseTransaction(async (sql) => {
+      const { sessionHash, visitorHash, userId } = alphaSessionKey(identity);
+      await sql`
+        INSERT INTO queue_arcade_alpha_sessions (
+          session_hash, visitor_hash, user_id, started_at, last_seen_at, finished_at, rounds_answered, correct_answers
+        )
+        VALUES (${sessionHash}, ${visitorHash}, ${userId}, ${at}, ${at}, NULL, 0, 0)
+        ON CONFLICT (session_hash) DO NOTHING
+      `;
+      if (roundId) {
+        const inserted = await sql`
+          INSERT INTO queue_arcade_alpha_round_events (session_hash, round_id)
+          VALUES (${sessionHash}, ${alphaRoundKey(sessionHash, roundId)})
+          ON CONFLICT DO NOTHING RETURNING round_id
+        `;
+        if (!inserted.length) return;
+      }
+      await sql`
+        UPDATE queue_arcade_alpha_sessions
+        SET last_seen_at = GREATEST(last_seen_at, ${at}),
+          rounds_answered = rounds_answered + 1,
+          correct_answers = correct_answers + ${Number(correct)}
+        WHERE session_hash = ${sessionHash}
+      `;
+    });
+  });
+}
+
+export async function recordAlphaSessionFinish(identity: AlphaIdentity, at: number) {
+  return withSessionOwner(identity, async () => {
+    await ensureSchema();
+    const { sessionHash, visitorHash, userId } = alphaSessionKey(identity);
+    await configuredPostgres()`
+      INSERT INTO queue_arcade_alpha_sessions (
+        session_hash, visitor_hash, user_id, started_at, last_seen_at, finished_at, rounds_answered, correct_answers
+      )
+      VALUES (${sessionHash}, ${visitorHash}, ${userId}, ${at}, ${at}, ${at}, 0, 0)
+      ON CONFLICT (session_hash) DO UPDATE SET
+        last_seen_at = GREATEST(queue_arcade_alpha_sessions.last_seen_at, EXCLUDED.last_seen_at),
+        finished_at = GREATEST(COALESCE(queue_arcade_alpha_sessions.finished_at, 0), EXCLUDED.finished_at)
+    `;
+  });
 }
 
 export async function deleteAlphaVisitor(voterId: string) {
-  if (usesPostgres()) return (await postgresStore()).deleteAlphaVisitor(voterId);
-  return fileDeleteVisitor(voterId);
+  await ensureSchema();
+  const visitorHash = anonymousVoterHash("alpha-visitor", voterId);
+  const rows = await configuredPostgres()<Array<{ session_hash: string }>>`
+    DELETE FROM queue_arcade_alpha_sessions
+    WHERE visitor_hash = ${visitorHash}
+    RETURNING session_hash
+  `;
+  return rows.length;
+}
+
+export async function getAlphaSummary(now = Date.now()): Promise<ReturnType<typeof summarizeAlphaSessions>> {
+  await ensureSchema();
+  const since = now - ALPHA_SESSION_RETENTION_DAYS * 86_400_000;
+  const dailyStart = new Date(now);
+  dailyStart.setUTCHours(0, 0, 0, 0);
+  dailyStart.setUTCDate(dailyStart.getUTCDate() - 13);
+  interface SummaryRow {
+    sessions: Numeric;
+    players: Numeric;
+    returning_players: Numeric;
+    rounds: Numeric;
+    correct: Numeric;
+    duration: Numeric;
+    daily: Array<{ day: Numeric; sessions: Numeric; players: Numeric; rounds: Numeric }>;
+  }
+  const rows = await configuredPostgres()<SummaryRow[]>`
+    WITH eligible AS (
+      SELECT * FROM queue_arcade_alpha_sessions
+      WHERE started_at >= ${since} AND started_at <= ${now + 60_000}
+    ), visitors AS (
+      SELECT visitor_hash, COUNT(*) AS visits FROM eligible GROUP BY visitor_hash
+    ), days AS (
+      SELECT FLOOR(started_at / 86400000.0) * 86400000 AS day,
+        COUNT(*) AS sessions, COUNT(DISTINCT visitor_hash) AS players,
+        COALESCE(SUM(rounds_answered), 0) AS rounds
+      FROM eligible WHERE started_at >= ${dailyStart.getTime()}
+      GROUP BY day
+    )
+    SELECT COUNT(*) AS sessions,
+      (SELECT COUNT(*) FROM visitors) AS players,
+      (SELECT COUNT(*) FROM visitors WHERE visits > 1) AS returning_players,
+      COALESCE(SUM(rounds_answered), 0) AS rounds,
+      COALESCE(SUM(correct_answers), 0) AS correct,
+      COALESCE(SUM(LEAST(86400000, GREATEST(0,
+        GREATEST(last_seen_at, COALESCE(finished_at, started_at)) - started_at))), 0) AS duration,
+      COALESCE((SELECT json_agg(days ORDER BY day) FROM days), '[]'::json) AS daily
+    FROM eligible
+  `;
+  const row = rows[0];
+  const sessions = Number(row.sessions);
+  const players = Number(row.players);
+  const returningPlayers = Number(row.returning_players);
+  const rounds = Number(row.rounds);
+  const correct = Number(row.correct);
+  const daily = new Map(row.daily.map((day) => [Number(day.day), day]));
+  return {
+    windowDays: ALPHA_SESSION_RETENTION_DAYS,
+    sessions,
+    players,
+    returningPlayers,
+    returnRate: players ? Math.round((returningPlayers / players) * 100) : 0,
+    rounds,
+    correct,
+    accuracy: rounds ? Math.round((correct / rounds) * 100) : 0,
+    roundsPerSession: sessions ? Math.round((rounds / sessions) * 10) / 10 : 0,
+    averageMinutes: sessions ? Math.round((Number(row.duration) / sessions / 60000) * 10) / 10 : 0,
+    daily: Array.from({ length: 14 }, (_, index) => {
+      const timestamp = dailyStart.getTime() + index * 86_400_000;
+      const day = daily.get(timestamp);
+      return {
+        date: new Date(timestamp).toISOString().slice(0, 10),
+        sessions: Number(day?.sessions ?? 0),
+        players: Number(day?.players ?? 0),
+        rounds: Number(day?.rounds ?? 0),
+      };
+    }),
+  };
 }
 
 export async function recordDailyCounts(day: number, metrics: string[]) {
-  if (usesPostgres()) return (await postgresStore()).recordDailyCounts(day, metrics);
-  await mutate((state) => {
-    const counts = ((state.daily ??= {})[String(day)] ??= {});
-    for (const metric of metrics) counts[metric] = (counts[metric] ?? 0) + 1;
+  await ensureSchema();
+  if (!metrics.length) return;
+  await databaseTransaction(async (sql) => {
+    for (const metric of metrics) {
+      await sql`
+        INSERT INTO queue_arcade_daily_counts (day, metric, count)
+        VALUES (${day}, ${metric}, 1)
+        ON CONFLICT (day, metric) DO UPDATE SET count = queue_arcade_daily_counts.count + 1
+      `;
+    }
   });
 }
 
@@ -305,13 +211,12 @@ export async function getDailyCounts(
   firstDay: number,
   lastDay: number,
 ): Promise<Record<number, Record<string, number>>> {
-  if (usesPostgres()) return (await postgresStore()).getDailyCounts(firstDay, lastDay);
-  await runtime.writeQueue;
-  const state = await stateForRuntime();
+  await ensureSchema();
+  const rows = await configuredPostgres()<Array<{ day: number; metric: string; count: Numeric }>>`
+    SELECT day, metric, count FROM queue_arcade_daily_counts
+    WHERE day BETWEEN ${firstDay} AND ${lastDay}
+  `;
   const counts: Record<number, Record<string, number>> = {};
-  for (let day = firstDay; day <= lastDay; day += 1) {
-    const stored = state.daily?.[String(day)];
-    if (stored) counts[day] = { ...stored };
-  }
+  for (const row of rows) (counts[row.day] ??= {})[row.metric] = Number(row.count);
   return counts;
 }

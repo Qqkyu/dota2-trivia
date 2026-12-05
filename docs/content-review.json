@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "reviewedAt": "2026-12-05T20:21:37.863Z",
-  "reviewedBy": "Content release baseline (2026-12-05): allowlist content scripts, move build-only JSONs to scripts/data, convert 5 large Flashback PNGs to WebP; gameplay facts unchanged",
+  "reviewedAt": "2026-12-05T20:25:49.953Z",
+  "reviewedBy": "Content release baseline (2026-12-05): allowlist content scripts, move build-only JSONs to scripts/data, convert 5 large Flashback PNGs to WebP, point shopkeeper validator to vote-store.ts; gameplay facts unchanged",
   "gameplayPatch": "7.41f",
   "sourceAudit": {
     "patch": "7.41f",
@@ -67,7 +67,7 @@
     "scripts/validate-question-delivery.mjs": "9f12f4cfc82415eac8e6be766aef71cb5f606283fe51ec52f2cdd1516f1dad69",
     "scripts/validate-questions.mjs": "b2deb88fbe242f873dba7fee66204b7d8af3dc2058439f8e123b27b234220dd0",
     "scripts/validate-semantic-repetition.mjs": "497336df935db281edc9aa8b4a912c1ba00d7bc416a678d175f0aebd708dc672",
-    "scripts/validate-shopkeeper.mjs": "fae3e7f3566a192989a921a2e074ff86c230d1d7eeacc9079b1945d25fa28120",
+    "scripts/validate-shopkeeper.mjs": "58e986d8055ac9f18070617cdac850d9c3e3194af543a4931fb23aff1f37219e",
     "scripts/validate-soundcheck.mjs": "0ad47d5cb85e8aee3cab5598f5fb035663bb6cee84573c228740cb8e13fdd2d0",
     "scripts/validate-value-order.mjs": "3c3ccfde6a7f85a814ce12b9ab5b970742a95e1b029b4d0e6a20d9af259b6c39",
     "scripts/validate-variety.mjs": "a6c214d681e97b238dad452f370d73d87e476080000f08c5a60f48ae3700a365",

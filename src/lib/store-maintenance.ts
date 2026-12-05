@@ -1,6 +1,5 @@
-import { cleanupAccountStore } from "@/lib/account-store";
-import { cleanupAlphaStore } from "@/lib/alpha-store";
-import { cleanupVoteStore } from "@/lib/vote-store";
+import { databasePool } from "@/lib/database-client";
+import { cleanupDatabase, ensureDatabaseSchema } from "@/lib/database-schema.mjs";
 import { logServerError } from "@/lib/server-diagnostics";
 
 const globalMaintenance = globalThis as typeof globalThis & {
@@ -23,25 +22,7 @@ export function getStoreMaintenanceStatus() {
   };
 }
 
-async function cleanupStores() {
-  if (process.env.DATABASE_URL?.trim()) {
-    const { databasePool } = await import("@/lib/database-client");
-    const { cleanupDatabase, ensureDatabaseSchema } = await import("@/lib/database-schema.mjs");
-    const sql = databasePool();
-    await ensureDatabaseSchema(sql);
-    await cleanupDatabase(sql);
-  } else {
-    const results = await Promise.allSettled([cleanupVoteStore(), cleanupAccountStore(), cleanupAlphaStore()]);
-    const failures = results.filter((result) => result.status === "rejected");
-    if (failures.length)
-      throw new AggregateError(
-        failures.map((result) => result.reason),
-        "Store maintenance failed.",
-      );
-  }
-}
-
-export async function runStoreMaintenance() {
+async function runStoreMaintenance() {
   const status = (globalMaintenance.__queueArcadeMaintenanceStatus ??= {
     lastAttemptAt: null,
     lastSucceededAt: null,
@@ -49,7 +30,9 @@ export async function runStoreMaintenance() {
   });
   status.lastAttemptAt = Date.now();
   try {
-    await cleanupStores();
+    const sql = databasePool();
+    await ensureDatabaseSchema(sql);
+    await cleanupDatabase(sql);
     status.lastSucceededAt = Date.now();
   } catch (error) {
     status.lastFailedAt = Date.now();

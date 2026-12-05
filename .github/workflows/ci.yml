@@ -45,7 +45,6 @@ jobs:
       ARCADE_DATA_COUNTRIES: United States (ephemeral CI database)
       ARCADE_REVIEWER_STEAM_IDS: "76561198000000000"
       ARCADE_SMOKE_REVIEWER_STEAM_ID: "76561198000000000"
-      ARCADE_ALLOW_FILE_STORE: "false"
       ARCADE_TRUST_PROXY: none
       NEXT_TELEMETRY_DISABLED: "1"
     steps:
@@ -128,7 +127,7 @@ jobs:
             --env DATABASE_URL --env DATABASE_POOL_SIZE --env ARCADE_AUTO_MIGRATE \
             --env ARCADE_VOTER_SALT --env ARCADE_AUTH_SECRET --env ARCADE_APP_URL \
             --env ARCADE_DATA_COUNTRIES --env ARCADE_REVIEWER_STEAM_IDS \
-            --env ARCADE_ALLOW_FILE_STORE --env ARCADE_TRUST_PROXY queue-arcade:ci
+            --env ARCADE_TRUST_PROXY queue-arcade:ci
           for attempt in {1..60}; do
             if curl --fail --silent "$APP_URL/api/health" > /dev/null; then
               exit 0
