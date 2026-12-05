@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { buildSpellHint } from "./spell-hints.mjs";
 
-const SPELL_LINK_OVERRIDES_URL = new URL("../src/data/spell-link-overrides.json", import.meta.url);
+const SPELL_LINK_OVERRIDES_URL = new URL("./data/spell-link-overrides.json", import.meta.url);
 
 function assertReviewedPatch(overrides, patch) {
   if (!patch || overrides.patch !== patch) {

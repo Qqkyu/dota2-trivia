@@ -10,7 +10,7 @@ The five roles (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-huma
 
 ### Domain docs
 
-Single-context: `CONTEXT.md` + `docs/adr/` at the repo root. See `docs/agents/domain.md`.
+ADRs live in `docs/adr/`. See `docs/agents/domain.md`.
 
 ### Feedback sounds
 

@@ -16,7 +16,7 @@ const appUrl = (process.env.APP_URL ?? "http://localhost:3000").replace(/\/$/, "
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const json = { "Content-Type": "application/json", Origin: new URL(appUrl).origin };
 
-const units = JSON.parse(readFileSync("src/data/i18n/ru.units.json", "utf8"));
+const units = JSON.parse(readFileSync("scripts/data/i18n/ru.units.json", "utf8"));
 const englishLeft = createRussianCopyInspector(units.names);
 const RAW_KEY = /\b(?:round|lobby|wait|session|party|profile|privacy|calibration|shell|meta)\.[a-z]+[A-Za-z.]*/;
 

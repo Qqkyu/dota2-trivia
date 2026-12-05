@@ -32,12 +32,6 @@ client encoding.
 - Referenced soundboard: <https://howdoiplay.com/meepmerp/#farming>
 - SHA-256: `f9f3e5565295588e4714adae9c645e149bf5c2191d0e3aa71e9177902c8e88e5`
 
-`challenge_success.wav` is a legacy Dota 2 UI success sting. It remains in the
-asset audit as a reviewed archive, but Queue Arcade no longer plays it.
-
-- Browser-ready source: <https://dotabase.dillerm.io/vpk/sounds/ui/challenge_success.wav>
-- SHA-256: `d2ed6c53d6ce4a0c437ebc8fcde95959bf0284089e56d0c224e17d497a3bdacb`
-
 `magic_immune.wav` is the original Dota 2 cue used by the
 `General.InvalidTarget_Invulnerable` sound event (the familiar “meep merp”).
 

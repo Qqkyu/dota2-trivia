@@ -147,7 +147,7 @@ const valveFacts = {
   npc_dota_hero_largo: [155, "Largo", "largo_encore", "Encore", "shard", "existing"],
 };
 
-const source = JSON.parse(readFileSync(new URL("../src/data/aghanim-upgrades.json", import.meta.url)));
+const source = JSON.parse(readFileSync(new URL("../scripts/data/aghanim-upgrades.json", import.meta.url)));
 const questions = JSON.parse(readFileSync(new URL("../src/data/aghanim-questions.json", import.meta.url)));
 const valveFixture = JSON.parse(readFileSync(new URL("./fixtures/aghanim-valve-7.41f.json", import.meta.url)));
 const upgrade = (hero) => source.upgrades.find((record) => record.heroKey === "npc_dota_hero_" + hero);

@@ -47,7 +47,7 @@ The existing sync scripts read moving OpenDota API endpoints and Dotabase's `mas
 
 The release manifest prevents an unnoticed same-patch regeneration from passing the recorded review. It hashes the committed output and scripts, not the historical downloads. For future syncs, save each input's URL, retrieval time, commit or build ID when available, and SHA-256 hash with the factual review. Preserve the downloaded bytes when their terms permit it. Do not claim complete reproduction of an older generation without those inputs.
 
-`scripts/client-constant-audit.mjs` identifies the reviewed gameplay patch and base client build. `src/data/client-audit-snapshot.json` records hashes for the base client files used by the audit. `src/data/client-patch-deltas.json` records the reviewed numeric changes and their official patch-feed evidence. The client audit rejects a different base snapshot before it applies those changes. The release manifest covers both records and the audit script.
+`scripts/client-constant-audit.mjs` identifies the reviewed gameplay patch and base client build. `scripts/data/client-audit-snapshot.json` records hashes for the base client files used by the audit. `scripts/data/client-patch-deltas.json` records the reviewed numeric changes and their official patch-feed evidence. The client audit rejects a different base snapshot before it applies those changes. The release manifest covers both records and the audit script.
 
 These numeric deltas do not establish the correctness of every current localized ability description or Aghanim effect. Those need their own content review. A successful release hash check also does not prove that the game has not changed since the review.
 

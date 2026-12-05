@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 
-const UNITS_PATH = "src/data/i18n/ru.units.json";
+const UNITS_PATH = "scripts/data/i18n/ru.units.json";
 const OVERLAY_PATH = "src/data/i18n/questions.ru.json";
 const CATALOGS = [
   "questions.generated",

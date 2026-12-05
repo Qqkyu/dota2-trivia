@@ -46,7 +46,9 @@ describe("Russian UI copy check", () => {
     const read = (name) => JSON.parse(readFileSync(new URL(`../src/data/${name}`, import.meta.url), "utf8"));
     const deck = read("flashback-questions.json");
     const russian = read("i18n/questions.ru.json");
-    const inspect = createRussianCopyInspector(read("i18n/ru.units.json").names);
+    const inspect = createRussianCopyInspector(
+      JSON.parse(readFileSync(new URL("../scripts/data/i18n/ru.units.json", import.meta.url), "utf8")).names,
+    );
     for (const question of deck) {
       const text = russian[question.id] ?? {};
       const cards = (question.flashback?.cards ?? []).flatMap((card) => {

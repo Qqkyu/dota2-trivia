@@ -163,7 +163,7 @@
     },
     "patch": "7.41e",
     "image": {
-      "src": "/arcade/flashback/ti10-mark.png",
+      "src": "/arcade/flashback/ti10-mark.webp",
       "alt": "The International 10",
       "kind": "hero"
     }
@@ -254,7 +254,7 @@
     },
     "patch": "7.41e",
     "image": {
-      "src": "/arcade/flashback/ti14-mark.png",
+      "src": "/arcade/flashback/ti14-mark.webp",
       "alt": "The International",
       "kind": "hero"
     }
@@ -696,7 +696,7 @@
     },
     "patch": "7.41e",
     "image": {
-      "src": "/arcade/flashback/ti10-mark.png",
+      "src": "/arcade/flashback/ti10-mark.webp",
       "alt": "The International 10",
       "kind": "hero"
     }
@@ -770,7 +770,7 @@
     },
     "patch": "7.41e",
     "image": {
-      "src": "/arcade/flashback/ti12-mark.png",
+      "src": "/arcade/flashback/ti12-mark.webp",
       "alt": "The International",
       "kind": "hero"
     }
@@ -848,7 +848,7 @@
     },
     "patch": "7.41e",
     "image": {
-      "src": "/arcade/flashback/ti14-mark.png",
+      "src": "/arcade/flashback/ti14-mark.webp",
       "alt": "The International",
       "kind": "hero"
     }
@@ -1345,7 +1345,7 @@
     },
     "patch": "7.41e",
     "image": {
-      "src": "/arcade/flashback/outlanders-mark.png",
+      "src": "/arcade/flashback/outlanders-mark.webp",
       "alt": "The Outlanders update",
       "kind": "hero"
     }
@@ -3136,7 +3136,7 @@
     },
     "patch": "7.41e",
     "image": {
-      "src": "/arcade/flashback/outlanders-mark.png",
+      "src": "/arcade/flashback/outlanders-mark.webp",
       "alt": "The Outlanders",
       "kind": "hero"
     }
@@ -4679,7 +4679,7 @@
     },
     "patch": "7.41e",
     "image": {
-      "src": "/arcade/flashback/ti12-mark.png",
+      "src": "/arcade/flashback/ti12-mark.webp",
       "alt": "The International",
       "kind": "hero"
     }
@@ -5193,7 +5193,7 @@
     },
     "patch": "7.41e",
     "image": {
-      "src": "/arcade/flashback/ti10-mark.png",
+      "src": "/arcade/flashback/ti10-mark.webp",
       "alt": "The International 10",
       "kind": "hero"
     }
@@ -5684,7 +5684,7 @@
     },
     "patch": "7.41e",
     "image": {
-      "src": "/arcade/flashback/ti10-mark.png",
+      "src": "/arcade/flashback/ti10-mark.webp",
       "alt": "The International 10",
       "kind": "hero"
     }

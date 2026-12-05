@@ -4,7 +4,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
 const ROOT = process.cwd();
-const SOURCE_PATH = join(ROOT, "src", "data", "aghanim-upgrades.json");
+const SOURCE_PATH = join(ROOT, "scripts", "data", "aghanim-upgrades.json");
 const HERO_PICKER_PATH = join(ROOT, "src", "data", "hero-picker.json");
 const OUTPUT_PATH = join(ROOT, "src", "data", "aghanim-questions.json");
 
