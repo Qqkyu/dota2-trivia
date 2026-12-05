@@ -1,0 +1,10 @@
+{
+  "largeFiles": {
+    "allow": [
+      "src/data/*.json",
+      "src/data/i18n/questions.ru.json",
+      "scripts/data/i18n/ru.units.json",
+      "public/assets/dota2/sounds/magic_immune.wav"
+    ]
+  }
+}

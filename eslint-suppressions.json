@@ -91,7 +91,7 @@
   },
   "scripts/check-user-journeys.mjs": {
     "arcade/no-fixed-sleep": {
-      "count": 11
+      "count": 7
     }
   },
   "scripts/lib/journey-browser.mjs": {
