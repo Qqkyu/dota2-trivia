@@ -65,7 +65,6 @@ export const lobby = {
   "lobby.live.connecting": "Connecting to the room…",
   "lobby.live.nextRoundIn": "Next round in",
   "lobby.live.joiningNext": "Joining the next round…",
-  "lobby.live.joinThisRound": "Play now to join this round.",
   "lobby.live.joinNextRound": "Play now to join the next round.",
   "lobby.live.sameQuestion": "Connecting…",
 

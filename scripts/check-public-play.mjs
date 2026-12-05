@@ -145,6 +145,10 @@ try {
   })()`);
   if (volume !== "50") throw new Error(`Volume slider did not move (${JSON.stringify(volume)}).`);
 
+  await page.waitFor(
+    `Number(document.querySelector('[data-testid="live-room-clock"]')?.textContent?.slice(3)) >= 21`,
+    25_000,
+  );
   const startBox = await page.evaluate(`(() => {
     const node = document.querySelector('[data-testid="start-arcade"]');
     if (!node) return null;
@@ -171,6 +175,10 @@ try {
     `["answering","waiting","reveal"].includes(document.querySelector("main")?.dataset.phase ?? "") || Boolean(document.querySelector('[data-testid="round-entry-wait"]'))`,
     15_000,
   );
+  const joinedPhase = await page.evaluate(`document.querySelector("main")?.dataset.phase ?? ""`);
+  if (joinedPhase !== "waiting") {
+    throw new Error(`A new player joined the live round (phase ${joinedPhase}) instead of waiting for the next one.`);
+  }
   const waitState = await page.evaluate(`(() => {
     const wait = document.querySelector('[data-testid="round-entry-wait"]');
     if (!wait) return { kind: "none" };

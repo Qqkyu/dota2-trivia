@@ -4,7 +4,6 @@ import clsx from "clsx";
 import { useEffect, useState } from "react";
 import { splitAccent } from "@/i18n/format.mjs";
 import { useLocale } from "@/i18n/provider";
-import { FRESH_ROUND_MIN_REMAINING_MS } from "@/lib/arcade-entry.mjs";
 import { ROUND_GAME_HINT_KEYS, ROUND_GAME_LABEL_KEYS, ROUND_GAME_SHORT_LABEL_KEYS } from "@/lib/arcade-games.mjs";
 import { withAudioDebug } from "@/lib/audio-diagnostics.mjs";
 import { lobbyRoundAt } from "@/lib/lobby-round.mjs";
@@ -62,7 +61,6 @@ function LiveRoom({
   const answerLeft = round && serverNow !== null ? Math.max(0, round.answerDeadline - serverNow) : 0;
   const nextRoundIn = round && serverNow !== null ? Math.max(0, round.revealDeadline - serverNow) : 0;
   const answering = round !== null && answerLeft > 0;
-  const joinsThisRound = answering && answerLeft >= FRESH_ROUND_MIN_REMAINING_MS;
   const period = round ? round.answerDuration + Math.max(1, round.revealDeadline - round.answerDeadline) : 1;
   const clockMs = nextRoundIn;
   const clockSpan = period;
@@ -96,7 +94,7 @@ function LiveRoom({
             t("lobby.live.connecting")
           )}
         </strong>
-        <div className={own.liveRoomClock} data-phase={joinsThisRound ? "join" : "next"}>
+        <div className={own.liveRoomClock}>
           <span>{t("lobby.live.nextRoundIn")}</span>
           <strong data-testid="live-room-clock">{round ? `00:${seconds(clockMs)}` : "--:--"}</strong>
         </div>
@@ -104,13 +102,7 @@ function LiveRoom({
           <span style={{ transform: `scaleX(${round ? Math.min(1, clockMs / clockSpan) : 0})` }} />
         </div>
         <p className={own.liveRoomJoin}>
-          {joining
-            ? t("lobby.live.joiningNext")
-            : joinsThisRound
-              ? t("lobby.live.joinThisRound")
-              : round
-                ? t("lobby.live.joinNextRound")
-                : t("lobby.live.sameQuestion")}
+          {joining ? t("lobby.live.joiningNext") : round ? t("lobby.live.joinNextRound") : t("lobby.live.sameQuestion")}
         </p>
       </div>
     </div>
