@@ -24,7 +24,7 @@ type discovery could also leave an unhandled internal promise rejection. The pat
 the startup state, handles that internal promise, and bounds startup retries by the
 connection timeout. The user's query still receives a connection error when required.
 
-The final Claude Fable 5.1 review found one further startup error. A clean close followed
+A final review found one further startup error. A clean close followed
 by a socket error could leave the retry start time set. A later request then lost its
 retry window. Both module formats now clear that timestamp when the failed run ends.
 The regression repeats that exact failure sequence before checking three later queries.
