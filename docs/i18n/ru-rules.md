@@ -1,6 +1,6 @@
 # Russian rule sheet
 
-Every Russian line in Queue Arcade follows this sheet. Translators and readers get it with their task. When a reader finds a new rule, add it here and add a check to `tests/i18n.test.mjs` or `scripts/check-locale.mjs` where a machine can catch it.
+Every Russian line in Queue Arcade follows this sheet. Translators and readers get it with their task. When a reader finds a new rule, add it here and add a check to `tests/i18n.test.mjs` or `scripts/check-russian.mjs` where a machine can catch it.
 
 Queue Arcade is a browser trivia game for the wait between Find Match and Accept. Each question has 15 seconds, so each line must read at a glance. The reader is a Russian-speaking Dota 2 player, 18 to 35, with years in the game. The text must read as written by such a player for other players. It must not read as a translation or as AI text.
 

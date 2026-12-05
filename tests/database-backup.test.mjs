@@ -182,7 +182,11 @@ describe.skipIf(!databaseUrl)("PostgreSQL snapshot backup and isolated restore",
       await Promise.all(writers);
     }
     expect(committed).toBeGreaterThan(initial);
-    expect(backup.tables).toBe(14);
+    const [{ count: sourceTables }] = await source`
+      SELECT COUNT(*)::integer AS count FROM pg_tables WHERE schemaname = 'public'
+    `;
+    expect(sourceTables).toBeGreaterThan(0);
+    expect(backup.tables).toBe(sourceTables);
     expect((await stat(outputDirectory)).mode & 0o777).toBe(0o700);
     expect((await stat(path.join(outputDirectory, "backup.dump"))).mode & 0o777).toBe(0o600);
     const { manifest } = await readBackup(outputDirectory);

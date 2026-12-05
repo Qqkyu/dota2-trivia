@@ -27,7 +27,7 @@ function ensureImage(root) {
   return image;
 }
 
-export async function runNativeAudioInContainer(args, { appUrl }) {
+export function assertNativeAudioContainerReady() {
   const info = quiet("info", "--format", "{{.ServerVersion}}");
   if (info.status !== 0) {
     throw new Error(
@@ -36,6 +36,10 @@ export async function runNativeAudioInContainer(args, { appUrl }) {
       }`,
     );
   }
+}
+
+export async function runNativeAudioInContainer(args, { appUrl }) {
+  assertNativeAudioContainerReady();
   const root = resolve(import.meta.dirname, "../..");
   const image = ensureImage(root);
   const name = `${REPOSITORY}-${randomBytes(4).toString("hex")}`;

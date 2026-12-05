@@ -69,7 +69,6 @@ Open http://localhost:3000. Without `DATABASE_URL`, answers go to a local JSON f
 
 More detail:
 
-- [Development notes](docs/development.md) cover the data pipeline, the checks and the architecture.
 - [Operations](docs/operations.md) covers deploys, hosting and backups.
 - [Content sources](docs/content-sources.md) lists where each kind of question comes from.
 

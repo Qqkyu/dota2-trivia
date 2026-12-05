@@ -49,61 +49,34 @@ before changing backends. Do not copy live data into CI.
 
 [`render.yaml`](../render.yaml) describes the existing `queue-arcade` Docker web service in
 Frankfurt: one instance on the `0.5c-512mb` plan ($7 a month, never sleeps), manual deploys,
-and a readiness check at `/api/health`. On 2026-11-01 a field-by-field comparison with the
-Render API found every value equal to the live service except the plan, which was still
-`free`. The Blueprint manages no database and holds no secrets. Render keeps environment
-variables a Blueprint does not mention, so `DATABASE_URL`, `ARCADE_AUTH_SECRET`,
-`ARCADE_VOTER_SALT`, `STEAM_WEB_API_KEY` and `ARCADE_REVIEWER_STEAM_IDS` stay as set in the
-dashboard. Applying the Blueprint is a purchase; the maintainer applies it.
+and a readiness check at `/api/health`. The Blueprint manages no database and holds no secrets.
+Render keeps environment variables a Blueprint does not mention, so `DATABASE_URL`,
+`ARCADE_AUTH_SECRET`, `ARCADE_VOTER_SALT`, `STEAM_WEB_API_KEY` and `ARCADE_REVIEWER_STEAM_IDS`
+stay as set in the dashboard. Applying the Blueprint is a purchase; the maintainer applies it.
 
-To apply it:
+Keep Blueprint Auto Sync set to No so later edits to `render.yaml` apply only on a manual sync,
+and confirm the preview updates the existing `queue-arcade` service rather than creating a new
+resource with a suffixed name. A sync overwrites conflicting dashboard settings, so keep
+`render.yaml` in step with the dashboard.
 
-1. In the Render Dashboard choose New, Blueprint, connect `Qqkyu/dota2-trivia`, branch `main`,
-   path `render.yaml`.
-2. In the review, `queue-arcade` must appear as a change to the existing service, plan `free`
-   to `0.5c-512mb`, and nothing else. If it appears as a new resource, or Render says the
-   Blueprint matches existing resources and will add a suffix to the name, cancel. That path
-   creates a second paid service with no secrets.
-3. Deploy the Blueprint. The service restarts once on the new plan.
-4. In the Blueprint's settings set Auto Sync to No, so later edits to `render.yaml` apply only
-   on a manual sync.
+The public address is `https://queuearcade.com`. Its DNS is at Cloudflare: CNAME records for
+`@` and `www` to `queue-arcade.onrender.com`, proxy status DNS only. Render issues the
+certificate and redirects `www` to the root. `ARCADE_APP_URL` must equal that origin: votes,
+sessions, reports and private-room actions are accepted only from it, and `src/proxy.ts` sends
+page requests on `*.onrender.com` there with a 308. Change `ARCADE_APP_URL` and `domains` in
+`render.yaml` together with the dashboard.
 
-A sync overwrites dashboard settings that conflict with the file, so keep `render.yaml` in
-step with the dashboard.
+Render's edge cache serves `/api/art` images and `/_next/static` files. `render.yaml` has no
+field for it. In the service settings, under Edge Caching, set Cacheable file types to Common
+static files (`serviceDetails.cache.profile = origin-controlled`). Never choose All files,
+because API routes without `Cache-Control` would be cached across players. Every deploy purges
+the cache, and a Blueprint sync may reset the setting, so recheck after a sync: a second
+request to one art URL must carry `cf-cache-status: HIT`. Change this setting in the dashboard
+(not via API).
 
-The public address is `https://queuearcade.com` (since 2026-11-01). Its DNS is at
-Cloudflare: CNAME records for `@` and `www` to `queue-arcade.onrender.com`, proxy status DNS
-only. Render issues the certificate and redirects `www` to the root. `ARCADE_APP_URL` must
-equal that origin: votes, sessions, reports and private-room actions are accepted only from
-it, and `src/proxy.ts` sends page requests on `*.onrender.com` there with a 308. Change
-`ARCADE_APP_URL` and `domains` in `render.yaml` together with the dashboard.
-
-Render's edge cache should serve the `/api/art` images and the `/_next/static` files. A new
-player loads about 400 images, and without the cache each one costs the server a request.
-`render.yaml` has no field for it. In the service settings, under Edge Caching, set
-Cacheable file types to Common static files. The API field is `serviceDetails.cache.profile`
-with the value `origin-controlled`. Never choose All files. With it, an API route without a
-`Cache-Control` header would be cached and served to every player. Common static files never
-caches HTML or API responses, because their paths have no file extension. Every deploy purges
-the cache, and a Blueprint sync may reset the setting, so check it after a sync. To check,
-request one art URL twice; the second response carries `cf-cache-status: HIT`. Change this
-setting in the dashboard. On 2026-11-01 the API stored the value but every response stayed
-`DYNAMIC`, even after a deploy and a purge. Saving None and then Common static files in the
-dashboard on 2026-11-06 turned the cache on.
-
-The launch checks verified the existing database and restored its Render export into an
-isolated local PostgreSQL 17 instance. The reviewed migrations preserved all 58 original
-rows and their original-column hashes. The service now has a restricted runtime role,
-with automatic migrations and deployments disabled. See the
-[hosting record](audits/2026-10-06/launch-checks/hosting/README.md) for the current deployment
-and ingress results. Confirm one instance and autoscaling disabled before later releases.
-
-On the free plan the service slept after idle and could not run private rooms or retention
-cleanup while asleep; the paid plan removes that. Render's pre-deploy command is available
-on paid services, but this Blueprint does not use it. Run the migration CLI through an
-approved network path before a manual deploy. If the database is internal-only, use the
-host's approved job/shell facility or a temporary restricted connection; do not open
-unrestricted database access.
+Confirm one instance, autoscaling disabled, automatic migrations off, and a restricted runtime
+database role before each release. Run the migration CLI through an approved network path
+before a manual deploy instead of using a pre-deploy command.
 
 Sources: [Render Blueprints](https://render.com/docs/blueprint-spec),
 [free service limits](https://render.com/docs/free), and
@@ -111,46 +84,17 @@ Sources: [Render Blueprints](https://render.com/docs/blueprint-spec),
 
 ## Release checks
 
-`pnpm check` validates the reviewed content snapshot, data, unit tests, lint, types,
-production build, private-data bundle boundary, and browser flows. It includes both native
-PulseAudio output and Web Audio sound checks. Install Chrome and ffmpeg on the test host,
-plus `pulseaudio` and `pulseaudio-utils` on Linux or a Docker engine on macOS. Native audio is recorded through a private null sink;
-no speaker output is needed. The unit tests include the database migration and account-store
-regression tests. They run against a disposable PostgreSQL 17 that `pnpm test` starts, so install
-`postgresql@17`.
+`pnpm check` runs the full local release gate; `.github/workflows/ci.yml` additionally builds
+and scans the non-root container image against disposable Postgres. Require `verify` before
+releasing. Follow [content sources and review](content-sources.md) after a data or supporting
+script change, and never run `--record-review` in CI.
 
-The GitHub workflow additionally builds and scans the production image, runs its packaged
-migration CLI, boots that image against disposable Postgres, and checks headers, runtime
-social metadata, browser journeys, native audio, multiplayer, and the packaged cleanup CLI.
-The image runs as a non-root user. High and critical production dependency findings fail
-CI; the image scan fails for medium, high and critical findings with available fixes.
-Unfixed container findings still need review before launch. Require the `verify` check
-before merging releases. The [CI record](audits/2026-10-06/launch-checks/ci/README.md) names
-completed runs, their exact revisions, and the isolated runner used for launch checks.
+Run `pnpm check:headers` against the built local server. All pages render dynamically so the
+script nonce and public social origin come from the running deployment.
 
-Run `pnpm check:headers` against the built local server. HTML gets a fresh script nonce
-per response, a Content Security Policy, frame denial, MIME sniffing protection, and a
-referrer policy. Inline styles remain permitted because the interface uses style
-attributes for progress and positioning. All pages render dynamically so the nonce and
-public social origin come from the running deployment. HTTPS responses carry HSTS.
-
-The committed content review is a release gate, not an automatic approval. Follow
-[content sources and review](content-sources.md) after a data or supporting script change.
-Do not run `--record-review` automatically in CI.
-
-As of 2026-10-08, both production and full JavaScript dependency audits have no advisories.
-Sharp is pinned to 0.35.5 after the fresh audit found a newly indexed advisory in its
-bundled SVG library. The [security update record](audits/2026-10-06/launch-checks/security/sharp-update-20261008.md)
-preserves the finding, patched native versions and verification results.
-The runtime image also requires Alpine `zlib>=1.3.2-r1` after the complete container
-scan found `CVE-2026-85091`. See the [package update record](audits/2026-10-06/launch-checks/security/zlib-update-20261008/README.md)
-and the CI report for the replacement image's verification.
-The Next ESLint plugin's directory matcher uses a scoped `tinyglobby@0.2.17` override
-to remove the unpatched `braces` dependency. The pinned patch in `patches/` disables
-automatic directory expansion to preserve the previous matcher behavior. Keep that patch
-with the override. `tests/eslint-glob-compatibility.test.mjs` checks directory patterns and
-actual Next lint rules. Review the override and patch together when updating the plugin.
-Dependabot configuration covers weekly npm, image, and GitHub Action update proposals.
+The Next ESLint plugin's directory matcher uses a scoped `tinyglobby` override and pinned patch
+in `patches/` (`tests/eslint-glob-compatibility.test.mjs`). Review the override and patch
+together when updating the plugin.
 
 ## Deploys without disruption
 
@@ -301,7 +245,7 @@ invalid, or repeated values use the conservative fallback bucket. It never falls
 another forwarded header. The app does not enable this mode from the `RENDER` variable.
 Confirm that the actual service overwrites forged headers and separates independent
 client addresses before enabling it. A local proxy simulation cannot establish Render's
-behavior. Record the hosted result in a dated note under `docs/`.
+behavior. Record the hosted result in the PR or Linear issue comment.
 
 Add shared limits at the public ingress before a public launch. Start with a request-body
 cap of 64 KiB and a 15-second request-body timeout. Set request-rate limits from the actual
@@ -316,26 +260,15 @@ media queue. Limit new connection rate and concurrent connections at the ingress
 Do not cache account, party, vote, or health responses. Do not allow another hostname to
 bypass these controls. These are starting limits for validation, not a hosting-capacity claim.
 
-The final local Docker check passed four synthetic players over ten rounds with the app
-limited to 0.1 CPU and 512 MiB, and PostgreSQL limited to 0.1 CPU and 256 MiB. Round-read
-p95 was 288 ms and vote p95 was 798 ms. All database totals matched. The app process
-peaked at 174.14 MiB RSS. Cold media remained slower: the first image stage reached
-3.10 seconds p95. This is a measured local preview workload, not a Render capacity limit
-or a long-term stability test.
-
-A separate run completed all 4,660 votes from 466 players across ten rounds with one CPU
-and 1 GiB for the app. It had no 5xx responses, unexpected throttles, restarts, or memory-limit
-kills, but failed the one-second latency target: round reads reached 2.21 seconds p95 and
-votes reached 2.51 seconds. Do not describe that workload as supported on one CPU.
-See the [container evidence and limits](audits/2026-10-06/launch-checks/infrastructure/README.md)
-and [repeatable commands](audits/2026-10-06/launch-checks/infrastructure/checks.md).
-The default `CONTAINER_ISOLATED=1 pnpm check:container` builds the reviewed image and runs
-four players against a separate synthetic database. Repeat the constrained check after
-material backend changes and measure the actual host before raising the expected player count.
-The one-second p95 target (`CONTAINER_LATENCY_TARGET_MS`) fails the check on a dedicated host.
-CI sets `CONTAINER_LATENCY_ADVISORY=1` because a 0.1-CPU container on a shared GitHub runner
-gives noisy timing; correctness, memory, restart, and health assertions stay strict there, and
-the measured p95 values are printed in the job log.
+The constrained container check (`CONTAINER_ISOLATED=1 pnpm check:container`) builds the
+image and runs four players against a separate synthetic database (0.1 CPU / 512 MiB app,
+0.1 CPU / 256 MiB Postgres). Repeat it after material backend changes and measure the actual
+host before raising the expected player count. A 466-player synthetic run on 1 CPU / 1 GiB
+kept all votes with no 5xx responses, but exceeded the 1 s p95 latency target (round reads
+2.21 s, votes 2.51 s), so do not describe that workload as supported on one CPU.
+The one-second p95 target (`CONTAINER_LATENCY_TARGET_MS`) fails the check on a dedicated host;
+CI sets `CONTAINER_LATENCY_ADVISORY=1` because shared runners add timing noise while keeping
+correctness, memory, restart, and health assertions strict.
 
 ### Test bots in a party
 
