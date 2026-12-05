@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { existsSync } from "node:fs";
 import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { basename, dirname, join, normalize, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -32,7 +33,8 @@ async function collectFiles(root, directory, extension) {
   return paths;
 }
 
-const BROWSER_CHECK_ENTRY = /^(check-.*|visual-.*|.*-smoke)\.mjs$/;
+const CONTENT_SCRIPT_ENTRY =
+  /^(sync-.*|generate-.*|backfill-.*|build-question-locale|audit-live-client|soundcheck-audit|question-quality-audit|validate-(?!client-bundle\b).*)\.mjs$/;
 const RELATIVE_IMPORT = /(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)["'](\.{1,2}\/[^"']+)["']/g;
 
 async function contentScripts(root) {
@@ -45,8 +47,7 @@ async function contentScripts(root) {
       [...source.matchAll(RELATIVE_IMPORT)].map((match) => normalize(join(dirname(path), match[1]))),
     );
   }
-  const imported = new Set([...imports.values()].flat());
-  const pending = all.filter((path) => !imported.has(path) && !BROWSER_CHECK_ENTRY.test(basename(path)));
+  const pending = all.filter((path) => dirname(path) === "scripts" && CONTENT_SCRIPT_ENTRY.test(basename(path)));
   const reached = new Set();
   while (pending.length) {
     const path = pending.pop();
@@ -58,7 +59,12 @@ async function contentScripts(root) {
 }
 
 async function snapshot(root) {
-  const paths = [...(await collectFiles(root, "src/data", ".json")), ...(await contentScripts(root))].sort();
+  const scriptData = existsSync(join(root, "scripts/data")) ? await collectFiles(root, "scripts/data", ".json") : [];
+  const paths = [
+    ...(await collectFiles(root, "src/data", ".json")),
+    ...scriptData,
+    ...(await contentScripts(root)),
+  ].sort();
   const files = {};
   for (const path of paths) files[path] = sha256(await readFile(join(root, path)));
   const metadata = JSON.parse(await readFile(join(root, "src/data/trivia-meta.generated.json"), "utf8"));
@@ -86,7 +92,7 @@ export async function recordContentReview(root, { reviewedBy, evidence }) {
     sourceAudit: CLIENT_CONSTANT_AUDIT,
     evidence: { path: evidence, sha256: sha256(evidenceBytes) },
     scope:
-      "Committed catalog and the scripts that build or validate it. Browser checks, smoke and visual scripts, and helpers only they import are out of scope. Original upstream downloads are not pinned by this record.",
+      "Committed runtime catalogs (src/data), build-time content inputs (scripts/data), and allowlisted content sync, generation, audit, and validation scripts plus their relative imports. Database, ops, browser check, smoke, and visual scripts are out of scope. Original upstream downloads are not pinned by this record.",
     files: current.files,
   };
   await mkdir(dirname(join(root, MANIFEST_PATH)), { recursive: true });

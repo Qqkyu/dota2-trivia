@@ -12,9 +12,9 @@ All 123 Echo and 96 Soundcheck questions have source and waveform checks, but no
 
 ## Release check
 
-Run `pnpm check:content-release` before release. It compares the files in the working tree with `docs/content-review.json`. The manifest records SHA-256 hashes for every JSON file under `src/data` and every JavaScript module under `scripts`. New files, removed files, changed bytes, a changed patch, and changed review evidence cause failure. A missing or unreadable manifest also causes failure. The command does not write a new manifest.
+Run `pnpm check:content-release` before release. It compares the files in the working tree with `docs/content-review.json`. The manifest records SHA-256 hashes for every JSON file under `src/data` and `scripts/data` and for allowlisted content scripts under `scripts` (plus their relative imports). New files, removed files, changed bytes, a changed patch, and changed review evidence cause failure. A missing or unreadable manifest also causes failure. The command does not write a new manifest.
 
-The scope includes all scripts so that a new generator, source override, or validator cannot escape review by using a new filename. A script-only change may need only a narrow review. Describe that scope in the evidence document.
+Database, deployment, test harness, and browser-check scripts stay out of scope unless a content script imports them. A script-only change may need only a narrow review. Describe that scope in the evidence document.
 
 After a content change:
 

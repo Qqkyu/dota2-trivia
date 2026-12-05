@@ -208,4 +208,11 @@ describe("private rounds through the real routes", () => {
     }
     expect(firstPartyArt).toBeGreaterThan(0);
   });
+
+  it("marks live round snapshots as uncacheable", async () => {
+    now = party().roundStart(0) + 1_000;
+    const response = await read(hostId);
+    expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toBe("no-store");
+  });
 });
