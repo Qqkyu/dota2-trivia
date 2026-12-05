@@ -132,7 +132,7 @@ as `[queue-arcade:handoff]` in the Render logs. If a deploy misbehaves, roll bac
 previous deploy in the Render dashboard; that switch is also zero-downtime.
 
 `scripts/check-deploy-handoff.mjs` (in `check:ui`) starts two extra servers to prove the
-party wait and the reveal window; `scripts/check-party-ended.mjs` covers the tab side.
+party wait and the reveal window; `scripts/check-party-ui.mjs` covers the tab side.
 
 ## Migrations, rollback, and backups
 

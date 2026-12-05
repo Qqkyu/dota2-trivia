@@ -2,7 +2,7 @@
 
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { soundBrowser, delay } from "./lib/feedback-browser.mjs";
+import { assertStays, openPlaywrightBrowser } from "./lib/playwright-browser.mjs";
 import { publicQuestionForRound } from "../src/lib/public-question.mjs";
 
 const appUrl = (process.env.APP_URL ?? "http://localhost:3000").replace(/\/$/, "");
@@ -30,13 +30,12 @@ const fixtures = Object.fromEntries(
     },
   ]),
 );
-const browser = await soundBrowser();
+const browser = await openPlaywrightBrowser();
 const pages = [];
 async function setup(options = {}) {
-  const { page } = await browser.newPage();
+  const { page } = await browser.newPage({ blockApi: true });
   pages.push(page);
-  await page.send("Page.addScriptToEvaluateOnNewDocument", {
-    source: `(() => {
+  await page.addInitScript(`(() => {
     const fixtures = ${JSON.stringify(fixtures)};
     const options = ${JSON.stringify(options)};
     if (options.blockIndexedDB) Object.defineProperty(window, 'indexedDB', {get() { throw new DOMException('Persistence blocked', 'SecurityError'); }});
@@ -87,9 +86,8 @@ async function setup(options = {}) {
       if (url.pathname.startsWith('/api/')) return response({ok:true,activePlayers:0});
       return originalFetch(input,init);
     };
-  })();`,
-  });
-  await page.send("Page.navigate", { url: appUrl + "/play" });
+  })();`);
+  await page.goto(appUrl + "/play");
   if (options.skipReady) {
     await page.waitFor(`Boolean(window.__gameplay?.releaseRoom)`);
     return page;
@@ -101,8 +99,10 @@ async function setup(options = {}) {
   return page;
 }
 async function change(page, expression) {
+  const before = await page.evaluate("window.__gameplay.requests");
   await page.evaluate(`${expression}; window.dispatchEvent(new Event('focus'));`);
-  await delay(150);
+  await page.waitFor(`window.__gameplay.requests > ${before}`, 10_000);
+  await page.evaluate("new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))");
 }
 async function correct(page) {
   const index = fixtures.trivia.reveal.reveal.correctIndex;
@@ -268,7 +268,11 @@ try {
   await reveal(conflict);
   assert.deepEqual(await score(conflict), [200, 1]);
   await conflict.evaluate("window.__gameplay.releaseVote()");
-  await delay(100);
+  await assertStays(
+    conflict,
+    `document.querySelector('[data-testid="score-grid"] strong')?.textContent === '200'`,
+    150,
+  );
   assert.deepEqual(await score(conflict), [200, 1]);
   await done(conflict);
   console.log("PASS accepted account answer replaces a conflicting local choice before POST returns");
@@ -276,9 +280,11 @@ try {
   await navigation.evaluate(`document.querySelector('[data-testid="private-room-open"]').click()`);
   await navigation.waitFor(`location.pathname === '/party'`);
   await navigation.evaluate("window.__gameplay.releaseRoom()");
-  await delay(300);
-  assert.equal(await navigation.evaluate("location.pathname"), "/party");
-  assert.equal(await navigation.evaluate(`document.querySelector('main')?.dataset.phase`), "lobby");
+  await assertStays(
+    navigation,
+    `location.pathname === '/party' && document.querySelector('main')?.dataset.phase === 'lobby'`,
+    300,
+  );
   await done(navigation);
   console.log("PASS leaving pending public entry cancels its result");
   const profile = await setup({ connected: true });
@@ -286,12 +292,10 @@ try {
     `window.__gameplay.profileFailure = true; document.querySelector('[data-testid="site-home"]').click()`,
   );
   await profile.waitFor(`document.querySelector('main')?.dataset.phase === 'lobby'`);
-  await delay(100);
-  assert.equal(
-    await profile.evaluate(
-      `document.querySelector('[data-testid="profile-action"]')?.textContent.includes('Fixture player')`,
-    ),
-    true,
+  await assertStays(
+    profile,
+    `document.querySelector('[data-testid="profile-action"]')?.textContent.includes('Fixture player')`,
+    150,
   );
   await done(profile);
   console.log("PASS transient profile failure preserves the known account");
@@ -329,12 +333,16 @@ try {
     const original = await page.evaluate(`document.querySelector('${mute}').getAttribute('aria-pressed')`);
     await page.evaluate(`document.querySelector('${mute}').focus()`);
     await press(page, "Enter");
-    await delay(80);
-    assert.notEqual(await page.evaluate(`document.querySelector('${mute}').getAttribute('aria-pressed')`), original);
+    await page.waitFor(
+      `document.querySelector('${mute}')?.getAttribute('aria-pressed') !== ${JSON.stringify(original)}`,
+      5_000,
+    );
     assert.equal(await page.evaluate("window.__gameplay.voteCalls"), 0);
     await press(page, " ", "Space", 32);
-    await delay(80);
-    assert.equal(await page.evaluate(`document.querySelector('${mute}').getAttribute('aria-pressed')`), original);
+    await page.waitFor(
+      `document.querySelector('${mute}')?.getAttribute('aria-pressed') === ${JSON.stringify(original)}`,
+      5_000,
+    );
     assert.equal(await page.evaluate("window.__gameplay.voteCalls"), 0);
     await page.evaluate("document.activeElement.blur()");
     await press(page, "Enter");

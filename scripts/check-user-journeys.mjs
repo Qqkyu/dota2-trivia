@@ -10,7 +10,7 @@ import {
   touchRange,
   changeRound,
 } from "./lib/journey-browser.mjs";
-import { click, delay } from "./lib/feedback-browser.mjs";
+import { assertStays, click } from "./lib/playwright-browser.mjs";
 
 const appUrl = (process.env.APP_URL ?? "http://localhost:3000").replace(/\/$/, "");
 const evidence = process.env.JOURNEY_EVIDENCE_DIR ?? "/tmp/queue-arcade-journeys";
@@ -40,7 +40,7 @@ async function check(name, options, run) {
     results.push(detail);
     console.error("FAIL " + name + ": " + error.message);
   } finally {
-    if (page) await page.send("Page.navigate", { url: "about:blank" });
+    if (page) await page.close().catch(() => undefined);
     await writeFile(`${evidence}/user-journeys.json`, JSON.stringify(results, null, 2) + "\n");
   }
 }
@@ -217,11 +217,10 @@ try {
       await page.waitFor("Boolean(window.__journey.releaseParty)");
       await click(page, '[data-testid="private-room-leave"]');
       await page.evaluate("window.__journey.releaseParty()");
-      await delay(150);
-      assert.equal(await page.evaluate("location.pathname"), "/party");
-      assert.equal(
-        await page.evaluate(`document.querySelector('[data-testid="private-room-setup"]')?.dataset.path`),
-        "choose",
+      await assertStays(
+        page,
+        `location.pathname === "/party" && document.querySelector('[data-testid="private-room-setup"]')?.dataset.path === "choose"`,
+        150,
       );
     });
   }
@@ -428,8 +427,7 @@ try {
     await click(page, '[data-testid="arcade-answer"]', journeyFixtures.classic.reveal.reveal.correctIndex);
     await page.waitFor("window.__journey.submissions.length===1");
     await changeRound(page, "window.__journey.blockRounds=true");
-    await delay(700);
-    assert.equal(await votes(page), 1);
+    await assertStays(page, "window.__journey.submissions.length === 1", 700);
     await changeRound(page, `window.__journey.blockRounds=false;window.__journey.phase='reveal'`);
     await page.waitFor(`document.querySelector('[data-testid="score-grid"] strong')?.textContent==='200'`);
     assert.equal(await votes(page), 1);
@@ -479,13 +477,12 @@ try {
       `JSON.parse(localStorage.getItem('queue-arcade:stats:v2') || '{"answered":0}').answered`,
     );
     await changeRound(page, "window.__journey.authenticated=true");
-    await delay(200);
     await click(page, '[data-testid="arcade-answer"]', journeyFixtures.classic.reveal.reveal.correctIndex);
     await finishRound(page);
-    await delay(200);
-    assert.equal(
-      await page.evaluate(`JSON.parse(localStorage.getItem('queue-arcade:stats:v2') || '{"answered":0}').answered`),
-      before,
+    await assertStays(
+      page,
+      `JSON.parse(localStorage.getItem('queue-arcade:stats:v2') || '{"answered":0}').answered === ${before}`,
+      200,
     );
   });
   await check("account logout starts a separate guest run", { kind: "classic", connected: true }, async (page) => {
@@ -556,7 +553,7 @@ try {
       await page.waitFor("typeof window.__journey.releaseProfile==='function'");
       await changeRound(page, "window.__journey.authenticated=false");
       await page.evaluate("window.__journey.releaseProfile()");
-      await delay(150);
+      await page.evaluate("new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))");
       const before = await page.evaluate(
         `JSON.parse(localStorage.getItem('queue-arcade:stats:v2') || '{"answered":0}').answered`,
       );
@@ -646,25 +643,15 @@ try {
   });
   await check("mobile rotation preserves a partial order", { mobile: true, kind: "order" }, async (page) => {
     await tap(page, '[data-testid="value-order-card"]', 0);
-    await page.send("Emulation.setDeviceMetricsOverride", {
-      width: 844,
-      height: 390,
-      deviceScaleFactor: 1,
-      mobile: true,
-    });
-    await delay(100);
+    await page.setViewport(844, 390);
+    await page.waitFor("window.innerWidth === 844");
     assert.equal(
       await page.evaluate(`document.querySelectorAll('[data-testid="value-order-card"][data-selected="true"]').length`),
       1,
     );
     assert.equal(await votes(page), 0);
-    await page.send("Emulation.setDeviceMetricsOverride", {
-      width: 320,
-      height: 568,
-      deviceScaleFactor: 1,
-      mobile: true,
-    });
-    await delay(100);
+    await page.setViewport(320, 568);
+    await page.waitFor("window.innerWidth === 320");
     await tap(page, '[aria-label="Undo last card"]');
     assert.equal(
       await page.evaluate(`document.querySelectorAll('[data-testid="value-order-card"][data-selected="true"]').length`),

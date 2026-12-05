@@ -7,7 +7,8 @@ import { fileURLToPath } from "node:url";
 import { publicQuestionForRound } from "../src/lib/public-question.mjs";
 import { DOTA_FEEDBACK_SOUNDS } from "../src/lib/feedback-sounds.mjs";
 import { valueOrderAnswerKey } from "../src/lib/value-order.mjs";
-import { click, delay, press, soundBrowser } from "./lib/feedback-browser.mjs";
+import { setTimeout as pause } from "node:timers/promises";
+import { assertStays, click, openPlaywrightBrowser, press } from "./lib/playwright-browser.mjs";
 import { installSoundFixtures, installSoundProbe } from "./lib/feedback-sound-probe.mjs";
 
 if (!process.argv.includes("--probe")) {
@@ -79,7 +80,8 @@ const fixtures = Object.fromEntries(
 );
 const itemNames = new Map(catalog.groups.flatMap((group) => group.items.map((item) => [item.key, item.name])));
 const appUrl = (process.env.APP_URL ?? "http://localhost:3000").replace(/\/$/, "");
-const { browser, page, targetId, close } = await soundBrowser();
+const { page, close } = await openPlaywrightBrowser();
+await page.page.route("**/api/**", (route) => route.abort());
 const selector = (testId) => `[data-testid="${testId}"]`;
 let checks = 0;
 
@@ -93,22 +95,7 @@ async function mark(label) {
   return page.evaluate(`window.__soundProbe.mark(${JSON.stringify(label)})`);
 }
 async function search(testId, text) {
-  await click(page, selector(testId));
-  await page.send("Input.dispatchKeyEvent", {
-    type: "keyDown",
-    key: "a",
-    code: "KeyA",
-    windowsVirtualKeyCode: 65,
-    modifiers: 2,
-  });
-  await page.send("Input.dispatchKeyEvent", {
-    type: "keyUp",
-    key: "a",
-    code: "KeyA",
-    windowsVirtualKeyCode: 65,
-    modifiers: 2,
-  });
-  await page.send("Input.insertText", { text });
+  await page.page.locator(selector(testId)).first().fill(text);
   await page.waitFor(`document.querySelector(${JSON.stringify(selector(testId))})?.value === ${JSON.stringify(text)}`);
 }
 async function measure(label, kinds) {
@@ -120,9 +107,14 @@ async function measure(label, kinds) {
     snapshot = await page.evaluate("window.__soundProbe.snapshot()");
     voices = snapshot.voices.filter((voice) => voice.intent === label && voice.plays);
     if (voices.length >= wanted.length && voices.every((voice) => voice.ended || voice.error)) break;
-    await delay(25);
+    await pause(25);
   } while (Date.now() < deadline);
-  await delay(100);
+  await assertStays(
+    page,
+    `window.__soundProbe.snapshot().voices.filter(v => v.intent === ${JSON.stringify(label)} && v.plays).length === ${wanted.length}`,
+    100,
+    `PCM FAIL ${label}: extra cue fired after settle`,
+  );
   snapshot = await page.evaluate("window.__soundProbe.snapshot()");
   voices = snapshot.voices.filter((voice) => voice.intent === label && voice.plays);
   const fail = (why) => {
@@ -268,32 +260,37 @@ try {
     await mark("before hidden result");
     await pick("trivia");
     await measure("before hidden result", ["lock"]);
-    const background = await browser.send("Target.createTarget", { url: "about:blank" });
-    await browser.send("Target.activateTarget", { targetId: background.targetId });
+    await page.evaluate(`(() => {
+      Object.defineProperty(document, "hidden", { configurable: true, get: () => true });
+      Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "hidden" });
+      document.dispatchEvent(new Event("visibilitychange"));
+    })()`);
     await page.waitFor("document.hidden === true");
     await mark("hidden wrong result");
     await page.evaluate("window.__soundFixture.reveal()");
     await measure("hidden wrong result", ["wrong"]);
-    await browser.send("Target.activateTarget", { targetId });
+    await page.evaluate(`(() => {
+      delete document.hidden;
+      delete document.visibilityState;
+      document.dispatchEvent(new Event("visibilitychange"));
+    })()`);
     await page.waitFor("document.hidden === false");
-    await delay(250);
-    const count = await page.evaluate(
-      `window.__soundProbe.snapshot().voices.filter(v => v.intent === "hidden wrong result" && v.plays).length`,
+    await assertStays(
+      page,
+      `window.__soundProbe.snapshot().voices.filter(v => v.intent === "hidden wrong result" && v.plays).length === 1`,
+      250,
+      "A heard result replayed after returning to the tab",
     );
-    assert.equal(count, 1, "A heard result replayed after returning to the tab");
-    await browser.send("Target.closeTarget", { targetId: background.targetId });
 
     await click(page, '[aria-label="Mute game sounds"]');
     await round("shop-build", { revealOnVote: true });
     await mark("muted pick and result");
     await pick("shop-build");
     await page.waitFor(`document.querySelector("main")?.dataset.phase === "reveal"`);
-    await delay(200);
-    assert.equal(
-      await page.evaluate(
-        `window.__soundProbe.snapshot().voices.filter(v => v.intent === "muted pick and result" && v.plays).length`,
-      ),
-      0,
+    await assertStays(
+      page,
+      `window.__soundProbe.snapshot().voices.filter(v => v.intent === "muted pick and result" && v.plays).length === 0`,
+      200,
     );
     await click(page, '[aria-label="Enable game sounds"]');
     console.log(

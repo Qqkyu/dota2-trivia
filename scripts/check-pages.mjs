@@ -32,7 +32,7 @@ if (
   !privacy.includes('data-testid="site-home"') ||
   !privacy.includes('data-testid="site-footer"') ||
   !privacy.includes('href="/profile"') ||
-  !privacy.includes('href="/privacy"') ||
+  !privacy.includes('data-testid="site-nav-privacy"') ||
   !privacy.includes('href="/calibration"')
 ) {
   throw new Error("Privacy page is missing shared site chrome or footer links.");

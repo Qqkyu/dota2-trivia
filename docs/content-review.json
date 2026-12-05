@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "reviewedAt": "2026-12-05T20:25:49.953Z",
-  "reviewedBy": "Content release baseline (2026-12-05): allowlist content scripts, move build-only JSONs to scripts/data, convert 5 large Flashback PNGs to WebP, point shopkeeper validator to vote-store.ts; gameplay facts unchanged",
+  "reviewedAt": "2026-12-05T20:49:39.900Z",
+  "reviewedBy": "structural bloat cleanup (Playwright browser consolidation)",
   "gameplayPatch": "7.41f",
   "sourceAudit": {
     "patch": "7.41f",
@@ -42,9 +42,7 @@
     "scripts/hero-quote-hints.mjs": "0591a7b60cd0dceae7e0b3de9dec751476f4df40aeec2a805122bea91d16bfc1",
     "scripts/hero-response-quality.mjs": "4dfd600fc29b004e8d64ef6ee5a8c338e7e2a8868b7b100e8f4343341d65a08f",
     "scripts/image-assets.mjs": "3f21ed815d34626d8ba213396712eaa722a8ad22a9853e23ac0e9153edc0bfd7",
-    "scripts/lib/chrome-binary.mjs": "fa118def8093d07376b16a89c145e3426c9121b53fe7fed960c3eb1d6e6a324e",
-    "scripts/lib/feedback-browser.mjs": "894222752141d3fc10893ffb6087a46de7f1f90e51bb9b369067dfd45c6f197d",
-    "scripts/lib/native-audio-output.mjs": "5f7c52eafc0de2e1e6c023790a5e83be67c8f3b5b6211ad0ff40591a6819fbe6",
+    "scripts/lib/native-audio-output.mjs": "95a25a419b544e00b27ddb2e9a81512d55e6788f3795ec00d9edde14e5fcef1e",
     "scripts/numeric-question-copy.mjs": "3af6de7711f3dd999fdf14446d10e0e1a55e24a21d09c16de8d3f566fe55f2dc",
     "scripts/question-quality-audit.mjs": "a749d74745dacd497271df29cc090d6ab8a17b5dc9ec53660d1ee0a43fd33004",
     "scripts/soundcheck-audit.mjs": "af5d2735aaaf7d7b7ab0e83223b383ea44ae3760aaec36522c275640879b4584",

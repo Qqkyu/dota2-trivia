@@ -399,11 +399,14 @@ try {
     throw new Error("A question report was accepted before the synchronized reveal.");
   }
 
-  await delay(
-    Math.max(0, lockedSnapshot.round.answerDeadline + PUBLIC_VOTE_ACCEPT_GRACE_MS - lockedSnapshot.serverNow + 100),
-  );
-  let revealSnapshot;
-  for (let attempt = 0; attempt < 10; attempt += 1) {
+  const revealTargetMs = lockedSnapshot.round.answerDeadline + PUBLIC_VOTE_ACCEPT_GRACE_MS + 100;
+  let revealSnapshot = lockedSnapshot;
+  const revealDeadline = Date.now() + Math.max(0, revealTargetMs - lockedSnapshot.serverNow) + 5_000;
+  while (Date.now() <= revealDeadline) {
+    const remaining = revealTargetMs - revealSnapshot.serverNow;
+    if (remaining > 0) {
+      await delay(Math.min(remaining, 1_000));
+    }
     revealSnapshot = await readRoom(firstPlayer, settings, accountHeaders);
     if (revealSnapshot.round.id !== firstSnapshot.round.id) throw new Error("Missed the smoke-test reveal phase.");
     if (revealSnapshot.round.phase === "reveal") break;
@@ -505,8 +508,18 @@ try {
     throw new Error("The synchronized room did not restore the player's question report.");
   }
 
-  await delay(Math.max(250, reportedSnapshot.round.revealDeadline - reportedSnapshot.serverNow + 200));
-  const carryoverSnapshot = await readRoom(secondPlayer);
+  let carryoverSnapshot = reportedSnapshot;
+  const carryoverDeadline =
+    Date.now() + Math.max(0, reportedSnapshot.round.revealDeadline - reportedSnapshot.serverNow) + 5_000;
+  while (Date.now() <= carryoverDeadline) {
+    const remaining = reportedSnapshot.round.revealDeadline - carryoverSnapshot.serverNow + 200;
+    if (remaining > 0) {
+      await delay(Math.min(remaining, 500));
+    }
+    carryoverSnapshot = await readRoom(secondPlayer);
+    if (carryoverSnapshot.round.id !== revealSnapshot.round.id && carryoverSnapshot.round.phase === "answering") break;
+    await delay(100);
+  }
   if (carryoverSnapshot.round.id === revealSnapshot.round.id || carryoverSnapshot.round.phase !== "answering") {
     throw new Error("The room did not advance before the report carryover check.");
   }

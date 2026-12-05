@@ -54,21 +54,6 @@ function run(entry, appUrl, databaseUrl) {
   });
 }
 
-const retries = Number(process.env.UI_CHECK_RETRIES ?? 1);
-const retried = [];
-async function runWithRetry(script, appUrl, databaseUrl) {
-  for (let attempt = 0; ; attempt += 1) {
-    try {
-      await run(script, appUrl, databaseUrl);
-      if (attempt > 0) retried.push(script);
-      return;
-    } catch (error) {
-      if (attempt >= retries) throw error;
-      console.warn(`RETRY ${script} after: ${error.message}`);
-    }
-  }
-}
-
 const preferred = process.env.APP_URL ?? "http://localhost:3000";
 let appUrl = preferred;
 let server = null;
@@ -119,22 +104,17 @@ try {
   for (const script of [
     "check-deploy-handoff.mjs",
     "check-pages.mjs",
-    "check-party-lobby.mjs",
-    "check-party-previews.mjs",
-    "check-party-nicks.mjs",
-    "check-party-crowd.mjs",
+    "check-party-ui.mjs",
     "check-public-play.mjs",
     "check-daily.mjs",
     "check-reports-api.mjs",
     "check-party-api.mjs",
-    "check-party-ended.mjs",
     "check-round-copy.mjs",
-    "check-shop-search.mjs",
+    "check-picker-search.mjs",
     "check-layout.mjs",
     "check-layout.mjs ru",
     "check-russian.mjs",
-    "check-hero-search.mjs",
-    "check-flashback-ui.mjs",
+    "visual-flashback.mjs",
     "check-ui-recovery.mjs",
     "check-gameplay-recovery.mjs",
     "room-resume-smoke.mjs",
@@ -147,9 +127,8 @@ try {
     "check-feedback-sounds.mjs",
     "check-rate-limit-live.mjs",
   ]) {
-    await runWithRetry(script, appUrl, databaseUrl);
+    await run(script, appUrl, databaseUrl);
   }
-  if (retried.length) console.warn(`Passed on retry: ${retried.join(", ")}`);
 } finally {
   if (server && server.exitCode === null) {
     const stopped = new Promise((resolve) => server.once("exit", resolve));

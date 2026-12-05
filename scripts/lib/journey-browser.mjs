@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { publicQuestionForRound } from "../../src/lib/public-question.mjs";
-import { soundBrowser, delay } from "./feedback-browser.mjs";
+import { openPlaywrightBrowser } from "./playwright-browser.mjs";
 
 const read = async (name) => JSON.parse(await readFile(new URL(`../../src/data/${name}.json`, import.meta.url)));
 const [generated, shop, flash, order, aghanim, sound] = await Promise.all([
@@ -60,28 +60,24 @@ export const journeyFixtures = Object.fromEntries(
 );
 
 export async function journeyBrowser(appUrl) {
-  const browser = await soundBrowser();
+  const browser = await openPlaywrightBrowser();
   async function setup(options = {}) {
-    const { page } = await browser.newPage();
-    if (options.mobile) {
-      await page.send("Emulation.setDeviceMetricsOverride", {
-        width: options.width ?? 390,
-        height: options.height ?? 844,
-        deviceScaleFactor: 1,
-        mobile: true,
-      });
-      await page.send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 1 });
-    }
+    const mobile = Boolean(options.mobile);
+    const width = options.width ?? (mobile ? 390 : 1400);
+    const height = options.height ?? (mobile ? 844 : 1000);
+    const { page } = await browser.newPage({
+      viewport: { width, height },
+      hasTouch: mobile,
+      isMobile: mobile,
+      isolated: Boolean(options.real),
+      cookies: options.cookie ? [{ name: "queue_arcade_session", value: options.cookie, url: appUrl }] : [],
+    });
     if (options.real) {
-      await page.send("Network.setBlockedURLs", { urls: [] });
-      if (options.cookie)
-        await page.send("Network.setCookie", { name: "queue_arcade_session", value: options.cookie, url: appUrl });
-      await page.send("Page.navigate", { url: appUrl + (options.path || "/") });
+      await page.goto(appUrl + (options.path || "/"));
       await page.waitFor(`document.readyState==='complete' && !!document.querySelector('main')`, 20000);
       return page;
     }
-    await page.send("Page.addScriptToEvaluateOnNewDocument", {
-      source: `(() => {
+    await page.addInitScript(`(() => {
       const fixtures = ${JSON.stringify(journeyFixtures)};
       const options = ${JSON.stringify(options)};
       const state = window.__journey = {kind:options.kind || 'classic', authenticated:options.connected || false, holdProfile:options.holdProfile||false, omitIdentity:options.omitIdentity||false, number:0, phase:'answering', votes:new Map(), submissions:[], reports:[], calls:[], roundFailures:0, voteFailures:0, blockRounds:false, waiting:true, isHost:true, name:'Journey player', messages:[], heldParty:options.holdParty || null,heldPartyBody:options.holdPartyBody || null};
@@ -140,9 +136,8 @@ export async function journeyBrowser(appUrl) {
         if(url.pathname.startsWith('/api/')) return response({ok:true,activePlayers:2});
         return originalFetch(input,init);
       };
-    })();`,
-    });
-    await page.send("Page.navigate", { url: appUrl + (options.path || "/play") });
+    })();`);
+    await page.goto(appUrl + (options.path || "/play"));
     await page.waitFor(`document.querySelector('main')?.dataset.clientReady === 'true'`, 20000);
     if (!options.path) await page.waitFor(`document.querySelector('main')?.dataset.phase === 'answering'`, 20000);
     return page;
@@ -150,85 +145,38 @@ export async function journeyBrowser(appUrl) {
   return { ...browser, setup };
 }
 
-export async function fillInput(page, selector, value) {
-  await page.evaluate(
-    `(() => {const input=document.querySelector(${JSON.stringify(selector)}); if(!input) throw new Error('Missing input'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,${JSON.stringify(value)}); input.dispatchEvent(new Event('input',{bubbles:true}));})()`,
-  );
+export async function fillInput(tab, selector, value) {
+  await tab.page.locator(selector).first().fill(value);
 }
 
-export async function nativeKey(page, key, modifiers = 0) {
-  const code =
-    key === " "
-      ? "Space"
-      : key.length === 1
-        ? key >= "0" && key <= "9"
-          ? "Digit" + key
-          : "Key" + key.toUpperCase()
-        : key;
-  const windowsVirtualKeyCode =
-    { Enter: 13, Tab: 9, Escape: 27, Backspace: 8, ArrowLeft: 37, ArrowRight: 39, " ": 32 }[key] ??
-    key.toUpperCase().charCodeAt(0);
-  const params = { key, code, windowsVirtualKeyCode, modifiers };
-  await page.send("Input.dispatchKeyEvent", {
-    type: "keyDown",
-    ...params,
-    ...(key === "Enter" ? { text: "\r" } : key.length === 1 && !modifiers ? { text: key } : {}),
-  });
-  await page.send("Input.dispatchKeyEvent", { type: "keyUp", ...params });
+export async function nativeKey(tab, key, modifiers = 0) {
+  const mods = [];
+  if (modifiers & 1) mods.push("Alt");
+  if (modifiers & 2) mods.push("Control");
+  if (modifiers & 4) mods.push("Meta");
+  if (modifiers & 8) mods.push("Shift");
+  const normalized = key === " " ? "Space" : key;
+  await tab.page.keyboard.press(mods.length ? `${mods.join("+")}+${normalized}` : normalized);
 }
 
-export async function tap(page, selector, index = 0) {
-  const point = await page.evaluate(
-    `(() => {const node=document.querySelectorAll(${JSON.stringify(selector)})[${index}]; if(!node || node.disabled) throw new Error('Missing enabled touch control: '+${JSON.stringify(selector)}); node.scrollIntoView({block:'center'}); const box=node.getBoundingClientRect();return{x:box.x+box.width/2,y:box.y+box.height/2};})()`,
-  );
-  await page.send("Input.dispatchTouchEvent", {
-    type: "touchStart",
-    touchPoints: [{ ...point, id: 1, radiusX: 1, radiusY: 1, force: 1 }],
-  });
-  await page.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-  await delay(30);
+export async function tap(tab, selector, index = 0) {
+  const locator = tab.page.locator(selector).nth(index);
+  await locator.scrollIntoViewIfNeeded();
+  await locator.tap();
 }
 
-export async function changeRound(page, expression) {
-  await page.evaluate(`${expression};window.dispatchEvent(new Event('focus'));`);
-  await delay(100);
-}
-
-export async function touchRange(page, selector, target) {
-  for (let attempt = 0; attempt < 3; attempt += 1) {
-    const slider = await page.evaluate(
-      `(() => {const node=document.querySelector(${JSON.stringify(selector)});node.scrollIntoView({block:'center'});const bounds=node.getBoundingClientRect();return{left:bounds.left,width:bounds.width,y:bounds.top+bounds.height/2,min:Number(node.min),max:Number(node.max),value:Number(node.value)};})()`,
-    );
-    if (slider.value === target) {
-      await delay(350);
-      return;
-    }
-    const x = (value) => slider.left + 8 + ((slider.width - 16) * (value - slider.min)) / (slider.max - slider.min);
-    await page.send("Input.dispatchTouchEvent", {
-      type: "touchStart",
-      touchPoints: [{ x: x(slider.value), y: slider.y, id: 1, radiusX: 1, radiusY: 1, force: 1 }],
-    });
-    for (let step = 1; step <= 6; step += 1) {
-      await delay(25);
-      await page.send("Input.dispatchTouchEvent", {
-        type: "touchMove",
-        touchPoints: [
-          {
-            x: x(slider.value + ((target - slider.value) * step) / 6),
-            y: slider.y,
-            id: 1,
-            radiusX: 1,
-            radiusY: 1,
-            force: 1,
-          },
-        ],
-      });
-    }
-    await delay(60);
-    await page.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-    await delay(50);
+export async function changeRound(tab, expression) {
+  const before = await tab.evaluate("window.__journey.calls.filter((c) => c.path === '/api/rounds').length");
+  await tab.evaluate(`${expression};window.dispatchEvent(new Event('focus'));`);
+  const blocked = await tab.evaluate("Boolean(window.__journey.blockRounds || window.__journey.holdRound)");
+  if (!blocked) {
+    await tab.waitFor(`window.__journey.calls.filter((c) => c.path === '/api/rounds').length > ${before}`, 10_000);
   }
-  const actual = await page.evaluate(`Number(document.querySelector(${JSON.stringify(selector)}).value)`);
-  if (actual !== target) throw new Error(`Touch range selected ${actual}, expected ${target}`);
-  await delay(350);
+}
+
+export async function touchRange(tab, selector, target) {
+  const slider = tab.page.locator(selector).first();
+  await slider.scrollIntoViewIfNeeded();
+  await slider.fill(String(target));
+  await tab.waitFor(`Number(document.querySelector(${JSON.stringify(selector)})?.value) === ${target}`, 5_000);
 }

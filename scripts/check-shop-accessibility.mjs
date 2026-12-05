@@ -1,15 +1,14 @@
 #!/usr/bin/env node
 import assert from "node:assert/strict";
 import { journeyBrowser, fillInput, nativeKey } from "./lib/journey-browser.mjs";
-import { delay } from "./lib/feedback-browser.mjs";
+
 const browser = await journeyBrowser(process.env.APP_URL ?? "http://127.0.0.1:3330");
 try {
   const page = await browser.setup({ kind: "recipe" });
   await fillInput(page, '[data-testid="shopkeeper-search-field"]', "gloves");
   await page.evaluate(`document.querySelector('[data-testid="shopkeeper-store-item"]').focus()`);
   await nativeKey(page, "Enter");
-  await delay(200);
-  assert.equal(await page.evaluate("document.activeElement?.dataset.testid"), "shopkeeper-search-field");
+  await page.waitFor("document.activeElement?.dataset.testid === 'shopkeeper-search-field'", 5_000);
   assert.match(
     (await page.evaluate(`document.querySelector('[data-testid="shopkeeper-selection-status"]')?.textContent`)) ?? "",
     /Added Gloves of Haste\. 1 of 2 components selected\./,
@@ -24,8 +23,7 @@ try {
     await nativeKey(page, "Tab");
   assert.equal(await page.evaluate("document.activeElement?.dataset.testid"), "shopkeeper-store-item");
   await nativeKey(page, "Enter");
-  await delay(200);
-  assert.equal(await page.evaluate("document.activeElement?.dataset.testid"), "shopkeeper-recipe-build");
+  await page.waitFor("document.activeElement?.dataset.testid === 'shopkeeper-recipe-build'", 5_000);
   assert.match(
     (await page.evaluate(`document.querySelector('[data-testid="shopkeeper-selection-status"]')?.textContent`)) ?? "",
     /2 of 2 components selected\./,

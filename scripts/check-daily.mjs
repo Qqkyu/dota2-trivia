@@ -1,115 +1,26 @@
 #!/usr/bin/env node
 
-import { spawn } from "node:child_process";
-import { mkdtemp, writeFile } from "node:fs/promises";
-import { createServer } from "node:net";
-import { tmpdir } from "node:os";
+import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { CHROME_BINARY } from "./lib/chrome-binary.mjs";
-import { stopChrome } from "./lib/stop-chrome.mjs";
+import { openPlaywrightBrowser } from "./lib/playwright-browser.mjs";
 
 const appUrl = (process.env.APP_URL ?? "http://localhost:3000").replace(/\/$/, "");
-const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const SLOTS = ["fogged-vision", "soundcheck", "echo-hunt", "quote-hunt", "flashback", "estimate"];
 
-function freePort() {
-  return new Promise((resolve, reject) => {
-    const server = createServer();
-    server.listen(0, "127.0.0.1", () => {
-      const address = server.address();
-      const port = typeof address === "object" && address ? address.port : 0;
-      server.close((error) => (error ? reject(error) : resolve(port)));
-    });
-    server.on("error", reject);
-  });
-}
-
-async function waitJson(url, timeout = 15_000) {
-  const startedAt = Date.now();
-  while (Date.now() - startedAt < timeout) {
-    try {
-      const response = await fetch(url);
-      if (response.ok) return await response.json();
-    } catch {}
-    await delay(100);
-  }
-  throw new Error(`Chrome debug HTTP did not open at ${url}`);
-}
-
-function attachCdp(webSocketDebuggerUrl) {
-  const socket = new WebSocket(webSocketDebuggerUrl);
-  const pending = new Map();
-  let requestId = 0;
-  socket.addEventListener("message", (message) => {
-    const payload = JSON.parse(message.data);
-    if (!payload.id) return;
-    const request = pending.get(payload.id);
-    if (!request) return;
-    pending.delete(payload.id);
-    if (payload.error) request.reject(new Error(payload.error.message));
-    else request.resolve(payload.result);
-  });
-  function send(method, params = {}) {
-    const id = ++requestId;
-    socket.send(JSON.stringify({ id, method, params }));
-    return new Promise((resolve, reject) => pending.set(id, { resolve, reject }));
-  }
-  async function evaluate(expression) {
-    const result = await send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true });
-    if (result.exceptionDetails) {
-      throw new Error(result.exceptionDetails.exception?.description ?? result.exceptionDetails.text);
-    }
-    return result.result.value;
-  }
-  async function waitFor(expression, timeout = 20_000) {
-    const startedAt = Date.now();
-    while (Date.now() - startedAt < timeout) {
-      if (await evaluate(expression)) return;
-      await delay(150);
-    }
-    throw new Error(`Timed out waiting for: ${expression}`);
-  }
-  return {
-    socket,
-    send,
-    evaluate,
-    waitFor,
-    ready: new Promise((resolve, reject) => {
-      socket.addEventListener("open", resolve, { once: true });
-      socket.addEventListener("error", reject, { once: true });
-    }),
-  };
-}
-
-const port = await freePort();
-const userDataDir = await mkdtemp(join(tmpdir(), "queue-arcade-daily-"));
-const chrome = spawn(
-  CHROME_BINARY,
-  [
-    "--headless=new",
-    "--mute-audio",
-    "--autoplay-policy=no-user-gesture-required",
-    `--remote-debugging-port=${port}`,
-    "--remote-allow-origins=*",
-    `--user-data-dir=${userDataDir}`,
-    "--no-first-run",
-    "--disable-gpu",
-    "--window-size=1400,1100",
-    "about:blank",
-  ],
-  { stdio: "ignore" },
-);
-
-let page = null;
+const browser = await openPlaywrightBrowser({
+  viewport: { width: 1400, height: 1100 },
+  args: ["--autoplay-policy=no-user-gesture-required"],
+});
+const { page } = browser;
 
 async function shot(name) {
-  if (!process.env.SHOT_DIR || !page) return;
+  if (!process.env.SHOT_DIR) return;
   const { data } = await page.send("Page.captureScreenshot", { format: "png" });
   await writeFile(join(process.env.SHOT_DIR, name), Buffer.from(data, "base64"));
 }
 
 async function open(path) {
-  await page.send("Page.navigate", { url: `${appUrl}${path}` });
+  await page.goto(`${appUrl}${path}`);
   await page.waitFor(`document.readyState === "complete"`);
 }
 
@@ -163,19 +74,14 @@ async function answerCurrent(game) {
       await page.evaluate(
         `document.querySelector('[data-testid="flashback-order-card"][data-selected="false"]:not([disabled])')?.click()`,
       );
-      await delay(120);
+      await page.waitFor(
+        `document.querySelectorAll('[data-testid="flashback-order-card"][data-selected="true"]').length === ${index + 1}`,
+      );
     }
   } else throw new Error(`Round ${game} showed no answer control.`);
 }
 
 try {
-  const targets = await waitJson(`http://127.0.0.1:${port}/json/list`);
-  const target = targets.find((entry) => entry.type === "page");
-  page = attachCdp(target.webSocketDebuggerUrl);
-  await page.ready;
-  await page.send("Page.enable");
-  await page.send("Runtime.enable");
-
   await open("/");
   await page.waitFor(`Boolean(document.querySelector('[data-testid="daily-start"]'))`);
   const lobby = await page.evaluate(`(() => {
@@ -307,8 +213,5 @@ try {
   await shot("daily-failure.png").catch(() => undefined);
   throw error;
 } finally {
-  try {
-    page?.socket.close();
-  } catch {}
-  await stopChrome(chrome, userDataDir);
+  await browser.close();
 }

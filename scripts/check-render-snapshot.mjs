@@ -3,7 +3,6 @@
 import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { changeRound, journeyBrowser, journeyFixtures } from "./lib/journey-browser.mjs";
-import { delay } from "./lib/feedback-browser.mjs";
 
 const args = process.argv.slice(2);
 const option = (name) => {
@@ -187,7 +186,7 @@ const LOCK_PICK = `(async () => {
 async function settle(page) {
   await page.evaluate("document.fonts.ready.then(() => true)");
   await page.waitFor("Array.from(document.images).every((image) => image.complete)", 8_000).catch(() => undefined);
-  await delay(250);
+  await page.evaluate("new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))");
 }
 
 async function capture(page) {
@@ -201,7 +200,7 @@ async function roundCall(page, previousCalls) {
     `window.__journey.calls.filter((call) => call.path === '/api/rounds').length > ${previousCalls}`,
     5_000,
   );
-  await delay(300);
+  await page.evaluate("new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))");
 }
 
 function roundCalls(page) {
@@ -244,7 +243,7 @@ try {
       const picked = await page.evaluate(LOCK_PICK);
       if (picked !== "none") {
         await page.waitFor("window.__journey.submissions.length >= 1", 5_000).catch(() => undefined);
-        await delay(300);
+        await page.evaluate("new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))");
       }
       results[`${scenario.name}-locked`] = await capture(page);
       calls = await roundCalls(page);

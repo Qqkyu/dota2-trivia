@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { CHROME_BINARY } from "./chrome-binary.mjs";
 
-export const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 function freePort() {
   return new Promise((resolve, reject) => {
@@ -171,10 +171,4 @@ export async function click(page, selector, index = 0) {
   })()`);
   await page.send("Input.dispatchMouseEvent", { type: "mousePressed", ...box, button: "left", clickCount: 1 });
   await page.send("Input.dispatchMouseEvent", { type: "mouseReleased", ...box, button: "left", clickCount: 1 });
-}
-
-export async function press(page, key, code = key, windowsVirtualKeyCode = 13) {
-  const params = { key, code, windowsVirtualKeyCode };
-  await page.send("Input.dispatchKeyEvent", { type: "keyDown", ...params });
-  await page.send("Input.dispatchKeyEvent", { type: "keyUp", ...params });
 }

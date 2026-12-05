@@ -2,7 +2,7 @@
 
 import assert from "node:assert/strict";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { soundBrowser, delay, click } from "./lib/feedback-browser.mjs";
+import { click, openPlaywrightBrowser } from "./lib/playwright-browser.mjs";
 import { publicQuestionForRound } from "../src/lib/public-question.mjs";
 
 const appUrl = (process.env.APP_URL ?? "http://localhost:3000").replace(/\/$/, "");
@@ -106,7 +106,7 @@ const fixtures = await Promise.all(
   }),
 );
 if (evidence) await mkdir(evidence, { recursive: true });
-const browser = await soundBrowser();
+const browser = await openPlaywrightBrowser();
 const failures = [];
 const results = [];
 let checks = 0;
@@ -120,7 +120,7 @@ async function check(name, run) {
   }
 }
 async function inspect(page, label, width) {
-  await delay(80);
+  await page.evaluate("new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))");
   if (loadArtwork) {
     await page.evaluate(`Promise.all([...document.images].map(image => image.complete ? Promise.resolve() : new Promise(resolve => {
       image.addEventListener('load', resolve, {once:true});
@@ -246,7 +246,7 @@ async function reachable(page, selector, label) {
   await page.evaluate(
     `document.querySelector(${JSON.stringify(selector)}).scrollIntoView({block:"center", inline:"nearest"})`,
   );
-  await delay(40);
+  await page.evaluate("new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))");
   const status = await page.evaluate(
     `(() => { const node=document.querySelector(${JSON.stringify(selector)}); const rect=node.getBoundingClientRect(); const x=rect.left+rect.width/2,y=rect.top+rect.height/2; return {height:rect.height,visible:y>=0 && y<innerHeight && x>=0 && x<innerWidth && node.contains(document.elementFromPoint(x,y))}; })()`,
   );

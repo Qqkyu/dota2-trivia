@@ -355,16 +355,22 @@ ALTER SCHEMA public OWNER TO arcade_migration;
       },
       log: "cold-media.log",
     });
-    await sleep(1100);
-    const mediaCounters = await dock([
-      "exec",
-      app,
-      "node",
-      "-e",
-      "const fs=require('fs');const rows=fs.readdirSync('/tmp').filter(n=>/^launch-process-\\d+\\.jsonl$/.test(n)).map(n=>JSON.parse(fs.readFileSync('/tmp/'+n,'utf8').trim().split('\\n').at(-1)));console.log(JSON.stringify(rows.map(r=>r.media)))",
-    ]);
+    const counterDeadline = Date.now() + 5_000;
+    let processCounters = [];
+    while (Date.now() <= counterDeadline) {
+      const mediaCounters = await dock([
+        "exec",
+        app,
+        "node",
+        "-e",
+        "const fs=require('fs');const rows=fs.readdirSync('/tmp').filter(n=>/^launch-process-\\d+\\.jsonl$/.test(n)).map(n=>JSON.parse(fs.readFileSync('/tmp/'+n,'utf8').trim().split('\\n').at(-1)));console.log(JSON.stringify(rows.map(r=>r.media)))",
+      ]);
+      processCounters = JSON.parse(mediaCounters.stdout.trim());
+      if (processCounters.reduce((total, counts) => total + counts.ffmpegStarted, 0) >= 2) break;
+      await sleep(200);
+    }
     report.coldMedia = JSON.parse(await readFile(join(output, "cold-media.json"), "utf8"));
-    report.coldMedia.processCounters = JSON.parse(mediaCounters.stdout.trim());
+    report.coldMedia.processCounters = processCounters;
     const conversions = report.coldMedia.processCounters.reduce((total, counts) => total + counts.ffmpegStarted, 0);
     const failedConversions = report.coldMedia.processCounters.reduce(
       (total, counts) => total + counts.ffmpegFailed,

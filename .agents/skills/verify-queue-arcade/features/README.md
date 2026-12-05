@@ -54,5 +54,5 @@ Keep implementation details out. Name only player paths, stable handles, require
 | Lobby and settings  | `check-pages`, `check-layout`, `check-feedback-sounds`, `check-responsive-ui`                                                      |
 | Public room         | `check-public-play`, `check-round-copy`, `check-gameplay-recovery`, `room-resume-smoke` (`pnpm check:resume`), `check-reports-api` |
 | Queue Daily         | `check-daily`                                                                                                                      |
-| Party               | `check-party-lobby`, `check-party-api`, `check-party-nicks`, `check-party-crowd`, `check-party-ended`                              |
+| Party               | `check-party-ui`, `check-party-api`                                                                                 |
 | Profile and privacy | `check-pages`, `check-user-journeys`                                                                                               |

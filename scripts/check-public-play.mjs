@@ -1,128 +1,13 @@
 #!/usr/bin/env node
 
-import { spawn } from "node:child_process";
-import { mkdtemp } from "node:fs/promises";
-import { createServer } from "node:net";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { CHROME_BINARY } from "./lib/chrome-binary.mjs";
-import { stopChrome } from "./lib/stop-chrome.mjs";
+import { openPlaywrightBrowser } from "./lib/playwright-browser.mjs";
 
 const appUrl = process.env.APP_URL ?? "http://localhost:3000";
-const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-
-function freePort() {
-  return new Promise((resolve, reject) => {
-    const server = createServer();
-    server.listen(0, "127.0.0.1", () => {
-      const address = server.address();
-      const port = typeof address === "object" && address ? address.port : 0;
-      server.close((error) => (error ? reject(error) : resolve(port)));
-    });
-    server.on("error", reject);
-  });
-}
-
-async function waitJson(url, timeout = 15_000) {
-  const startedAt = Date.now();
-  while (Date.now() - startedAt < timeout) {
-    try {
-      const response = await fetch(url);
-      if (response.ok) return await response.json();
-    } catch {}
-    await delay(100);
-  }
-  throw new Error(`Chrome debug HTTP did not open at ${url}`);
-}
-
-function attachCdp(webSocketDebuggerUrl) {
-  const socket = new WebSocket(webSocketDebuggerUrl);
-  const pending = new Map();
-  let requestId = 0;
-  socket.addEventListener("message", (message) => {
-    const payload = JSON.parse(message.data);
-    if (!payload.id) return;
-    const request = pending.get(payload.id);
-    if (!request) return;
-    pending.delete(payload.id);
-    if (payload.error) request.reject(new Error(payload.error.message));
-    else request.resolve(payload.result);
-  });
-  function send(method, params = {}) {
-    const id = ++requestId;
-    socket.send(JSON.stringify({ id, method, params }));
-    return new Promise((resolve, reject) => pending.set(id, { resolve, reject }));
-  }
-  async function evaluate(expression) {
-    const result = await send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true });
-    if (result.exceptionDetails) {
-      throw new Error(result.exceptionDetails.exception?.description ?? result.exceptionDetails.text);
-    }
-    return result.result.value;
-  }
-  async function waitFor(expression, timeout = 20_000) {
-    const startedAt = Date.now();
-    while (Date.now() - startedAt < timeout) {
-      if (await evaluate(expression)) return;
-      await delay(150);
-    }
-    throw new Error(`Timed out waiting for: ${expression}`);
-  }
-  return {
-    socket,
-    send,
-    evaluate,
-    waitFor,
-    ready: new Promise((resolve, reject) => {
-      socket.addEventListener("open", resolve, { once: true });
-      socket.addEventListener("error", reject, { once: true });
-    }),
-  };
-}
-
-const port = await freePort();
-const userDataDir = await mkdtemp(join(tmpdir(), "queue-arcade-public-"));
-const chrome = spawn(
-  CHROME_BINARY,
-  [
-    "--headless=new",
-    "--mute-audio",
-    `--remote-debugging-port=${port}`,
-    "--remote-allow-origins=*",
-    `--user-data-dir=${userDataDir}`,
-    "--no-first-run",
-    "--disable-gpu",
-    "--window-size=1400,1600",
-    "about:blank",
-  ],
-  { stdio: "ignore" },
-);
-
-let page = null;
-let browser = null;
-
-async function cleanup() {
-  try {
-    page?.socket.close();
-  } catch {}
-  try {
-    browser?.socket.close();
-  } catch {}
-  await stopChrome(chrome, userDataDir);
-}
+const browser = await openPlaywrightBrowser({ viewport: { width: 1400, height: 1600 } });
+const { page } = browser;
 
 try {
-  const version = await waitJson(`http://127.0.0.1:${port}/json/version`);
-  browser = attachCdp(version.webSocketDebuggerUrl);
-  await browser.ready;
-  const created = await browser.send("Target.createTarget", { url: "about:blank" });
-  const listed = await fetch(`http://127.0.0.1:${port}/json/list`).then((response) => response.json());
-  const target = listed.find((entry) => entry.id === created.targetId);
-  page = attachCdp(target.webSocketDebuggerUrl);
-  await page.ready;
-  await page.send("Page.enable");
-  await page.send("Runtime.enable");
-  await page.send("Page.navigate", { url: `${appUrl}/` });
+  await page.goto(`${appUrl}/`);
   await page.waitFor(`document.querySelector("main")?.dataset.clientReady === "true"`);
   await page.waitFor(`Boolean(document.querySelector('[data-testid="start-arcade"]'))`);
   const volume = await page.evaluate(`(() => {
@@ -299,5 +184,5 @@ try {
 
   console.log(`Validated public play lobby → answer → reveal (${answer.kind}).`);
 } finally {
-  await cleanup();
+  await browser.close();
 }
