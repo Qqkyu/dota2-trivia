@@ -48,8 +48,8 @@ importers:
         version: 0.35.5(@types/node@22.20.7)
     devDependencies:
       '@qqkyu/repo-guard':
-        specifier: github:Qqkyu/repo-guard#v0.3.0
-        version: https://codeload.github.com/Qqkyu/repo-guard/tar.gz/b898143376d7f2054672134ff8fe549291a1362d
+        specifier: github:Qqkyu/repo-guard#v0.5.0
+        version: https://codeload.github.com/Qqkyu/repo-guard/tar.gz/107335ca8c66f5dfe0ec40c29d5ebd5986b9052c
       '@types/node':
         specifier: 22.20.7
         version: 22.20.7
@@ -712,9 +712,9 @@ packages:
     resolution: {integrity: sha512-fdDH1LSGfZdTH2sxdpVMw31BanV28K/Gry0cVFxaNP77neJSkd82mM8ErPNYs9e+0O7SdHBLTDzDgwUuy18RnQ==}
     engines: {node: ^12.20.0 || ^14.18.0 || >=16.0.0}
 
-  '@qqkyu/repo-guard@https://codeload.github.com/Qqkyu/repo-guard/tar.gz/b898143376d7f2054672134ff8fe549291a1362d':
-    resolution: {tarball: https://codeload.github.com/Qqkyu/repo-guard/tar.gz/b898143376d7f2054672134ff8fe549291a1362d}
-    version: 0.3.0
+  '@qqkyu/repo-guard@https://codeload.github.com/Qqkyu/repo-guard/tar.gz/107335ca8c66f5dfe0ec40c29d5ebd5986b9052c':
+    resolution: {tarball: https://codeload.github.com/Qqkyu/repo-guard/tar.gz/107335ca8c66f5dfe0ec40c29d5ebd5986b9052c}
+    version: 0.5.0
     engines: {node: '>=20'}
     hasBin: true
 
@@ -3003,7 +3003,7 @@ snapshots:
 
   '@pkgr/core@0.1.2': {}
 
-  '@qqkyu/repo-guard@https://codeload.github.com/Qqkyu/repo-guard/tar.gz/b898143376d7f2054672134ff8fe549291a1362d': {}
+  '@qqkyu/repo-guard@https://codeload.github.com/Qqkyu/repo-guard/tar.gz/107335ca8c66f5dfe0ec40c29d5ebd5986b9052c': {}
 
   '@rolldown/binding-android-arm-eabi@1.2.19':
     optional: true
