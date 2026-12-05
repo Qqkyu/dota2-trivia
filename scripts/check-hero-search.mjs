@@ -1,10 +1,5 @@
 #!/usr/bin/env node
 
-/**
- * Quote Hunt party: typing filters the hero grid, and Enter picks the hero
- * only when exactly one hero is left.
- */
-
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
@@ -36,9 +31,7 @@ async function waitJson(url, timeout = 15_000) {
     try {
       const response = await fetch(url);
       if (response.ok) return await response.json();
-    } catch {
-      // Chrome is still binding.
-    }
+    } catch {}
     await delay(100);
   }
   throw new Error(`Chrome debug HTTP did not open at ${url}`);
@@ -118,14 +111,10 @@ let browser = null;
 async function cleanup() {
   try {
     page?.socket.close();
-  } catch {
-    // gone
-  }
+  } catch {}
   try {
     browser?.socket.close();
-  } catch {
-    // gone
-  }
+  } catch {}
   await stopChrome(chrome, userDataDir);
 }
 
@@ -214,7 +203,6 @@ try {
     throw new Error(`Hero status line did not show the hero count: ${JSON.stringify(idle)}`);
   }
 
-  // Many matches: Enter must not pick.
   await typeText("s");
   await pressKey("Enter");
   await delay(200);
@@ -229,7 +217,6 @@ try {
     throw new Error(`Escape did not clear the hero search: ${JSON.stringify(cleared)}`);
   }
 
-  // One match: Enter picks it.
   await typeText("anti");
   const single = await page.evaluate(pickerState);
   if (single.matches !== 1 || single.locked !== "false") {
@@ -253,7 +240,6 @@ try {
   }
   await shot("hero-locked.png");
 
-  // Reveal replaces the inactive roster with named selected/correct cards.
   await page.waitFor(`document.querySelector("main")?.dataset.phase === "reveal"`, 25_000);
   await delay(400);
   const reveal = await page.evaluate(pickerState);

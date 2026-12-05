@@ -1,10 +1,5 @@
 #!/usr/bin/env node
 
-/**
- * Shopkeeper-only party: Search Items must filter the store, and Enter picks
- * the item only when exactly one is left.
- */
-
 import { spawn } from "node:child_process";
 import { mkdtemp } from "node:fs/promises";
 import { createServer } from "node:net";
@@ -34,9 +29,7 @@ async function waitJson(url, timeout = 15_000) {
     try {
       const response = await fetch(url);
       if (response.ok) return await response.json();
-    } catch {
-      // Chrome is still binding.
-    }
+    } catch {}
     await delay(100);
   }
   throw new Error(`Chrome debug HTTP did not open at ${url}`);
@@ -111,14 +104,10 @@ let browser = null;
 async function cleanup() {
   try {
     page?.socket.close();
-  } catch {
-    // gone
-  }
+  } catch {}
   try {
     browser?.socket.close();
-  } catch {
-    // gone
-  }
+  } catch {}
   await stopChrome(chrome, userDataDir);
 }
 
@@ -252,14 +241,12 @@ try {
     };
   })()`;
 
-  // Several matches: Enter must not pick anything.
   await pressEnter();
   const many = await page.evaluate(storeState);
   if (many.locked !== "false" || many.filledSlots !== 0 || many.query !== "blink") {
     throw new Error(`Enter picked an item with ${many.items} matches: ${JSON.stringify(many)}`);
   }
 
-  // One match: Enter picks it (locks the store, or fills a recipe slot).
   await setSearch("blink dagger");
   const single = await page.evaluate(storeState);
   if (single.items !== 1) throw new Error(`"blink dagger" did not leave one item: ${JSON.stringify(single)}`);

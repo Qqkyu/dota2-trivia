@@ -184,7 +184,7 @@ The data generators write:
 The sync uses OpenDota for localized metadata and artwork, and Dotabase for hero-response metadata and playable audio
 paths. The October review checked all 1,517 live questions against current Valve data, dated primary historical
 sources, pinned response metadata and measured audio samples. Its per-question index
-(`launch-checks/question-review-index.json` on the `launch-evidence-20261010` tag) records the evidence and limits. The completed [audio review](audits/2026-10-06/launch-checks/content-review.md)
+(`launch-checks/question-review-index.json` on the `launch-evidence-20261010` tag) records the evidence and limits. The completed audio review (on `launch-evidence-20261010`)
 covers all 219 questions using source metadata, exact gameplay cuts, speech recognition for voices, and native
 browser output for effects. These checks do not establish subjective difficulty or physical-speaker quality.
 The 72 retired recipe rows remain outside the live catalog and were not fact-checked in this pass.

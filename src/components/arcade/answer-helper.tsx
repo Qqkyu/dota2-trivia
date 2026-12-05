@@ -1,4 +1,4 @@
-import type { PublicArcadeQuestion } from "@/lib/public-question";
+import type { PublicArcadeQuestion } from "@/lib/public-question-contract";
 import { Keyboard, ShoppingBag, Users } from "lucide-react";
 import { useLocale } from "@/i18n/provider";
 import styles from "../queue-arcade.module.css";

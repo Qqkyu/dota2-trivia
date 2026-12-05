@@ -7,7 +7,7 @@ import { SMOKE_QUESTION_FILES, privateQuestionForReveal, smokeVoteAnswer } from 
 import { PUBLIC_VOTE_ACCEPT_GRACE_MS } from "../src/lib/round-timing.mjs";
 import { PROGRESSIVE_ROUND_GAMES } from "../src/lib/player-profile.mjs";
 import { questionCalibrationRevision } from "../src/lib/question-revision.mjs";
-import { reviewerSteamIds } from "../src/lib/question-review.mjs";
+import { reviewerSteamIds } from "../src/lib/question-review-rules.mjs";
 import { ACCOUNT_SESSION_COOKIE, sessionTokenHash } from "../src/lib/steam-auth.mjs";
 
 const appUrl = process.env.APP_URL ?? process.env.ARCADE_APP_URL ?? "http://localhost:3000";
@@ -117,6 +117,7 @@ async function seedPostgresAccount() {
       INSERT INTO queue_arcade_users (id, created_at, updated_at)
       VALUES (${userId}, ${now}, ${now})
     `;
+      const profileUrl = `https://steamcommunity.com/profiles/${steamId}`;
       await sql`
       INSERT INTO queue_arcade_user_identities (
         provider, provider_user_id, user_id, display_name, avatar_url, profile_url, updated_at
@@ -124,7 +125,7 @@ async function seedPostgresAccount() {
       VALUES (
         'steam', ${steamId}, ${userId}, 'Smoke Tester',
         'https://avatars.steamstatic.com/0000000000000000000000000000000000000000_full.jpg',
-        ${`https://steamcommunity.com/profiles/${steamId}`}, ${now}
+        ${profileUrl}, ${now}
       )
     `;
       await sql`
@@ -154,7 +155,6 @@ try {
   const accountHeaders = smokeAccount?.headers ?? {};
   const secondAccountHeaders = smokeAccount?.secondHeaders ?? accountHeaders;
   const alphaSalt = process.env.ARCADE_VOTER_SALT || "queue-arcade-local-v1";
-  // A visit counts on its own: its hash comes from the random visit ID only.
   const alphaSessionHash = createHash("sha256")
     .update(`${alphaSalt}:alpha-session:${alphaSessionId}`)
     .digest("base64url");
@@ -548,9 +548,6 @@ try {
     throw new Error("The vote API did not apply its per-player production guardrail.");
   }
 
-  // Public readers share one calibration snapshot for 30 seconds, and the server rebuilds it only
-  // early in a reveal (getSharedCalibrationSnapshot). Read in the first reveal after any snapshot
-  // from before the reports has expired, so a server that served calibration earlier still passes.
   async function publicCalibrationAfterReports() {
     let snapshot = await readRoom(secondPlayer);
     const reportsStoredAt = snapshot.serverNow;

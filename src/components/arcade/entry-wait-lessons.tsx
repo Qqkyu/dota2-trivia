@@ -1,12 +1,12 @@
 import { categoryLabel } from "@/i18n/category";
 import clsx from "clsx";
-import { ChevronLeft, ChevronRight, Clock3 } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { splitAccent } from "@/i18n/format.mjs";
 import { useLocale } from "@/i18n/provider";
 import { shouldHandleAnswerShortcut } from "@/lib/answer-shortcuts.mjs";
 import { shuffleEntryWaitTips } from "@/lib/entry-wait-tips.mjs";
-import type { PublicArcadeQuestion } from "@/lib/public-question";
+import type { PublicArcadeQuestion } from "@/lib/public-question-contract";
 import { RoundMark } from "@/components/round-mark";
 import { QuestionArtwork } from "./artwork";
 import { HeroPicker } from "./hero-picker";
@@ -15,7 +15,7 @@ import { ShopkeeperStore } from "./shopkeeper-store";
 import styles from "../queue-arcade.module.css";
 import own from "./entry-wait-lessons.module.css";
 
-export function ClassicChoiceBoard({ question, active }: { question: PublicArcadeQuestion; active: boolean }) {
+function ClassicChoiceBoard({ question, active }: { question: PublicArcadeQuestion; active: boolean }) {
   const { t } = useLocale();
   const [pick, setPick] = useState<{ index: number; active: boolean } | null>(null);
   const selectedIndex = pick && pick.active === active ? pick.index : null;

@@ -1,4 +1,4 @@
-import type { PublicArcadeQuestion } from "./public-question";
+import type { PublicArcadeQuestion } from "./public-question-contract";
 import type { RoundGame } from "./trivia";
 
 export type SessionRoundResult = {

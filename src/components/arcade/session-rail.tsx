@@ -2,9 +2,9 @@ import { Check, Flame, Gauge, Radio, Shield, Users, X, Zap } from "lucide-react"
 import { useLocale } from "@/i18n/provider";
 import { ROUND_GAME_LABEL_KEYS } from "@/lib/arcade-games.mjs";
 import { canBuyShopItem, SHOP_ITEMS } from "@/lib/gold-shop.mjs";
-import type { PublicArcadeQuestion } from "@/lib/public-question";
+import type { PublicArcadeQuestion } from "@/lib/public-question-contract";
 import clsx from "clsx";
-import { isPublicKeyedAnswerQuestion } from "@/lib/public-question";
+import { isPublicKeyedAnswerQuestion } from "@/lib/public-question-contract";
 import styles from "../queue-arcade.module.css";
 import own from "./session-rail.module.css";
 import { ChoiceCrowdSplit, KeyedCrowdSplit } from "./crowd-split";

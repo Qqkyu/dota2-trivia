@@ -1,10 +1,5 @@
 #!/usr/bin/env node
 
-/**
- * Play layouts at 420px and 1400px. Fails when prompt text is cut, boards
- * overlap, the page overflows sideways, or a phone prompt is mostly empty.
- */
-
 import { spawn } from "node:child_process";
 import { mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { createServer } from "node:net";
@@ -23,7 +18,6 @@ const dataFile = (name) => path.join(process.cwd(), "src", "data", name);
 const VIEWPORTS = [
   { name: "phone", width: 420, height: 800 },
   { name: "desktop", width: 1400, height: 900 },
-  // Players are on PCs, and many windows are not maximized.
   { name: "laptop", width: 1366, height: 768 },
   { name: "small-laptop", width: 1280, height: 720 },
   { name: "half-window", width: 1000, height: 800 },
@@ -297,9 +291,7 @@ async function waitJson(url, timeout = 15_000) {
     try {
       const response = await fetch(url);
       if (response.ok) return await response.json();
-    } catch {
-      // Chrome is still binding.
-    }
+    } catch {}
     await delay(100);
   }
   throw new Error(`Chrome debug HTTP did not open at ${url}`);
@@ -703,14 +695,10 @@ let created = null;
 async function cleanup() {
   try {
     page?.socket.close();
-  } catch {
-    // gone
-  }
+  } catch {}
   try {
     browser?.socket.close();
-  } catch {
-    // gone
-  }
+  } catch {}
   await stopChrome(chrome, userDataDir);
 }
 
@@ -946,7 +934,6 @@ try {
     await delay(280);
   }
 
-  /** A wrong pick leads the table, so every row has to name its answer from the round's own cards. */
   async function inspectReveal(kind, viewportName) {
     const { shopTop, timerLeft } = await page.evaluate(`({
       shopTop: document.querySelector('[data-testid="gold-shop"]')?.getBoundingClientRect().top ?? 0,
@@ -1017,9 +1004,7 @@ try {
     if (issues.length) failures.push(`${viewportName}/reveal-${kind}: ${issues.join("; ")}`);
   }
 
-  /** Earn gold, buy both items in the next round, miss the one after: Aegis keeps the streak, the bet is lost. */
   async function checkShop() {
-    // Runs inside a round, after the reveal checks: a player who joins mid-round waits for the next one.
     const shopState = `(() => {
       const shop = document.querySelector('[data-testid="gold-shop"]')?.getBoundingClientRect();
       const item = (id) => document.querySelector('[data-testid="shop-' + id + '"]');

@@ -56,8 +56,6 @@ beforeAll(async () => {
       for (const [key, value] of Object.entries(incoming.headers)) {
         if (value !== undefined) headers.set(key, Array.isArray(value) ? value.join(", ") : value);
       }
-      // Model the trusted edge contract: replace the caller's address header with
-      // the TLS connection's actual peer. This is not a test of Render's ingress.
       headers.set("cf-connecting-ip", incoming.socket.remoteAddress);
       const request = new Request(`https://localhost${incoming.url}`, { headers });
       const address = requestClientAddress(request, "cf-connecting-ip");

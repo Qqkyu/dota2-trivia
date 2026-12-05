@@ -1,19 +1,4 @@
 #!/usr/bin/env node
-/**
- * Deploy to Render without cutting off players.
- *
- *   RENDER_API_KEY=... pnpm run deploy:production [--commit=<sha>] [--max-wait=30]
- *                      [--skip-gate-check] [--skip-live-checks]
- *
- * 1. The commit must be on origin/main and must have passed `pnpm check`; later commits
- *    may only change Markdown files.
- * 2. Parties live in the server's memory, so this waits until no party is open on the
- *    live server (up to --max-wait minutes, default 30).
- * 3. It starts the Render deploy and follows it. The new server waits again for parties
- *    opened during the build and takes traffic only early in a reveal
- *    (src/lib/deploy-handoff.mjs), so the public room never changes mid-question.
- * 4. It reports when traffic moved, then runs the live header and public-play checks.
- */
 import { execFileSync, spawn } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 
@@ -58,7 +43,6 @@ async function live(path) {
   }
 }
 
-/** The new server's handoff decisions and Render's switch time, from the Render logs. */
 async function reportHandoff(since, attempt = 1) {
   try {
     const { ownerId } = await render(`/services/${SERVICE_ID}`);
@@ -115,7 +99,6 @@ function runCheck(script) {
 
 if (!KEY) fail("set RENDER_API_KEY.");
 
-// 1. What to deploy, and was it tested?
 git("fetch", "--quiet", "origin", "main");
 const commit = git("rev-parse", option("commit", "origin/main"));
 try {
@@ -148,7 +131,6 @@ if (!flag("skip-gate-check")) {
   );
 }
 
-// 2. Wait for open parties on the live server.
 const before = await live("/api/health");
 if (!before) fail(`${APP_URL}/api/health is not answering; use the Render dashboard for a broken service.`);
 say(
@@ -167,7 +149,6 @@ while (open > 0 && Date.now() - waitStart < maxWaitMs) {
 if (open > 0)
   say(`Still ${open} open after the wait. The new server waits up to 10 more minutes, then ends them with a notice.`);
 
-// 3. Deploy and follow it.
 const deploy = await render(`/services/${SERVICE_ID}/deploys`, {
   method: "POST",
   body: JSON.stringify({ commitId: commit }),
@@ -185,9 +166,6 @@ while (status !== "live" && !FAILED.has(status)) {
 if (status !== "live") fail(`Render reports ${status}. The previous version keeps serving.`);
 await reportHandoff(deployStartedAt);
 
-// 4. Verify the new server and run the live checks.
-// Right after the switch the old server can still answer for a few seconds (on 2026-11-01
-// one check 1 s after the switch reached it), so ask again for up to a minute.
 let after = await live("/api/health");
 for (let tries = 0; tries < 20 && (!after?.instance || after.instance === before.instance); tries += 1) {
   await delay(3_000);
@@ -202,8 +180,6 @@ say(
   `Live: release ${after?.release ?? "?"}, instance ${after?.instance ?? "?"}, open parties ${after?.parties?.open ?? "?"}.`,
 );
 if (!flag("skip-live-checks")) {
-  // Twice on 2026-11-07 a page opened seconds after the switch got a 404 for a script chunk and
-  // never hydrated, while the old and new servers overlapped. Check once that window has passed.
   await delay(30_000);
   const headers = await runCheck("scripts/check-security-headers.mjs");
   const play = await runCheck("scripts/check-public-play.mjs");

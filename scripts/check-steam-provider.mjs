@@ -6,8 +6,6 @@ import {
   steamVerificationSucceeded,
 } from "../src/lib/steam-auth.mjs";
 
-// Public protocol checks only. This script does not load cookies, credentials,
-// environment files, account stores, or an authenticated OpenID assertion.
 const realm = "https://example.com";
 const checkedAt = new Date().toISOString();
 const checks = [];

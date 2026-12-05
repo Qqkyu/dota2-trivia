@@ -221,7 +221,6 @@ describe.skipIf(!databaseUrl)("PostgreSQL store transactions", () => {
     await alpha.recordAlphaSessionStart(alphaIdentity, now);
     await account.deleteAccountData(user.id);
     expect(await account.updateSteamUser(user.id, { ...identity, authenticatedAt: now + 1 })).toBeNull();
-    // Visits are never linked to an account, so a late analytics event stays an anonymous visit.
     await alpha.recordAlphaSessionStart(alphaIdentity, now + 1);
     expect(await sql`SELECT * FROM queue_arcade_user_identities`).toHaveLength(0);
     expect(await sql`SELECT * FROM queue_arcade_alpha_sessions WHERE user_id IS NOT NULL`).toHaveLength(0);

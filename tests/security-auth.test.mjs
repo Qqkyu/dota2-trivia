@@ -23,7 +23,7 @@ vi.mock("../src/lib/account-store", () => ({
   getUserBySession: vi.fn(),
   consumeSteamLoginNonce: stores.consumeNonce,
 }));
-vi.mock("../src/lib/steam-profile", () => ({ steamIdentityProfile: stores.profile }));
+vi.mock("../src/lib/steam-identity", () => ({ steamIdentityProfile: stores.profile }));
 
 import { GET as steamCallback } from "../src/app/api/auth/steam/callback/route.ts";
 import { GET as steamStart } from "../src/app/api/auth/steam/route.ts";

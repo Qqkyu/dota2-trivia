@@ -34,7 +34,5 @@ export function reportClientError(reason: unknown, kind: ClientDiagnosticKind) {
       body: payload,
       keepalive: true,
     }).catch(() => undefined);
-  } catch {
-    // Diagnostics must never become a second application failure.
-  }
+  } catch {}
 }

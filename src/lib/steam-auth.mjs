@@ -2,7 +2,7 @@ import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypt
 
 export const STEAM_OPENID_ENDPOINT = "https://steamcommunity.com/openid/login";
 export const STEAM_OPENID_NAMESPACE = "http://specs.openid.net/auth/2.0";
-export const STEAM_OPENID_IDENTIFIER = "http://specs.openid.net/auth/2.0/identifier_select";
+const STEAM_OPENID_IDENTIFIER = "http://specs.openid.net/auth/2.0/identifier_select";
 export const STEAM_STATE_COOKIE = "queue_arcade_steam_state";
 export const ACCOUNT_SESSION_COOKIE = "queue_arcade_session";
 export const ACCOUNT_SESSION_MAX_AGE_SECONDS = 30 * 24 * 60 * 60;

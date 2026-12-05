@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { heroPreloadSources, startPreload } from "../src/components/arcade/hero-preload";
-import { HERO_PICKER_HEROES, heroPickerPortraitSrc } from "../src/lib/hero-picker";
+import { HERO_PICKER_HEROES, heroPickerPortraitSrc } from "../src/lib/hero-picker-catalog";
 import { SHOPKEEPER_CATALOG_ITEMS } from "../src/lib/shopkeeper-catalog";
 
 const heroArt = [

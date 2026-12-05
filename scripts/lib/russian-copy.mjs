@@ -1,4 +1,3 @@
-// Proper titles used by the existing Flashback deck and site UI stay in English.
 const PROPER_TITLES = [
   "Heroes of Newerth",
   "Heroes of the Storm",
@@ -14,7 +13,6 @@ const PROPER_TITLES = [
   "Dota 2",
 ];
 
-/** Ignore whole proper names, but still check the instructions around them. */
 export function createRussianCopyInspector(names) {
   const escapedNames = [...names, ...PROPER_TITLES]
     .sort((a, b) => b.length - a.length)

@@ -1,9 +1,3 @@
-/**
- * @template T
- * @param {(signal: AbortSignal) => Promise<T>} request
- * @param {{ signal?: AbortSignal, attempts?: number, timeoutMs?: number, retryDelayMs?: number, onRetry?: () => void }} options
- * @returns {Promise<T>}
- */
 export async function requestWithRetry(
   request,
   { signal, attempts = 3, timeoutMs = 5000, retryDelayMs = 1000, onRetry = () => {} } = {},

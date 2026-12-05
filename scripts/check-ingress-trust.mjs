@@ -1,7 +1,5 @@
 import assert from "node:assert/strict";
 
-// Run --saturate only against the isolated service under review. The check uses
-// no cookies, follows no redirects, writes no app data, and makes at most 131 requests.
 const args = process.argv.slice(2);
 const saturate = args.includes("--saturate");
 if (args.length !== (saturate ? 2 : 1))

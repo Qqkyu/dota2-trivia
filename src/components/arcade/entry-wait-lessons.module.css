@@ -72,7 +72,6 @@
   margin: 0 auto;
 }
 
-/* One slot for every pause tip. Next/prev must not resize the page. */
 .entryWaitStage {
   position: relative;
   height: clamp(390px, 48vh, 440px);
@@ -106,7 +105,6 @@
   }
 }
 
-/* The practice board must never read as a live round. */
 .practiceLabel {
   color: #e2b558 !important;
 }

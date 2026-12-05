@@ -1,11 +1,5 @@
 #!/usr/bin/env node
 
-/**
- * Queue Daily: the lobby leads with the daily, a player opens clues, answers all six
- * rounds, gets one result per round, and ends with a spoiler-free share text and a
- * day streak that survive a reload. The server counts the finish without linking visits.
- */
-
 import { spawn } from "node:child_process";
 import { mkdtemp, writeFile } from "node:fs/promises";
 import { createServer } from "node:net";
@@ -36,9 +30,7 @@ async function waitJson(url, timeout = 15_000) {
     try {
       const response = await fetch(url);
       if (response.ok) return await response.json();
-    } catch {
-      // Chrome is still binding.
-    }
+    } catch {}
     await delay(100);
   }
   throw new Error(`Chrome debug HTTP did not open at ${url}`);
@@ -169,7 +161,6 @@ async function answerCurrent(game) {
   else if (mode === "order") {
     for (let index = 0; index < 4; index += 1) {
       await page.evaluate(
-        // A second click on a placed card takes it back, so pick the next unplaced card.
         `document.querySelector('[data-testid="flashback-order-card"][data-selected="false"]:not([disabled])')?.click()`,
       );
       await delay(120);
@@ -185,7 +176,6 @@ try {
   await page.send("Page.enable");
   await page.send("Runtime.enable");
 
-  // The lobby leads with the daily.
   await open("/");
   await page.waitFor(`Boolean(document.querySelector('[data-testid="daily-start"]'))`);
   const lobby = await page.evaluate(`(() => {
@@ -208,7 +198,6 @@ try {
   if (!intro) throw new Error("The first round does not explain the daily.");
   await shot("daily-round-1.png");
 
-  // Round 1: a clue costs a point, and the fog image follows the opened stage.
   const before = await page.evaluate(
     `document.querySelector('[data-testid="daily-fog-image"]')?.getAttribute("src") ?? ""`,
   );
@@ -286,13 +275,11 @@ try {
   if (finished.overflow) throw new Error("The end screen overflows the page width.");
   const day = Number(shareMatch.exec(finished.share)[1]);
 
-  // The server counted one finish, as counts only.
   const summary = await fetch(`${appUrl}/api/daily/summary?day=${day}&total=${total}`).then((response) =>
     response.json(),
   );
   if (!(summary.summary?.players >= 1)) throw new Error(`The finish was not counted: ${JSON.stringify(summary)}`);
 
-  // A reload keeps the result, and the lobby shows today's score.
   await open("/daily");
   await page.waitFor(`document.querySelector('[data-testid="daily"]')?.dataset.state === "finished"`);
   const reloaded = await page.evaluate(`document.querySelector('[data-testid="daily-share-text"]')?.textContent ?? ""`);
@@ -300,7 +287,6 @@ try {
   await open("/");
   await page.waitFor(`/${total}/.test(document.querySelector('[data-testid="daily-start"]')?.textContent ?? "")`);
 
-  // The end screen fits a phone.
   await page.send("Emulation.setDeviceMetricsOverride", {
     width: 360,
     height: 780,
@@ -323,8 +309,6 @@ try {
 } finally {
   try {
     page?.socket.close();
-  } catch {
-    // gone
-  }
+  } catch {}
   await stopChrome(chrome, userDataDir);
 }

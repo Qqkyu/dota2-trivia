@@ -10,7 +10,6 @@ import { runNativeAudioInContainer } from "./lib/native-audio-container.mjs";
 import { installSoundFixtures } from "./lib/feedback-sound-probe.mjs";
 import { nativeAudioOutput, sampleEnergy, subtractWaveform, wavChannels } from "./lib/native-audio-output.mjs";
 
-// macOS Chrome plays through Core Audio, which the recorder cannot capture in isolation.
 if (process.platform === "darwin") {
   process.exit(
     await runNativeAudioInContainer(process.argv.slice(2), { appUrl: process.env.APP_URL ?? "http://localhost:3000" }),
@@ -69,8 +68,6 @@ const failures = [];
 let checks = 0;
 const appUrl = (process.env.APP_URL ?? "http://localhost:3000").replace(/\/$/, "");
 
-// Observe calls without routing media through Web Audio. Return the ORIGINAL
-// play promise. The injected controls still use native decoders and output.
 function observeNativeAudio(fault) {
   const nativePlay = HTMLMediaElement.prototype.play;
   const NativeAudio = window.Audio;
@@ -144,7 +141,6 @@ async function open(page, testCase, { unfocused = false } = {}) {
 }
 
 async function measure(label, page, kinds, act, duration = 2_100) {
-  // The marker is in the external recording, not in a substituted audio node.
   const mark = output.mark();
   const callsBefore = await page.evaluate("window.__nativeAudioCalls.length");
   await act();
@@ -218,7 +214,6 @@ try {
       await delay(1_000);
       const second = await client.newPage();
       const pickNew = await open(second.page, cases[2]);
-      // This origin already has a user gesture, so let its entry cue finish.
       await delay(1_400);
       await pickNew();
       await delay(1_000);
@@ -234,9 +229,6 @@ try {
         await client.browser.send("Target.activateTarget", { targetId: client.targetId });
         await client.page.waitFor("document.hidden === false");
         await delay(500);
-        // The output keep-alive adds a noise floor with -54 dBFS peaks per live
-        // tab (about 0.03 energy over this 500 ms window per tab). A replayed
-        // wrong cue measures above 7 here even at 70% volume.
         assert(
           output.read(mark).every((channel) => sampleEnergy(channel) < 0.5),
           "Returning to the older tab replayed a stale result",

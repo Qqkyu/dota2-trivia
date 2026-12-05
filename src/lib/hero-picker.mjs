@@ -12,7 +12,7 @@ export function isHeroPickerQuestion(question) {
   return Boolean(question && HERO_PICKER_KIND_SET.has(question.kind));
 }
 
-export function heroKeyFromArtwork(src) {
+function heroKeyFromArtwork(src) {
   const slug = typeof src === "string" ? src.match(/\/heroes\/([^/?]+)\.png(?:[?#]|$)/)?.[1] : null;
   return slug ? `npc_dota_hero_${slug}` : null;
 }

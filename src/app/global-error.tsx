@@ -17,7 +17,6 @@ export default function GlobalError({
   const [text, setText] = useState({ locale: "en", t: createTranslator("en", null) });
   const { t } = text;
   useEffect(() => reportClientError(error, "react-boundary"), [error]);
-  // This screen replaces the root layout, so the language provider is gone.
   useEffect(() => {
     const chosen = document.cookie
       .split("; ")

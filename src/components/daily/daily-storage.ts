@@ -2,10 +2,10 @@ import { safeBrowserStorage } from "@/lib/browser-storage.mjs";
 import { DAILY_SLOTS, nextDailyStreak } from "@/lib/daily.mjs";
 import type { DailyRoundPayload } from "@/lib/daily-types";
 
-export const DAILY_STORAGE_KEY = "queue-arcade:daily:v1";
+const DAILY_STORAGE_KEY = "queue-arcade:daily:v1";
 const KEPT_DAYS = 3;
 
-export interface DailySlotResult {
+interface DailySlotResult {
   points: number;
   correct: boolean;
   answer: { answerIndex?: number; answerKey?: string; value?: number };
@@ -18,7 +18,7 @@ export interface DailyDayState {
   finished: boolean;
 }
 
-export interface DailyStreak {
+interface DailyStreak {
   lastDay: number;
   streak: number;
   best: number;
@@ -68,9 +68,7 @@ export function writeDailyState(state: DailyState, today: number) {
   const days = Object.fromEntries(Object.entries(state.days).filter(([day]) => Number(day) > today - KEPT_DAYS));
   try {
     safeBrowserStorage("local").setItem(DAILY_STORAGE_KEY, JSON.stringify({ ...state, days }));
-  } catch {
-    // Private windows may refuse storage; the daily still plays, it just forgets on reload.
-  }
+  } catch {}
 }
 
 export function finishDay(state: DailyState, day: number): DailyState {

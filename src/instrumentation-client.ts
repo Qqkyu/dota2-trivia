@@ -7,6 +7,4 @@ try {
   window.addEventListener("unhandledrejection", (event) => {
     reportClientError(event.reason, "unhandled-rejection");
   });
-} catch {
-  // Instrumentation must never prevent the application from starting.
-}
+} catch {}

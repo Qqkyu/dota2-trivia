@@ -15,8 +15,6 @@ async function stop(child) {
   clearTimeout(kill);
 }
 
-// Record the browser's final native mix. No speakers, captureStream(), Web Audio
-// rerouting, autoplay exemptions, or changes to the user's audio server.
 export async function nativeAudioOutput() {
   const directory = await mkdtemp(join(tmpdir(), "queue-arcade-output-"));
   const root = process.env.SOUND_PULSE_ROOT ?? join(homedir(), ".cache/queue-arcade/sound-tools");
@@ -210,9 +208,6 @@ function fft(real, imaginary, inverse = false) {
 
 export const sampleEnergy = (samples) => samples.reduce((total, value) => total + value * value, 0);
 
-// Locate one full reference waveform, then subtract it at its REQUIRED gain.
-// A delayed second copy remains in the residual, even if play() was called once
-// in the inspected tab or the doubled mix happens to have the expected energy.
 export function subtractWaveform(output, reference) {
   const size = 2 ** Math.ceil(Math.log2(output.length + reference.length));
   const ar = new Float64Array(size),

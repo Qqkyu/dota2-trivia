@@ -156,9 +156,8 @@ Undecided product facts:
   Shopkeeper rounds, 96 Soundcheck rounds, 84 Aghanim's Lab upgrades, 80 Order Up rounds,
   191 sourced Flashback prompts, 123 verified Echo Hunt clips, 245 Quote Hunt lines.
   Generated decks live under `src/data/`.
-- October 2026 audit reports under `docs/audits/2026-10-06/` (launch checks, security
-  remediation, deep review, capacity). Raw evidence is on Git tag
-  `launch-evidence-20261010`.
+- October 2026 audit evidence is archived on Git tag `launch-evidence-20261010` and in Git
+  history.
 - Capacity: a 466-player synthetic run kept all votes but missed the one-second response
   target. It does not prove live load on the free plan.
 - Assets: hero, item, and ability artwork from public Dota hosts; local artwork and
@@ -182,7 +181,8 @@ Undecided product facts:
    to answer, so every live format must end in a shared reveal. The daily ends with today's
    figures: how many scored each round and how the player compares.
 4. Only audited, current game facts. Every prompt traces to the patch-stamped client or a
-   dated source, and content that cannot be verified is cut rather than shipped.
+   dated source, and content that cannot be verified is cut rather than shipped. Remove any
+   question whose clue names its answer instead of keeping it as a known exception.
 5. Return visits before reach. Prove the daily's next-day return on `/ops` before adding
    packs or rankings.
 

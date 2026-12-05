@@ -88,8 +88,6 @@ test("startup cleanup runs when the peer closes during native fetch parser initi
       console.log("startup cleanup reached");
     }
   `);
-  // Node 22 loads the native fetch parser through WebAssembly.compile on first use.
-  // Node 24 does not, so the hook has nothing to intercept there.
   expect(result.code, result.stderr).toBe(0);
   expect(result.signal).toBeNull();
   expect(result.stdout).toContain("request settled:");

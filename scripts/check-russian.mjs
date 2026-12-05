@@ -1,11 +1,5 @@
 #!/usr/bin/env node
 
-/**
- * Plays one party round per format in a browser set to Russian, then opens every page, and
- * fails on anything a Russian player should not see: a raw message key, an English sentence,
- * or a page that scrolls sideways. Hero, item and ability names stay in English on purpose.
- */
-
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -42,9 +36,7 @@ async function waitJson(url) {
     try {
       const response = await fetch(url);
       if (response.ok) return await response.json();
-    } catch {
-      // Chrome is still binding.
-    }
+    } catch {}
     await delay(100);
   }
   throw new Error(`Chrome debug HTTP did not open at ${url}`);
@@ -181,9 +173,7 @@ try {
 } finally {
   try {
     page?.socket.close();
-  } catch {
-    // gone
-  }
+  } catch {}
   await stopChrome(chrome, userDataDir);
 }
 

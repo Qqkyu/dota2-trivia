@@ -116,7 +116,6 @@ async function encodeAudio(bytes, seconds, contentType, signal, timeoutMs, start
       child.on("error", (error) => {
         failure ??= error;
       });
-      // Wait for close before releasing capacity or removing the child's files.
       child.on("close", (code) => {
         clearTimeout(timer);
         signal?.removeEventListener("abort", abort);

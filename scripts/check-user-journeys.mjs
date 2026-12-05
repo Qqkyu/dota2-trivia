@@ -154,7 +154,6 @@ async function councilEvidence(page, name, detail) {
   await writeFile(stem + ".png", Buffer.from(screenshot.data, "base64"));
 }
 async function councilEntryWait(page) {
-  // Keep the helper's initial public question. Only extend its 80ms reveal window.
   await page.evaluate(`(() => {
     const fixtureFetch=window.fetch.bind(window),entry=window.__entryWaitFixture={hold:true,snapshot:null};
     window.fetch=async (input,init)=>{
@@ -286,7 +285,6 @@ function councilShopLabel(key) {
     .join(", ");
 }
 try {
-  // Rotate the extra formats between locales. Existing cases cover the full input matrix.
   for (const [kind, locale] of [
     ["classic", "en"],
     ["classic", "ru"],
@@ -331,7 +329,6 @@ try {
         shop ? '[data-testid="shopkeeper-groups"]' : `${board} button`,
       ];
       const answer = journeyFixtures[kind].reveal.reveal;
-      // Fill the builder before measuring. Adding components is not a lock transition.
       if (kind === "recipe") {
         for (const key of recipeItemsFromAnswerKey(answer.correctAnswerKey)) {
           await fillInput(page, '[data-testid="shopkeeper-search-field"]', key);
@@ -343,9 +340,7 @@ try {
       }
       const measure = async (width, locked = false) => {
         await councilViewport(page, width, width === 1280 ? 720 : 844);
-        // Compare the same native catalogue position, not a tap's scrollIntoView result.
         if (hero) await page.evaluate(`document.querySelector('[data-testid="hero-picker-board"]').scrollTop=0`);
-        // Resizing can still be inside the board's existing 140ms transition.
         if (order)
           await page.evaluate(
             `Promise.allSettled(document.querySelector('${board}').getAnimations({subtree:true}).map(animation=>animation.finished))`,
@@ -450,7 +445,6 @@ try {
         0,
         "Reveal removes input guidance",
       );
-      // Reveal and different next-round prompts may compact or move the board.
     });
   }
 
@@ -536,7 +530,6 @@ try {
             assert.equal(roster.moreBelow, testWidth < 680 ? count === 8 : true);
             assert.ok(layout.scrollWidth <= testWidth + 1, "The roster heading must fit horizontally");
             councilAssertReadable(await councilReadable(page, label), 1);
-            // The existing 320px Russian code/copy header stacks. Keep its native page scroll.
             for (const selector of selectors) councilFits(layout, selector, { viewport: testWidth === 390 });
             if (testWidth < 680) assert.ok(Math.abs(layout.elements[region][0].height - 300) <= 1);
             else assert.ok(layout.elements[region][0].height <= 220);
@@ -586,8 +579,6 @@ try {
     }
   }
 
-  // Rotate locales across outcomes instead of repeating the complete matrix in both languages.
-  // Fixture question facts remain English under RU controls; these cases do not test translated facts.
   for (const kind of ["shop", "recipe", "freerecipe"]) {
     for (const context of ["public", "party"]) {
       for (const [index, outcome] of ["correct", "wrong", "missed"].entries()) {
@@ -615,7 +606,6 @@ try {
             }
             const recipe = kind !== "shop";
             const correct = journeyFixtures[kind].reveal.reveal.correctAnswerKey;
-            // A wrong two-Iron-Branch build is a duplicate-component fixture, not a new scoring rule.
             const wrong = recipe ? "recipe-v1:branches+branches" : "branches";
             const selected = outcome === "missed" ? null : outcome === "correct" ? correct : wrong;
             const keys = recipe
@@ -709,7 +699,6 @@ try {
             const locked = await councilLayout(page, controls);
             councilStable(before, locked, controls);
             if (outcome === "missed") {
-              // Use a native hover after scrolling settles, not a synthetic focus event.
               await page.evaluate(`document.querySelector('${item}').scrollIntoView({block:'nearest'})`);
               await delay(100);
               const hover = await page.evaluate(
@@ -817,7 +806,6 @@ try {
             councilAssertReadable(await councilReadable(page, `${summary} > span`), 2);
             await councilEvidence(page, name + " 320", { narrow });
             assert.equal(await votes(page), selected ? 1 : 0);
-            // The catalogue must mount again with unchanged answering geometry in the following round.
             await councilViewport(page, 390, 844);
             await changeRound(page, "window.__journey.number+=1;window.__journey.phase='answering'");
             await page.waitFor(
@@ -829,7 +817,6 @@ try {
             assert.ok(await page.evaluate(`document.querySelectorAll('${item}:enabled').length>0`));
             await page.evaluate("window.scrollTo(0,0)");
             const nextLayout = await councilLayout(page, controls);
-            // A new prompt may have a different height. The catalogue itself must keep its dimensions.
             for (const selector of controls) {
               assert.equal(nextLayout.elements[selector].length, initial.elements[selector].length);
               for (const [index, box] of nextLayout.elements[selector].entries()) {
@@ -939,7 +926,6 @@ try {
       await check(name, { path: "/", locale, mobile: width < 680, width, height }, async (page) => {
         await councilViewport(page, width, height);
         await councilEntryWait(page);
-        // EntryWait's shared reveal holder replaces responses; inject 503s outside that holder.
         await page.evaluate(`(() => {
           const fixtureFetch=window.fetch.bind(window);
           window.fetch=(input,init)=>{
@@ -963,7 +949,6 @@ try {
           `document.querySelector('${timer}').textContent.trim()!==${JSON.stringify(before.elements[timer][0].text)}`,
           2500,
         );
-        // Exercise HTTP failures on phones and rejected fetches on desktop.
         await changeRound(
           page,
           width < 680 ? "window.__journey.roundFailures=100" : "window.__journey.blockRounds=true",
@@ -1106,7 +1091,6 @@ try {
         const remaining = kind === "hero" ? 5000 : 7500;
         const breakdown = scoreBreakdown(journeyFixtures[kind].answering, remaining, 15000);
         const points = breakdown.rawPoints * multiplier;
-        // Freeze the fixture clock, not the scoring function. Accepted submittedAt then gives exact time left.
         await page.evaluate(`(() => {
           const now=Date.now(),fixtureFetch=window.fetch.bind(window);Date.now=()=>now;
           window.__candidate4Score={snapshots:[],now};
@@ -1531,7 +1515,6 @@ try {
       await check(quoteName, { kind: "quote", locale, mobile: true, width, height }, async (page) => {
         await councilViewport(page, width, height);
         assert.equal(await page.evaluate("document.documentElement.lang"), locale);
-        // The shared helper supplies stage 1 and the final stage, not an intermediate-stage fixture.
         assert.equal(journeyFixtures.quote.answering.clueStage, 1);
         assert.equal(journeyFixtures.quote.laterClue.clueStage, 3);
         await page.evaluate(`(() => {
@@ -1671,7 +1654,6 @@ try {
           ["End", 35],
           ["Home", 36],
         ]) {
-          // The shared nativeKey helper has no navigation-key codes for scrolling.
           for (const type of ["keyDown", "keyUp"])
             await page.send("Input.dispatchKeyEvent", { type, key, code: key, windowsVirtualKeyCode });
           await delay(250);
@@ -1763,8 +1745,6 @@ try {
       await councilEvidence(page, orderName + " submitted", { correct, submitted, sequences, readable });
     });
   }
-  // These checks use the helper's unchanged English question fixtures in both UI languages.
-  // laterClue is the final clue stage; the helper does not supply a middle-stage snapshot.
   for (const locale of ["en", "ru"]) {
     for (const width of [320, 390, 1280]) {
       const height = width === 320 ? 568 : width === 390 ? 844 : 640;
@@ -2022,7 +2002,6 @@ try {
               await councilEvidence(page, name + " " + game, bounds);
               assert.equal(bounds.rows.length, 3);
               assert.match(bounds.cropOverflow, /hidden|clip/, "Decorative previews must keep their shared crop");
-              // Horizontal excerpts are intentional. Text must not bleed vertically into another clue or out of the crop.
               for (const row of bounds.rows) {
                 assert.ok(row.content.trim().length > 0);
                 assert.ok(
@@ -2172,7 +2151,6 @@ try {
         await check(name, { kind, locale, mobile: width < 680, width, height: 844 }, async (page) => {
           await councilViewport(page, width, width === 1280 ? 640 : 844);
           assert.equal(await page.evaluate("document.documentElement.lang"), locale);
-          // Earn gold through a real answer before measuring enabled power-up controls.
           await answerByTouch(page, kind);
           await finishRound(page);
           await page.waitFor(`document.querySelector('[data-testid="score-grid"] strong')?.textContent==='200'`, 3000);
@@ -2222,7 +2200,6 @@ try {
             for (const selector of controls) councilFits(after, selector, { viewport: true });
           } else {
             assert.equal(structure.splitBeforeControls, true, "Phone reveal must show Room split before power-ups");
-            // The phone split moves first; controls keep their size and position relative to the score grid.
             for (const selector of controls) {
               assert.equal(after.elements[selector][0].width, before.elements[selector][0].width);
               assert.equal(after.elements[selector][0].height, before.elements[selector][0].height);
@@ -2237,7 +2214,6 @@ try {
               );
             }
           }
-          // Exercise the enabled control with native input, not a DOM click.
           if (width < 680) await tap(page, controls[1]);
           else {
             await page.evaluate(`document.querySelector(${JSON.stringify(controls[1])}).focus()`);
@@ -2249,7 +2225,6 @@ try {
       }
     }
     for (const width of [320, 1280]) {
-      // This is RoundFeedback during reveal, not EntryWait above practice lessons.
       const name = `council polish round-feedback reconnect before reveal lesson ${locale} ${width}`;
       await check(
         name,
@@ -2307,8 +2282,6 @@ try {
         async (page) => {
           await councilViewport(page, width, width === 1280 ? 640 : width === 320 ? 568 : 844);
           assert.equal(await page.evaluate("document.documentElement.lang"), locale);
-          // The helper's initial reveal lasts only 80ms. Hold that same public question
-          // with valid reveal timing so EntryWait can render and recover before a fresh round.
           await page.evaluate(`(() => {
             const fixtureFetch=window.fetch.bind(window);
             const entry=window.__entryWaitFixture={hold:true,snapshot:null};

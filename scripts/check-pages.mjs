@@ -1,9 +1,5 @@
 #!/usr/bin/env node
 
-/**
- * Loads profile, calibration, privacy, and Steam sign-in without a browser.
- */
-
 const appUrl = (process.env.APP_URL ?? "http://localhost:3000").replace(/\/$/, "");
 
 async function page(path) {

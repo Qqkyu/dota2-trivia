@@ -16,7 +16,7 @@ import { profileRecordsPreview } from "@/lib/profile-records-state.mjs";
 import { compareFormatMastery } from "@/lib/round-identity.mjs";
 import { ACCOUNT_SESSION_COOKIE, sessionTokenHash } from "@/lib/steam-auth.mjs";
 import { logServerError } from "@/lib/server-diagnostics";
-import { refreshSteamIdentityIfNeeded } from "@/lib/steam-profile";
+import { refreshSteamIdentityIfNeeded } from "@/lib/steam-identity";
 import styles from "./profile.module.css";
 
 export async function generateMetadata(): Promise<Metadata> {

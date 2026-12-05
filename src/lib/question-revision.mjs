@@ -21,7 +21,6 @@ const PLAYABLE_PRESENTATION_REVISIONS = Object.freeze({
   "shopkeeper-upgrade-path": "open-shop-1",
 });
 
-/** @param {{ kind?: string, soundcheck?: { format?: string, clips?: { subject?: string }[] } } | null | undefined} question */
 export function questionPresentationRevision(question) {
   if (
     question?.kind === "soundcheck-item" &&
@@ -33,7 +32,6 @@ export function questionPresentationRevision(question) {
   return PLAYABLE_PRESENTATION_REVISIONS[question?.kind] ?? null;
 }
 
-/** @param {unknown} value */
 function stablePlayableValue(value) {
   if (Array.isArray(value)) return value.map(stablePlayableValue);
   if (typeof value === "string" && /^https:\/\/cdn(?:\.cloudflare)?\.steamstatic\.com\//.test(value)) {
@@ -55,7 +53,6 @@ function stablePlayableValue(value) {
   );
 }
 
-/** @param {object} question */
 export function questionCalibrationRevision(question) {
   const playableValue = stablePlayableValue(question);
   const presentationRevision = questionPresentationRevision(question);

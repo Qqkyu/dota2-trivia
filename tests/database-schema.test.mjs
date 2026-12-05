@@ -32,7 +32,6 @@ describe("database retention configuration", () => {
   });
 });
 
-// Set TEST_DATABASE_URL to a disposable database. Every test uses its own schema.
 describe.skipIf(!databaseUrl)("PostgreSQL schema and cleanup", () => {
   let admin;
   let sql;

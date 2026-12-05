@@ -27,7 +27,7 @@ import {
 import { isPartyGone, isStaleLobbyPayload, partyMissesAfter } from "./party-poll";
 import styles from "./private-room-panel.module.css";
 
-export interface PrivateChatMessage {
+interface PrivateChatMessage {
   id: string;
   name: string;
   text: string;
@@ -637,7 +637,7 @@ export function PrivateRoomPanel({
   const joinRoom = async () => {
     const hint = partyCodeError(joinCode);
     if (hint) {
-      setError(t(hint.key, hint.vars));
+      setError(t(hint.key === "party.error.codeEmpty" ? "party.error.codeEmpty" : "party.error.codeFormat", hint.vars));
       setErrorField("code");
       joinInputRef.current?.focus();
       return;
@@ -682,7 +682,7 @@ export function PrivateRoomPanel({
   const createRoom = async () => {
     const hint = partyCodeError(joinCode);
     if (hint) {
-      setError(t(hint.key, hint.vars));
+      setError(t(hint.key === "party.error.codeEmpty" ? "party.error.codeEmpty" : "party.error.codeFormat", hint.vars));
       setErrorField("code");
       joinInputRef.current?.focus();
       return;

@@ -12,7 +12,7 @@ GitHub Issues on `Qqkyu/dota2-trivia` hold no open work. Older commits and docs 
 - **Comment on an issue**: `save_comment` with `issueId`. Comment when you start and when you finish.
 - **Triage state**: see `docs/agents/triage-labels.md`.
 - **Close**: comment with the result, then `save_issue` with `state: "Done"` (or `"Canceled"`).
-- **Branch and PR**: branch `qqk-<n>-slug`, and put `QQK-<n>` in the PR title.
+- **Branch and PR**: branch `qqk-<n>-slug`, and put `QQK-<n>` in the PR title. The daily `verify-queue-arcade` maintenance run needs no Linear issue and uses `verify-maint/<YYYYMMDD>`.
 
 ## Pull requests as a triage surface
 

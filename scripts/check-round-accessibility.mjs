@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-// Exercise live round transitions in the real page with local API fixtures.
 import assert from "node:assert/strict";
 import { journeyBrowser, changeRound, nativeKey } from "./lib/journey-browser.mjs";
 import { delay } from "./lib/feedback-browser.mjs";
@@ -34,7 +33,6 @@ try {
   );
   await nativeKey(page, "Tab");
   assert.equal(await page.evaluate("document.activeElement?.dataset.testid"), "flashback-year-slider");
-  // A control outside the round stays focused when another round starts.
   await page.evaluate("document.querySelector('[data-testid=game-volume]').focus()");
   await changeRound(page, "window.__journey.number+=1");
   await delay(300);

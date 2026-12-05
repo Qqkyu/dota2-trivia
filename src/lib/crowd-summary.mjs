@@ -1,13 +1,3 @@
-/**
- * @param {{
- *   total: number,
- *   rightCount: number,
- *   majorityLabel?: string | null,
- *   majorityIsRight?: boolean,
- * }} input
- * @param {import("../i18n/translator").Translate} t
- * @param {(value: number) => string} number
- */
 export function crowdSummaryLine({ total, rightCount, majorityLabel = null, majorityIsRight = true }, t, number) {
   const safeTotal = Number.isFinite(total) && total > 0 ? Math.floor(total) : 0;
   if (safeTotal === 0) return t("round.crowd.noAnswers");

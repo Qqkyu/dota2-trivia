@@ -17,7 +17,7 @@ import {
   sessionTokenHash,
   verifySteamState,
 } from "@/lib/steam-auth.mjs";
-import { steamIdentityProfile } from "@/lib/steam-profile";
+import { steamIdentityProfile } from "@/lib/steam-identity";
 import { logServerError } from "@/lib/server-diagnostics";
 
 export const runtime = "nodejs";

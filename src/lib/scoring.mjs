@@ -1,12 +1,6 @@
-export const MAX_SPEED_BONUS = 100;
-export const PROGRESSIVE_CLUE_PENALTY = 40;
-export const SPELL_CLUE_PENALTY = PROGRESSIVE_CLUE_PENALTY;
+const MAX_SPEED_BONUS = 100;
+const PROGRESSIVE_CLUE_PENALTY = 40;
 
-/**
- * @param {number} timeRemaining
- * @param {number} duration
- * @param {number} [grace]
- */
 export function speedScoreRatio(timeRemaining, duration, grace = 0) {
   const safeDuration = Math.max(1, duration);
   const safeRemaining = Math.max(0, Math.min(safeDuration, timeRemaining));
@@ -17,18 +11,12 @@ export function speedScoreRatio(timeRemaining, duration, grace = 0) {
   return Math.max(0, 1 - (elapsed - safeGrace) / (safeDuration - safeGrace));
 }
 
-/** @param {number} timeRemaining @param {number} duration */
 export function clueStageAt(timeRemaining, duration) {
   if (timeRemaining <= duration / 3) return 3;
   if (timeRemaining <= (duration * 2) / 3) return 2;
   return 1;
 }
 
-/**
- * @param {{ difficulty: 1 | 2 | 3, game?: string }} question
- * @param {number} timeRemaining
- * @param {number} duration
- */
 export function scoreBreakdown(question, timeRemaining, duration) {
   const speedRatio = speedScoreRatio(timeRemaining, duration);
   const speedBonus = Math.round(speedRatio * MAX_SPEED_BONUS);
@@ -45,7 +33,6 @@ export function scoreBreakdown(question, timeRemaining, duration) {
   };
 }
 
-/** @param {number} correctCount @param {number} total */
 export function crowdScoreMultiplier(correctCount, total) {
   return correctCount > 0 && total > 0 && correctCount / total < 0.5 ? 2 : 1;
 }
@@ -56,15 +43,6 @@ export function missedRoundResult(roundId, crowd) {
   return { roundId, correct: points > 0, points };
 }
 
-/**
- * @param {{
- *   correctCount: number,
- *   total: number,
- *   basePointsTotal: number,
- *   basePointsBest: number,
- *   playerBasePoints?: number | null
- * }} aggregate
- */
 export function roundScoreSummary(aggregate) {
   const correctCount = Math.max(0, Math.floor(aggregate.correctCount));
   const total = Math.max(correctCount, Math.floor(aggregate.total));

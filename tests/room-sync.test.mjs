@@ -29,7 +29,6 @@ describe("createRoomSyncGate", () => {
     expect(gate.isCurrent(replacement.generation)).toBe(true);
 
     gate.attach(replacement.generation, new Promise(() => undefined));
-    // A forced wake reuses a young poll instead of aborting it.
     const youngWake = gate.begin(startedAt + ROOM_SYNC_REQUEST_TIMEOUT_MS + 1, true);
     expect(youngWake).toMatchObject({ action: "reuse", generation: replacement.generation });
     expect(replacement.signal.aborted).toBe(false);

@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createFeedbackPlayer } from "../src/lib/feedback-player.mjs";
 
-// Media playback starts asynchronously, even when the WAV is in the HTTP cache.
-// A pause before `start()` rejects play and produces no samples.
 function mediaHarness(options = {}) {
   const nodes = [];
   class Audio extends EventTarget {

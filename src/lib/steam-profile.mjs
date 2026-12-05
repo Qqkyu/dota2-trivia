@@ -11,7 +11,6 @@ export const STEAM_AVATAR_HOSTS = Object.freeze([
 
 const AVATAR_HOSTS = new Set(STEAM_AVATAR_HOSTS);
 
-/** @param {unknown} value */
 export function safeAvatarUrl(value) {
   if (typeof value !== "string") return null;
   try {
@@ -25,7 +24,6 @@ export function safeAvatarUrl(value) {
   }
 }
 
-/** @param {unknown} value */
 export function safeDisplayName(value) {
   if (typeof value !== "string") return null;
   const normalized = value
@@ -35,20 +33,12 @@ export function safeDisplayName(value) {
   return normalized ? normalized.slice(0, 80) : null;
 }
 
-/**
- * @param {string} xml
- * @param {string} tag
- */
 function xmlField(xml, tag) {
   const match = new RegExp(`<${tag}>(?:<!\\[CDATA\\[([\\s\\S]*?)\\]\\]>|([^<]*))</${tag}>`).exec(xml);
   if (!match) return null;
   return (match[1] ?? match[2] ?? "").trim();
 }
 
-/**
- * @param {string} xml
- * @param {string} steamId
- */
 export function parseSteamCommunityProfile(xml, steamId) {
   if (typeof xml !== "string" || typeof steamId !== "string" || xmlField(xml, "steamID64") !== steamId) {
     return null;
@@ -60,7 +50,6 @@ export function parseSteamCommunityProfile(xml, steamId) {
   return { displayName, avatarUrl };
 }
 
-/** @param {{ displayName?: unknown, avatarUrl?: unknown } | null | undefined} identity */
 export function steamIdentityNeedsEnrichment(identity) {
   return !identity?.avatarUrl || identity.displayName === FALLBACK_STEAM_DISPLAY_NAME;
 }

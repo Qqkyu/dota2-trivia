@@ -81,7 +81,6 @@ export function QueueArcade({
     selectedAnswerKey,
     crowd,
     roundAward,
-    score,
     streak,
     shop,
     buyShopItem,

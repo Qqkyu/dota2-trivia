@@ -9,7 +9,7 @@ import styles from "../queue-arcade.module.css";
 import own from "./shopkeeper-parts.module.css";
 import { firstPartyArtSrc } from "@/lib/steam-art.mjs";
 
-export function ShopkeeperItem({ item, compact = false }: { item: ShopkeeperItemReference; compact?: boolean }) {
+function ShopkeeperItem({ item, compact = false }: { item: ShopkeeperItemReference; compact?: boolean }) {
   return (
     <span className={clsx(styles.shopkeeperItem, compact && styles.shopkeeperItemCompact)}>
       <span className={styles.shopkeeperItemArt}>

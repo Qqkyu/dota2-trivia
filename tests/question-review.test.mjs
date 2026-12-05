@@ -6,7 +6,7 @@ import {
   isQuestionReviewer,
   isQuestionReviewState,
   reviewerSteamIds,
-} from "../src/lib/question-review.mjs";
+} from "../src/lib/question-review-rules.mjs";
 
 const reviewer = "76561198000000000";
 const otherReviewer = "76561198000000001";

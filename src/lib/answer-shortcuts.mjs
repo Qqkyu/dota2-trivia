@@ -12,10 +12,6 @@ const INTERACTIVE_TARGETS = [
   '[role~="combobox"]',
 ].join(", ");
 
-/**
- * @param {{ defaultPrevented?: boolean, ctrlKey?: boolean, metaKey?: boolean, altKey?: boolean, isComposing?: boolean, keyCode?: number, target?: EventTarget | null }} event
- * @param {{ allowedInput?: EventTarget | null }} [options]
- */
 export function shouldHandleAnswerShortcut(event, { allowedInput = null } = {}) {
   if (
     event.defaultPrevented ||

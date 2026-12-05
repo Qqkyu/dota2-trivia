@@ -1,10 +1,5 @@
 #!/usr/bin/env node
 
-/**
- * Reports a private-room reveal, rejects a duplicate, then reports the old round
- * after the next one starts.
- */
-
 import { randomUUID } from "node:crypto";
 
 const appUrl = (process.env.APP_URL ?? "http://localhost:3000").replace(/\/$/, "");

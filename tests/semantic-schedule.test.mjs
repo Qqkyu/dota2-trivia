@@ -68,7 +68,6 @@ describe("private schedules", () => {
       expect(lastQuestions.size, games.join(",")).toBe(eligible.length);
       expect(minimumSubjectGap, games.join(",")).toBeGreaterThanOrEqual(12);
       expect(minimumQuestionGap, games.join(",")).toBeGreaterThan(50);
-      // Batch boundaries and a distant seek must use the same absolute schedule.
       for (const roundOffset of [0, 23, 24, 997, 4_976]) {
         expect(
           createSemanticPublicDeck(questions, { ...options, roundOffset, length: 24 }).map((question) => question.id),

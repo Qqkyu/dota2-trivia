@@ -22,14 +22,14 @@ import {
 } from "@/lib/flashback.mjs";
 import { GAME_CATALOGS } from "@/lib/game-catalogs";
 import { isKeyedAnswerQuestion, isQuestionAnswerCorrect } from "@/lib/keyed-answer";
-import { publicQuestionForRound, type PublicArcadeQuestion } from "@/lib/public-question";
+import { publicQuestionForRound, type PublicArcadeQuestion } from "@/lib/public-question-contract";
 import { localizeQuestion } from "@/lib/question-locale";
 import { firstPartyArtTree } from "@/lib/steam-art.mjs";
 import type { RoundGame, TriviaQuestion } from "@/lib/trivia";
 import type { Locale } from "@/i18n/types";
 import type { DailyAnswer, DailyEstimate, DailyGame, DailyRoundPayload, EstimateFamily } from "@/lib/daily-types";
 
-export type { DailyAnswer, DailyEstimate, DailyRoundPayload } from "@/lib/daily-types";
+export type { DailyAnswer, DailyRoundPayload } from "@/lib/daily-types";
 
 interface EstimateSubject {
   id: string;

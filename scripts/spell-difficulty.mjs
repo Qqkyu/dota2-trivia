@@ -105,9 +105,6 @@ function spellCandidateQuality(ability, ownerAbilityKeys) {
   return score;
 }
 
-// Spell Link is more varied when every hero contributes one strong clue than
-// when a global random sample happens to select several spells from a handful
-// of heroes. The selection remains deterministic across data refreshes.
 export function selectSpellOwnerCandidates(candidates, heroAbilitiesByKey, hash) {
   const byHero = new Map();
   for (const ability of candidates) {

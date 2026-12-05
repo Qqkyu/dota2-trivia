@@ -1,4 +1,3 @@
-/** @type {import('next').NextConfig} */
 const nextConfig = {
   output: "standalone",
   poweredByHeader: false,
@@ -38,8 +37,6 @@ const nextConfig = {
     ];
   },
   images: {
-    // Every image is served as is: game art comes through /api/art (src/lib/steam-art.mjs),
-    // so the built-in optimizer, which could fetch and resize on request, stays off.
     unoptimized: true,
   },
 };

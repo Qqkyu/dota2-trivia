@@ -7,7 +7,6 @@ import { diagnosticErrorCode } from "../src/lib/diagnostic-error-code.mjs";
 import { grantRuntimeDatabasePrivileges } from "../scripts/database-runtime-grants.mjs";
 import { sourceStores, resetStoreGlobals } from "./helpers/source-store-loader.mjs";
 
-// Explicit opt-in: this suite creates disposable databases and roles on a local test cluster.
 const adminUrl = process.env.LAUNCH_DATABASE_TEST_URL;
 const settings = { max: 1, connect_timeout: 5, prepare: false, onnotice: () => {} };
 const pools = new Set();
@@ -223,7 +222,6 @@ describe.skipIf(!adminUrl)("launch database migration and runtime privileges", (
 
   it("uses real account, vote and analytics stores with CRUD while denying all schema changes", async () => {
     await migrate();
-    // Deliberately broad initial grants must be removed by the deployment grant command.
     await admin`GRANT ALL ON ALL TABLES IN SCHEMA ${admin(schema)} TO ${admin(runtimeRole)}`;
     await admin`GRANT CREATE ON SCHEMA ${admin(schema)} TO ${admin(runtimeRole)}`;
     await admin`GRANT UPDATE (name), INSERT (version, name) ON ${admin(schema)}.queue_arcade_schema_migrations TO ${admin(runtimeRole)}`;
@@ -293,7 +291,6 @@ describe.skipIf(!adminUrl)("launch database migration and runtime privileges", (
     await account.updateSteamUser(user.id, { ...identity, displayName: "Updated launch test" });
     await account.deleteAccountData(user.id);
     expect(await account.getUserBySession("launch-token", now)).toBeNull();
-    // Visits are never linked to an account, so deletion leaves an anonymous row for the 30-day cleanup.
     const visits = await runtime`SELECT user_id FROM queue_arcade_alpha_sessions`;
     expect(visits.map((visit) => visit.user_id)).toEqual([null]);
     const denied = [
@@ -331,7 +328,6 @@ describe.skipIf(!adminUrl)("launch database migration and runtime privileges", (
       expect(error).toBeInstanceOf(Error);
       expect(diagnosticErrorCode(error)).toBe(state === "mismatch" ? "MIGRATION_MISMATCH" : "MIGRATION_REQUIRED");
       vi.spyOn(console, "error").mockImplementation(() => {});
-      // Match Next's TypeScript resolution for extensionless imports with .mjs companions.
       const { GET } = sourceStores()("../app/api/health/route");
       const response = await GET(new Request("http://localhost:3333/api/health"));
       expect(response.status).toBe(503);
@@ -378,7 +374,6 @@ describe.skipIf(!adminUrl)("launch database migration and runtime privileges", (
         else await admin`SELECT pg_terminate_backend(${backend.pid})`;
         const outcome = await process.done;
         expect(outcome.code).not.toBe(0);
-        // PostgreSQL detects a dead client when its blocked statement can resume.
         await blocker`ROLLBACK`;
         await vi.waitFor(
           async () => {

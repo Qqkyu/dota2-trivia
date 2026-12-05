@@ -85,6 +85,8 @@ jobs:
         run: pnpm exec playwright install --with-deps chromium firefox webkit
       - run: pnpm audit --prod --audit-level high
       - run: pnpm check:config
+      - run: pnpm repo-guard
+      - run: pnpm knip
       - run: pnpm check:content-release
       - run: pnpm validate-data
       - run: pnpm exec vitest run --maxWorkers=2

@@ -9,7 +9,7 @@ export class CommittedFileWriteError extends Error {
   }
 }
 
-export async function writeJsonAtomically(filePath: string, state: unknown) {
+async function writeJsonAtomically(filePath: string, state: unknown) {
   const directory = path.dirname(filePath);
   const temporaryPath = `${filePath}.${process.pid}.tmp`;
   await mkdir(directory, { recursive: true });
@@ -34,6 +34,21 @@ export async function writeJsonAtomically(filePath: string, state: unknown) {
     await unlink(temporaryPath).catch(() => undefined);
     if (renamed) throw new CommittedFileWriteError(error);
     throw error;
+  }
+}
+
+export function resolveDataFilePath(configured: string | undefined, defaultFileName: string) {
+  const trimmed = configured?.trim();
+  if (trimmed) return path.resolve(trimmed);
+  return path.join(process.cwd(), ".data", defaultFileName);
+}
+
+export async function readUtf8File(filePath: string) {
+  const handle = await open(filePath, "r");
+  try {
+    return await handle.readFile("utf8");
+  } finally {
+    await handle.close();
   }
 }
 

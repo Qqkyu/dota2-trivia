@@ -85,7 +85,6 @@ async function capture(page, locator, filename, padding = 0, interiorPseudo = fa
       const number = (value) => Number.parseFloat(value) || 0;
       const width = number(marker.width);
       const height = number(marker.height);
-      // Exclude the checkbox border. Its contrast must not hide a faint mark.
       return {
         x: rect.right - number(style.borderRightWidth) - number(marker.right) - width + 4,
         y: rect.bottom - number(style.borderBottomWidth) - number(marker.bottom) - height + 4,
@@ -109,7 +108,6 @@ async function capture(page, locator, filename, padding = 0, interiorPseudo = fa
   return { buffer, screenshot: filename, pixels: await paintedPixels(buffer) };
 }
 
-/** Check real browser paint. These checks supplement axe's authored-color results. */
 export async function checkControlPainting({ page, kind, mode, outputDir, runName }) {
   const forced = mode.startsWith("forced");
   const result = { kind, mode, forced, checks: [], captures: [] };
@@ -191,7 +189,6 @@ export async function checkControlPainting({ page, kind, mode, outputDir, runNam
   const buttons = group.getByRole("button");
   const first = buttons.first();
   const second = buttons.nth(1);
-  // Recipe fixtures can open either section. Establish the state through the UI.
   if (kind === "shop") {
     await first.click();
     await neutralFocus(page);

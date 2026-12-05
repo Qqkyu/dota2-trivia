@@ -32,7 +32,6 @@ describe("audited answer choices", () => {
 
   it("does not merge reviewed-choice accuracy with the former ambiguous full-shop round", () => {
     const questions = readQuestions("soundcheck-questions");
-    // Recorded before the answer-mode fix. Old attempts included a valid but rejected Hurricane Pike choice.
     expect(questionCalibrationRevision(questions.find((entry) => entry.id === "soundcheck-item:force_staff"))).not.toBe(
       "q1_Ba2rpgDlOibtIGtht3ubmF",
     );

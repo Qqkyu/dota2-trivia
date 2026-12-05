@@ -1,9 +1,5 @@
 #!/usr/bin/env node
 
-/**
- * Spawns Chrome, then runs the Flashback visual fixtures.
- */
-
 import { spawn } from "node:child_process";
 import { mkdtemp } from "node:fs/promises";
 import { createServer } from "node:net";
@@ -32,9 +28,7 @@ async function waitJson(url, timeout = 15_000) {
     try {
       const response = await fetch(url);
       if (response.ok) return await response.json();
-    } catch {
-      // Chrome is still binding.
-    }
+    } catch {}
     await delay(100);
   }
   throw new Error(`Chrome debug HTTP did not open at ${url}`);

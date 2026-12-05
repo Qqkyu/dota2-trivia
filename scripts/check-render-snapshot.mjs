@@ -1,16 +1,5 @@
 #!/usr/bin/env node
 
-// Render snapshot for refactors. Captures the DOM tree, attributes, text, boxes,
-// and computed styles of every arcade view over fixture rounds, then compares two
-// captures. A pure refactor must produce an empty diff.
-//
-//   APP_URL=http://127.0.0.1:3400 node scripts/check-render-snapshot.mjs --write /tmp/snap-before
-//   APP_URL=http://127.0.0.1:3400 node scripts/check-render-snapshot.mjs --compare /tmp/snap-before
-//
-// SNAPSHOT_KINDS and SNAPSHOT_VIEWPORTS filter scenarios (comma separated).
-// Timer digits, inline timer transforms, and animations are masked because they
-// depend on wall-clock time. Everything else must match exactly.
-
 import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { changeRound, journeyBrowser, journeyFixtures } from "./lib/journey-browser.mjs";
@@ -36,8 +25,6 @@ const viewports = (process.env.SNAPSHOT_VIEWPORTS?.split(",") ?? ["desktop", "mo
   mobile: name === "mobile",
 }));
 
-// Boxes already capture layout, so shorthands whose computed text flips between
-// "auto" and resolved pixels (margin, inset) are left out.
 const STYLE_PROPS = [
   "display",
   "position",

@@ -88,13 +88,13 @@ export interface ValueOrderCard {
   kind: "item" | "ability" | "hero";
 }
 
-export interface ValueOrderValue {
+interface ValueOrderValue {
   key: string;
   value: number;
   label: string;
 }
 
-export interface AghanimUpgrade {
+interface AghanimUpgrade {
   effect: string;
   upgradeType: "scepter" | "shard";
   upgradeMode: "new" | "existing";

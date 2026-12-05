@@ -91,7 +91,6 @@ button[data-state="wrong"] > .heroPickerVerdict {
   }
 }
 
-/* Keep answer controls usable when the viewport reflows or a touch keyboard opens. */
 .heroSearchField {
   display: flex;
   min-width: 0;
@@ -115,8 +114,6 @@ button[data-state="wrong"] > .heroPickerVerdict {
   font: inherit;
 }
 
-/* One gold ring on the whole field, drawn inside the row so the picker's
-   overflow cannot clip it; the inner input draws no second ring. */
 .heroSearchField:focus-within {
   outline: 2px solid var(--gold);
   outline-offset: -2px;

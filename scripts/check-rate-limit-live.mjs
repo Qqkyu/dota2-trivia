@@ -1,9 +1,5 @@
 #!/usr/bin/env node
 
-/**
- * Hits the vote API on a production Next server until the 12/min guardrail fires.
- */
-
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { access, mkdtemp, rm } from "node:fs/promises";

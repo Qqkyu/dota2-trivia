@@ -68,7 +68,6 @@ const STAGED_CLUE_GAMES = ["spell-link", "quote-hunt", "aghanim-lab", "fogged-vi
 
 function timedClueStage(round, now) {
   if (round.phase === "reveal") return 3;
-  // A daily round has no clock: the player opens each clue.
   if (round.clueStage === 1 || round.clueStage === 2 || round.clueStage === 3) return round.clueStage;
   const remaining = Math.max(0, round.answerDeadline - now);
   if (round.game === "soundcheck") return soundcheckRevealStage(remaining, round.answerDuration);
@@ -82,11 +81,6 @@ export function publicQuestionRevision(round, now) {
   return `${round.id}:${state}${clueState}`;
 }
 
-/**
- * Build the only question shape allowed to cross the public-room boundary.
- * This is deliberately an allow-list: new internal catalog fields stay private
- * until they are intentionally added here.
- */
 export function publicQuestionForRound(
   question,
   round,
@@ -219,8 +213,6 @@ export function publicQuestionForRound(
     : undefined;
 
   return {
-    // A synchronized round is the public identity. Catalog IDs often contain
-    // the hero, ability, or item name and must never become client tokens.
     id: round.id,
     game: round.game,
     kind: question.kind,

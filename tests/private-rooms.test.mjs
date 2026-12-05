@@ -491,14 +491,12 @@ describe("party capacity and settlement recovery", () => {
     const oldVersion = privateRoomAwardVersion("LATE");
     applyPrivateRoomCrowdBonus("LATE", "r0", 2, now, { awardVersion: oldVersion, total: 1 });
     addPrivateRoomScore("LATE", "late-guest", 150, now, "r0");
-    // A reveal that began before the new commit must leave its award pending.
     applyPrivateRoomCrowdBonus("LATE", "r0", 2, now, { awardVersion: oldVersion, total: 1 });
     expect(pendingPrivateRoomRoundIds("LATE", "r1")).toEqual(["r0"]);
     const version = privateRoomAwardVersion("LATE");
     const settled = applyPrivateRoomCrowdBonus("LATE", "r0", 1, now, { awardVersion: version, total: 2 });
     expect(settled.players.map((player) => player.score)).toEqual([100, 150]);
     expect(pendingPrivateRoomRoundIds("LATE", "r1")).toEqual([]);
-    // An older response cannot put the larger bonus back.
     applyPrivateRoomCrowdBonus("LATE", "r0", 2, now, { awardVersion: oldVersion, total: 1 });
     expect(getPrivateRoom("LATE", now).players.map((player) => player.score)).toEqual([100, 150]);
     addPrivateRoomScore("LATE", "late-guest", 150, now, "r0");

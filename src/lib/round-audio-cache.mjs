@@ -3,25 +3,18 @@ import { createMediaCache, createMediaQueue } from "./media-work.mjs";
 
 const MAX_AUDIO_BYTES = 4 * 1024 * 1024;
 
-/**
- * @typedef {{ bytes: ArrayBuffer, contentType: string }} CachedRoundAudio
- */
-
 const audioLoads = createMediaQueue(4, 8);
 const roundAudioCache = createMediaCache({ maxEntries: 24, maxBytes: 24 * 1024 * 1024, maxPending: 12, ttlMs: 60_000 });
 const cutAudioCache = createMediaCache({ maxEntries: 48, maxBytes: 24 * 1024 * 1024, maxPending: 10, ttlMs: 60_000 });
 
-/** @param {string} roundId @param {number} clip */
 function cacheKey(roundId, clip) {
   return `${roundId}:${clip}`;
 }
 
-/** @param {string} source @returns {Promise<CachedRoundAudio>} */
 async function loadRoundAudio(source) {
   return audioLoads(() => fetchMedia(source, { hosts: AUDIO_HOSTS, types: AUDIO_TYPES, maxBytes: MAX_AUDIO_BYTES }));
 }
 
-/** @param {string} roundId @param {number} clip @param {string} source */
 export function warmRoundAudio(roundId, clip, source) {
   const key = cacheKey(roundId, clip);
   return roundAudioCache.load(key, () => loadRoundAudio(source));
@@ -34,13 +27,11 @@ export function cachedAudioCut(source, seconds, contentType, cut, startSeconds =
   }));
 }
 
-/** @param {string} roundId @param {number} clip */
 export async function cachedRoundAudio(roundId, clip) {
   const key = cacheKey(roundId, clip);
   return roundAudioCache.get(key);
 }
 
-/** @param {string | null} range @param {number} totalBytes */
 export function parseAudioRange(range, totalBytes) {
   if (!range) return null;
   const match = /^bytes=(\d*)-(\d*)$/.exec(range.trim());
@@ -73,7 +64,6 @@ export function parseAudioRange(range, totalBytes) {
   return { start, end: Math.min(requestedEnd, totalBytes - 1) };
 }
 
-/** @param {CachedRoundAudio} audio @param {string | null} rangeHeader */
 export function cachedAudioResponse(audio, rangeHeader) {
   const totalBytes = audio.bytes.byteLength;
   const range = parseAudioRange(rangeHeader, totalBytes);

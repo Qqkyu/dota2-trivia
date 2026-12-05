@@ -1,5 +1,5 @@
-export const RECOVERY_ROUND_MAX = 24;
-export const RECOVERY_ROUND_ID_MAX = 512;
+const RECOVERY_ROUND_MAX = 24;
+const RECOVERY_ROUND_ID_MAX = 512;
 export const RECOVERY_PARAM_MAX = RECOVERY_ROUND_MAX * (RECOVERY_ROUND_ID_MAX + 1);
 
 export function recoveryRoundNumbers(value, roomId, currentRoundNumber, privateStartedAt) {

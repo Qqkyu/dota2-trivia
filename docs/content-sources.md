@@ -1,10 +1,10 @@
 # Content sources and release review
 
-Last reviewed on 2026-10-06. The [content audit](audits/2026-10-06/content.md) records the original factual coverage and its limits. The [content fixes](audits/2026-10-06/content-remediation.md) record subsequent changes and checks. The [Flashback review](audits/2026-10-06/flashback-facts.md) and [composite event sources](audits/2026-10-06/flashback-sources.md) record the historical evidence.
+Last reviewed on 2026-10-06. The historical content audit, remediation notes, Flashback review, and composite event sources are archived on Git tag `launch-evidence-20261010` and in Git history.
 
 ## Complete question review
 
-The [deep review](audits/2026-10-06/deep-review/README.md) covers every one of the 1,517 live questions. Its [index](audits/2026-10-06/deep-review/question-review-index.json) links each reviewed ID to its ledger and records the content hashes at the close of that review. It separately lists 72 retired rows as unreviewed. That review changed player-visible text or clues in 701 records; this includes clarity and wording changes as well as factual corrections. Later launch checks have separate evidence, including the [Flashback image replacements](audits/2026-10-06/launch-checks/rights/replacements.json).
+The October 2026 deep review (archived on `launch-evidence-20261010`) covers every one of the 1,517 live questions. Its index links each reviewed ID to its ledger and records the content hashes at the close of that review. It separately lists 72 retired rows as unreviewed. That review changed player-visible text or clues in 701 records; this includes clarity and wording changes as well as factual corrections. Later launch checks have separate evidence on that tag, including the Flashback image replacements.
 
 The archive preserves 408 Valve API JSON files, exact URLs and hashes, selected pinned Dotabase records, original historical sources and measured audio evidence. These are the inputs of this review, not a recovered copy of the original generation inputs. Valve's API does not embed a patch/build ID. Its latest published patch was 7.41f when fetched on 2026-10-06. The older build 6882 extract has unproven installation provenance.
 
@@ -20,11 +20,11 @@ After a content change:
 
 1. Inspect the changed questions, answers, measurement conditions, and citations. Compare changed gameplay facts with the supported client snapshot and current Valve patch notes. Run `pnpm audit:client` and inspect whether the source checks ran.
 2. Run `pnpm validate-data` and `pnpm validate-assets`. Check the changed question in the app, including its answer and reveal. Tests that compare local files with each other do not establish a fact's correctness.
-3. Save the results and any remaining limits in a repository Markdown file. Give each factual claim a source that supports that claim. A homepage or a result page does not establish the source or license of its photograph.
+3. Record one-off verification proofs and audit evidence in the pull request or Linear issue comment. Give each factual claim a source that supports that claim. A homepage or a result page does not establish the source or license of its photograph.
 4. Record the completed review with the reviewer and evidence path. For example:
 
    ```sh
-   node scripts/validate-content-release.mjs --record-review --reviewed-by='Reviewer name' --evidence='docs/audits/2026-10-06/deep-review/README.md'
+   node scripts/validate-content-release.mjs --record-review --reviewed-by='Reviewer name' --evidence='docs/content-sources.md'
    pnpm check:content-release
    ```
 
@@ -65,8 +65,8 @@ These numeric deltas do not establish the correctness of every current localized
 
 [Third-party notices](../THIRD_PARTY_NOTICES.md) preserves the OpenDota and Dotabase MIT notices. Those licenses do not establish rights to the game artwork, extracted sounds, event photographs, or team marks referenced by their data.
 
-The [launch asset review](audits/2026-10-06/launch-checks/rights/README.md) removed all uses of the 23 local event-photo/winner assets previously listed here. It also replaced every Flashback team-logo reference, including remote Steam CDN logos, with original SVG/text cards. The original files are preserved byte for byte outside public output in the ignored `.local-assets/flashback-originals/` directory. Do not publish that directory. The [quarantine manifest](audits/2026-10-06/launch-checks/rights/quarantine-manifest.json) keeps the complete old file list and hashes.
+The launch asset review (archived on `launch-evidence-20261010`) removed all uses of the 23 local event-photo/winner assets previously listed here. It also replaced every Flashback team-logo reference, including remote Steam CDN logos, with original SVG/text cards. The original files are preserved byte for byte outside public output in the ignored `.local-assets/flashback-originals/` directory. Do not publish that directory. The [quarantine manifest](../tests/fixtures/flashback-quarantine-manifest.json) keeps the complete old file list and hashes.
 
-These replacements affect only images. All 191 Flashback questions retain their IDs, prompts, answers, explanations, historical dates, order and fact citations. The [photo provenance review](audits/2026-10-06/launch-checks/rights/photo-provenance.md) records the source evidence and missing permission records. The earlier audit remains an immutable record of the previous app state.
+These replacements affect only images. All 191 Flashback questions retain their IDs, prompts, answers, explanations, historical dates, order and fact citations. The photo provenance review on `launch-evidence-20261010` records the source evidence and missing permission records.
 
-The remaining Valve artwork and audio have a separate, bounded [published-terms review](audits/2026-10-06/launch-checks/rights/valve-terms.md). Steam Subscriber Agreement section 2.D addresses noncommercial fan art and requires rights to third-party material. The video and DotaTV policies do not establish permission for this app to distribute individual assets. The current checkout has no payment, advertising or paywall flow; a change to that behavior requires a new terms review. No blanket redistribution license is claimed.
+The remaining Valve artwork and audio have a separate, bounded published-terms review archived on `launch-evidence-20261010`. Steam Subscriber Agreement section 2.D addresses noncommercial fan art and requires rights to third-party material. The video and DotaTV policies do not establish permission for this app to distribute individual assets. The current checkout has no payment, advertising or paywall flow; a change to that behavior requires a new terms review. No blanket redistribution license is claimed.

@@ -1,7 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { readFile } from "node:fs/promises";
-import { checkFileStoreWritable, commitJsonState } from "@/lib/atomic-json-file";
-import path from "node:path";
+import { checkFileStoreWritable, commitJsonState, readUtf8File, resolveDataFilePath } from "@/lib/atomic-json-file";
 import type { AccountProfile, AccountUser, StoredPlayerRoundRecord } from "@/lib/account-contract";
 import type { GameId } from "@/lib/game-identity";
 import { summarizePlayerRounds } from "@/lib/player-profile.mjs";
@@ -57,9 +55,7 @@ const globalAccountStore = globalThis as typeof globalThis & {
 };
 
 function configuredFilePath() {
-  const configured = process.env.ARCADE_ACCOUNT_DATA_FILE?.trim();
-  if (configured && path.isAbsolute(configured)) return configured;
-  return path.join(/* turbopackIgnore: true */ process.cwd(), configured || ".data/queue-arcade-accounts.json");
+  return resolveDataFilePath(process.env.ARCADE_ACCOUNT_DATA_FILE, "queue-arcade-accounts.json");
 }
 
 const runtime =
@@ -90,7 +86,7 @@ function validState(value: unknown): value is AccountState {
 
 async function loadState() {
   try {
-    const raw = await readFile(/* turbopackIgnore: true */ runtime.filePath, "utf8");
+    const raw = await readUtf8File(runtime.filePath);
     const parsed: unknown = JSON.parse(raw);
     if (!validState(parsed)) throw new Error("Unsupported persistent account format.");
     return parsed;
@@ -272,10 +268,6 @@ export async function getUserBySession(tokenHash: string, now = Date.now()) {
 export async function deleteAccountSession(tokenHash: string) {
   if (usesPostgres()) return (await postgresStore()).deleteAccountSession(tokenHash);
   return fileDeleteAccountSession(tokenHash);
-}
-
-export async function deleteAccount(userId: string) {
-  return deleteAccountData(userId);
 }
 
 export async function accountExists(userId: string) {

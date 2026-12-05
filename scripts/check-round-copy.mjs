@@ -1,12 +1,5 @@
 #!/usr/bin/env node
 
-/**
- * Plays one party round per live format in headless Chrome and checks what a
- * player actually sees: one patch label, no narration, a live score line, the
- * format's own controls, and a full reveal. Replaces the old source-string
- * copy validator with a behaviour check.
- */
-
 import { spawn } from "node:child_process";
 import { CHROME_BINARY } from "./lib/chrome-binary.mjs";
 import { firstPartyRequests } from "./lib/first-party-requests.mjs";
@@ -48,9 +41,7 @@ async function waitJson(url, timeout = 15_000) {
     try {
       const response = await fetch(url);
       if (response.ok) return await response.json();
-    } catch {
-      // Chrome is still binding.
-    }
+    } catch {}
     await delay(100);
   }
   throw new Error(`Chrome debug HTTP did not open at ${url}`);
@@ -131,14 +122,10 @@ let browser = null;
 async function cleanup() {
   try {
     page?.socket.close();
-  } catch {
-    // gone
-  }
+  } catch {}
   try {
     browser?.socket.close();
-  } catch {
-    // gone
-  }
+  } catch {}
   await stopChrome(chrome, userDataDir);
 }
 
@@ -175,7 +162,6 @@ try {
 
     await page.send("Page.navigate", { url: `${appUrl}/play?room=${code}` });
     await page.waitFor(`document.querySelector("main")?.dataset.clientReady === "true"`);
-    // A party never shows the public "wait for the next full question" screen.
     await page.waitFor(
       `document.querySelector('[data-testid="public-room"]')?.dataset.roundGame === ${JSON.stringify(game)} || Boolean(document.querySelector('[data-testid="round-entry-wait"]'))`,
       40_000,
@@ -183,7 +169,6 @@ try {
     if (await page.evaluate(`Boolean(document.querySelector('[data-testid="round-entry-wait"]'))`)) {
       throw new Error(`${game}: a party start showed the public entry-wait screen.`);
     }
-    // Make sure we look at a round with answering time left.
     await page.waitFor(
       `document.querySelector("main")?.dataset.phase === "answering" && Number(document.querySelector('[data-testid="round-timer"]')?.textContent) >= 6`,
       30_000,
@@ -285,7 +270,6 @@ try {
     if (!reveal.panel || !reveal.report) {
       throw new Error(`${game}: reveal is missing its panel or report control (${JSON.stringify(reveal)}).`);
     }
-    // A recipe round needs several picks, so this script's one click can leave no answer locked.
     if (reveal.answered > 0 && (!reveal.roomSplit || !reveal.scoreSummary)) {
       throw new Error(`${game}: the room split card is missing from the side rail at the reveal.`);
     }

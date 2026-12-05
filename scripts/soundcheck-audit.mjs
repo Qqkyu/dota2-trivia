@@ -1,8 +1,3 @@
-// Soundcheck is deliberately curated instead of guessing from filenames.
-// Every clip below was traced from a named sound event to its exact VSND file
-// in the installed Dota 2 client (build 6882, VersionDate Jul 31 2026), then
-// kept for 7.41f. Dotabase mirrors those Valve resources as browser-ready WAV files.
-
 import { soundcheckClipTiming, soundcheckCutDuration } from "../src/lib/soundcheck.mjs";
 
 export const SOUNDCHECK_AUDIT = Object.freeze({
@@ -14,8 +9,7 @@ export const SOUNDCHECK_AUDIT = Object.freeze({
 
 export const SOUNDCHECK_ASSET_ROOT = "https://dotabase.dillerm.io/vpk";
 
-// Shared base cues must not offer another valid owner as a wrong answer.
-export { SOUNDCHECK_SHARED_AUDIO_GROUPS, soundcheckSharedAudioAlternatives } from "../src/lib/soundcheck-choices.mjs";
+export { soundcheckSharedAudioAlternatives } from "../src/lib/soundcheck-choices.mjs";
 
 export function soundcheckEventDetails(contents, event) {
   const escapedEvent = event.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -39,7 +33,6 @@ export function soundcheckEventDetails(contents, event) {
   return null;
 }
 
-/** Check the actual samples that each progressive preview will play. */
 export function soundcheckPcmPreviewAudit(bytes, clip) {
   const buffer = Buffer.from(bytes);
   if (
