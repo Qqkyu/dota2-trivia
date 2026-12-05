@@ -424,10 +424,6 @@
   line-height: 1;
 }
 
-.liveRoomClock[data-phase="join"] > strong {
-  color: var(--green);
-}
-
 .liveRoomTrack {
   height: 4px;
   overflow: hidden;

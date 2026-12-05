@@ -339,7 +339,6 @@ export const ru: Messages = {
   "lobby.live.connecting": "Подключаемся к комнате…",
   "lobby.live.nextRoundIn": "Следующий раунд через",
   "lobby.live.joiningNext": "Подключаемся к следующему раунду…",
-  "lobby.live.joinThisRound": "Нажми «Играть», чтобы успеть в этот раунд.",
   "lobby.live.joinNextRound": "Нажми «Играть», чтобы начать со следующего раунда.",
   "lobby.live.sameQuestion": "Подключаемся…",
   "roomStatus.playing": {
