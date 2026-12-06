@@ -47,12 +47,4 @@ Keep implementation details out. Name only player paths, stable handles, require
 
 ## Deterministic checks for the same features
 
-`pnpm check` runs scripted checks for most of these paths. Use them as a baseline. The map covers what they do not: real server rounds, varied paths and proof that a person can read.
-
-| Feature             | Scripted checks (all inside `pnpm check:ui`)                                                                                       |
-| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| Lobby and settings  | `check-pages`, `check-layout`, `check-feedback-sounds`, `check-responsive-ui`                                                      |
-| Public room         | `check-public-play`, `check-round-copy`, `check-gameplay-recovery`, `room-resume-smoke` (`pnpm check:resume`), `check-reports-api` |
-| Queue Daily         | `check-daily`                                                                                                                      |
-| Party               | `check-party-lobby`, `check-party-api`, `check-party-nicks`, `check-party-crowd`, `check-party-ended`                              |
-| Profile and privacy | `check-pages`, `check-user-journeys`                                                                                               |
+`pnpm check:ui`, part of `pnpm check`, runs scripted browser checks for most of these paths. The list is in `scripts/check-ui.mjs`. Use them as a baseline. The map covers what they do not: real server rounds, varied paths and proof that a person can read.
