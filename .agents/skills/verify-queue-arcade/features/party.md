@@ -41,9 +41,10 @@ Preconditions:
 ## Gotchas
 
 - `[data-testid=private-room-wait]` renders before the party loads. Wait for `[data-testid=private-room-players]` instead.
-- A code is free again only after its party ends. Pick a new code for each run.
+- A code is free again only after its party ends. A party also ends as soon as its last player leaves. Pick a new code for each run.
 - The host picks the code. The field takes 3 to 16 characters and turns them to upper case as you type.
 - The guest ID is stored per tab. Use two `--player` names anyway, so each player also has its own cookies and local storage, like two people.
-- A player whose tab goes silent for 90 s is tagged `Away` but keeps the seat. Only Leave removes a player.
+- A rename is saved in the browser. A `--player` that was renamed joins its next party under that name, not `Guest-<id>`.
+- A player whose tab goes silent for 90 s is tagged `Away` but keeps the seat. If the host goes Away, the host role moves to the first active player. Only `Leave` or the home link removes a player.
 - Parties are in server memory. `cleanup` and any server restart end them.
-- `Copy link` writes to the clipboard. On success `[data-testid=private-room-copied]` appears (it did in headless Chrome on 2026-12-01). If the clipboard refuses, the link `<run url>/play?room=<CODE>` shows in `[data-testid=private-room-error]`.
+- `Copy link` writes to the clipboard. On success `[data-testid=private-room-copied]` appears for about 1.6 s, so read it right after the click. If the clipboard refuses, the link `<run url>/play?room=<CODE>` shows in `[data-testid=private-room-error]`.
