@@ -709,7 +709,7 @@ try {
   optionalSteam: document.body.innerText.includes("You can play without an account."),
   deletion: document.body.innerText.includes("Signed-in players can delete their profile"),
   diagnostics: document.body.innerText.includes("It does not send error text, stack traces, URL queries or any ID."),
-  alphaAnalytics: document.body.innerText.includes("it deletes these records after 30 days"),
+  alphaAnalytics: document.body.innerText.includes("It deletes these records after 30 days"),
   retiredSessionRating: !document.body.innerText.includes("session rating"),
   horizontalOverflow: document.documentElement.scrollWidth > document.documentElement.clientWidth
 })`);

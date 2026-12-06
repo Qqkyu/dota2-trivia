@@ -16,7 +16,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export const dynamic = "force-dynamic";
 
 const CONTACT = "contact@queuearcade.com";
-const UPDATED: Record<string, string> = { en: "27 November 2026", ru: "27 ноября 2026" };
+const UPDATED: Record<string, string> = { en: "6 December 2026", ru: "6 декабря 2026" };
 const RUSSIAN_COUNTRIES: Record<string, string> = { Germany: "Германии" };
 
 function fill(message: string, slots: Record<string, ReactNode>) {

@@ -2,6 +2,7 @@ import { withExistingAccount } from "@/lib/account-store";
 import { ALPHA_SESSION_RETENTION_DAYS, type summarizeAlphaSessions } from "@/lib/alpha-analytics.mjs";
 import { configuredPostgres, databasePool, databaseTransaction } from "@/lib/database-client";
 import { ensureDatabaseSchema } from "@/lib/database-schema.mjs";
+import { dailyDate } from "@/lib/daily.mjs";
 import { anonymousVoterHash } from "@/lib/voter-hash";
 
 interface AlphaSessionIdentity {
@@ -219,4 +220,68 @@ export async function getDailyCounts(
   const counts: Record<number, Record<string, number>> = {};
   for (const row of rows) (counts[row.day] ??= {})[row.metric] = Number(row.count);
   return counts;
+}
+
+export interface MonthlyTraffic {
+  month: string;
+  visits: number;
+  rounds: number;
+  arcade: { visits: number; rounds: number; firstDay: string | null; lastDay: string | null };
+  daily: { plays: number; rounds: number };
+}
+
+export async function getMonthlyTraffic(): Promise<MonthlyTraffic[]> {
+  await ensureSchema();
+  const sql = configuredPostgres();
+  const [arcadeRows, dailyRows] = await Promise.all([
+    sql<Array<{ month: string; first_day: string; last_day: string; visits: Numeric; rounds: Numeric }>>`
+      SELECT to_char(day, 'YYYY-MM') AS month,
+        to_char(MIN(day), 'YYYY-MM-DD') AS first_day, to_char(MAX(day), 'YYYY-MM-DD') AS last_day,
+        SUM(visits) AS visits, SUM(rounds) AS rounds
+      FROM queue_arcade_traffic_days
+      GROUP BY month
+    `,
+    sql<Array<{ day: number; plays: Numeric; rounds: Numeric }>>`
+      SELECT day,
+        COALESCE(SUM(count) FILTER (WHERE metric = 'start'), 0) AS plays,
+        COALESCE(SUM(count) FILTER (WHERE left(metric, 5) = 'slot:'), 0) AS rounds
+      FROM queue_arcade_daily_counts
+      GROUP BY day
+    `,
+  ]);
+  const months = new Map<string, MonthlyTraffic>();
+  const monthFor = (month: string) => {
+    let entry = months.get(month);
+    if (!entry) {
+      entry = {
+        month,
+        visits: 0,
+        rounds: 0,
+        arcade: { visits: 0, rounds: 0, firstDay: null, lastDay: null },
+        daily: { plays: 0, rounds: 0 },
+      };
+      months.set(month, entry);
+    }
+    return entry;
+  };
+  for (const row of arcadeRows) {
+    monthFor(row.month).arcade = {
+      visits: Number(row.visits),
+      rounds: Number(row.rounds),
+      firstDay: row.first_day,
+      lastDay: row.last_day,
+    };
+  }
+  for (const row of dailyRows) {
+    const { daily } = monthFor(dailyDate(row.day).slice(0, 7));
+    daily.plays += Number(row.plays);
+    daily.rounds += Number(row.rounds);
+  }
+  return [...months.values()]
+    .map((entry) => ({
+      ...entry,
+      visits: entry.arcade.visits + entry.daily.plays,
+      rounds: entry.arcade.rounds + entry.daily.rounds,
+    }))
+    .sort((left, right) => left.month.localeCompare(right.month));
 }

@@ -241,6 +241,43 @@ describe.skipIf(!databaseUrl)("PostgreSQL schema and cleanup", () => {
     });
   });
 
+  it("keeps the visits and rounds of each whole day after its visit records expire", async () => {
+    await ensureDatabaseSchema(sql);
+    const noon = now + 12 * hour;
+    const firstWholeDay = Date.UTC(2026, 8, 7);
+    await sql`
+      INSERT INTO queue_arcade_alpha_sessions (session_hash, visitor_hash, started_at, last_seen_at, rounds_answered)
+      VALUES
+        ('half-day', 'half-day', ${firstWholeDay - hour}, ${firstWholeDay - hour}, 9),
+        ('first-a', 'first-a', ${firstWholeDay}, ${firstWholeDay + hour}, 3),
+        ('first-b', 'first-b', ${firstWholeDay + day - 1}, ${firstWholeDay + day}, 4),
+        ('today', 'today', ${noon}, ${noon}, 1)
+    `;
+    const totals = () => sql`
+      SELECT to_char(day, 'YYYY-MM-DD') AS day, visits::int, rounds::int FROM queue_arcade_traffic_days
+      WHERE visits > 0 OR day IN ('2026-09-07', '2026-10-06') ORDER BY day
+    `;
+    await cleanupDatabase(sql, { now: noon, dryRun: true });
+    expect(await totals()).toEqual([]);
+    await cleanupDatabase(sql, { now: noon });
+    const expected = [
+      { day: "2026-09-07", visits: 2, rounds: 7 },
+      { day: "2026-10-06", visits: 1, rounds: 1 },
+    ];
+    expect(await totals()).toEqual(expected);
+    expect(await sql`SELECT COUNT(*)::int AS days FROM queue_arcade_traffic_days`).toEqual([{ days: 30 }]);
+    await sql`
+      INSERT INTO queue_arcade_alpha_sessions (session_hash, visitor_hash, started_at, last_seen_at, rounds_answered)
+      VALUES ('later-today', 'later-today', ${noon + hour}, ${noon + hour}, 2)
+    `;
+    await cleanupDatabase(sql, { now: noon + 2 * day });
+    expect(await sql`SELECT session_hash FROM queue_arcade_alpha_sessions ORDER BY session_hash`).toEqual([
+      { session_hash: "later-today" },
+      { session_hash: "today" },
+    ]);
+    expect(await totals()).toEqual([expected[0], { day: "2026-10-06", visits: 2, rounds: 3 }]);
+  });
+
   it("does not create tables during a cleanup preview", async () => {
     await expect(cleanupDatabase(sql, { dryRun: true })).rejects.toMatchObject({ code: "42P01" });
     const rows = await sql`

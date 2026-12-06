@@ -30,6 +30,10 @@ function dailyNumberAtUtc(milliseconds) {
   return dailyNumberForUtcDate(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
 }
 
+export function dailyDate(day) {
+  return new Date(DAILY_EPOCH_UTC + (day - 1) * DAY_MS).toISOString().slice(0, 10);
+}
+
 export function openDailyNumbers(now = Date.now()) {
   return {
     earliest: Math.max(1, dailyNumberAtUtc(now - 12 * 3_600_000)),
