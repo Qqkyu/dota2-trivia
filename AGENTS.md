@@ -2,11 +2,7 @@
 
 ### Issue tracker
 
-Issues live in Linear: team `QQK`, project `Queue Arcade`. See `docs/agents/issue-tracker.md`.
-
-### Triage roles
-
-The five roles (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`) map to Linear statuses and the `human-only` label. See `docs/agents/triage-labels.md`.
+Track tasks in the Linear project `Queue Arcade`.
 
 ### Domain docs
 
