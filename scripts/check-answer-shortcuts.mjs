@@ -64,6 +64,7 @@ window.addEventListener("keydown", (event) => {
     else await page.evaluate(() => document.activeElement?.blur());
     await page.keyboard.press(key);
     const [result] = await page.evaluate(() => window.shortcutResults);
+    await page.keyboard.press("Escape");
     if (!result) throw new Error(`No keydown reached the window for ${key} on ${selector ?? "the page"}.`);
     return result;
   };
