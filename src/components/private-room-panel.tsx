@@ -269,6 +269,7 @@ export function PrivateRoomPanel({
   playerId,
   displayName,
   initialCode,
+  initialRoom = null,
   playActive,
   onStarted,
   onWaitingChange,
@@ -281,8 +282,9 @@ export function PrivateRoomPanel({
   playerId: () => string;
   displayName: string;
   initialCode?: string;
+  initialRoom?: PrivateRoomView | null;
   playActive: boolean;
-  onStarted: (code: string) => void;
+  onStarted: (code: string, room: PrivateRoomView) => void;
   onWaitingChange?: (waiting: boolean) => void;
   onClose?: () => void;
   onEnded?: () => void;
@@ -297,7 +299,7 @@ export function PrivateRoomPanel({
     if (typeof window === "undefined") return null;
     return storedPartyNameDraft(safeBrowserStorage("local").getItem(PARTY_NAME_KEY));
   });
-  const [room, setRoom] = useState<PrivateRoomView | null>(null);
+  const [room, setRoom] = useState<PrivateRoomView | null>(initialRoom);
   const [draft, setDraft] = useState(() => readChatDraft(initialCode));
   const draftVersionRef = useRef(0);
   const [sending, setSending] = useState(false);
@@ -312,7 +314,7 @@ export function PrivateRoomPanel({
   const busyRef = useRef<"create" | "join" | "start" | null>(null);
   const [copied, setCopied] = useState(false);
   const [chatOpen, setChatOpen] = useState(true);
-  const startedRef = useRef(false);
+  const startedRef = useRef(Boolean(initialRoom && !initialRoom.waiting));
   const requestGenerationRef = useRef(0);
   const requestsRef = useRef(new Set<AbortController>());
   const requestSequenceRef = useRef(0);
@@ -437,7 +439,7 @@ export function PrivateRoomPanel({
       if (next.waiting) setScreen("wait");
       if (!next.waiting && next.startedAt && !startedRef.current) {
         startedRef.current = true;
-        if (!playActive) onStartedRef.current(next.code);
+        if (!playActive) onStartedRef.current(next.code, next);
       }
       return next;
     },

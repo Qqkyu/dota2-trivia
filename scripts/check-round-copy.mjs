@@ -8,6 +8,7 @@ import { openPlaywrightBrowser } from "./lib/playwright-browser.mjs";
 const appUrl = (process.env.APP_URL ?? "http://localhost:3000").replace(/\/$/, "");
 const requests = firstPartyRequests(appUrl);
 const json = { "Content-Type": "application/json", Origin: new URL(appUrl).origin };
+const PLAY_PARTY_REQUEST_DELAY_MS = 1_500;
 const FORBIDDEN_COPY = [
   /later clues cost/i,
   /clues unlock with time/i,
@@ -35,6 +36,16 @@ const seen = [];
 const activeParties = new Set();
 try {
   await page.addInitScript(`sessionStorage.setItem("queue-arcade:player:v2:tab", ${JSON.stringify(hostId)});`);
+  await page.addInitScript(`(() => {
+    const send = window.fetch.bind(window);
+    window.fetch = async (input, init) => {
+      const url = typeof input === "string" ? input : input instanceof Request ? input.url : String(input);
+      if (url.includes("/api/private-rooms") && document.querySelector("main")?.dataset.phase !== "lobby") {
+        await new Promise((resolve) => setTimeout(resolve, ${PLAY_PARTY_REQUEST_DELAY_MS}));
+      }
+      return send(input, init);
+    };
+  })();`);
 
   for (const game of LIVE_ROUND_GAMES) {
     const code = `C${Date.now().toString(36).slice(-5).toUpperCase()}`;
