@@ -80,7 +80,7 @@ export const lobby = {
   "session.round": "Round {number}",
   "session.roundGame": "Round {number} · {game}",
   "session.announcement": "Round {number}. {prompt}",
-  "session.secondsRemaining": { one: "{count} seconds remaining", other: "{count} seconds remaining" },
+  "session.secondsRemaining": { one: "{count} second remaining", other: "{count} seconds remaining" },
   "session.nextRoundSeconds": {
     one: "{count} second until the next round",
     other: "{count} seconds until the next round",
