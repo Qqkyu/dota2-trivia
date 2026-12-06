@@ -244,7 +244,7 @@ export const pages = {
   "privacy.server.answers":
     "Your answers, with a salted hash of your player ID instead of the ID itself. The server deletes single answers after two hours. Totals per question, such as how many players picked each answer, stay without any ID, so wrong or unfair questions can be found and fixed.",
   "privacy.server.visits":
-    'Visit counts. Each visit gets a random ID that your browser does not keep. The server counts visits, rounds and correct answers to see which rounds work. It does not link visits to each other or to you, and it deletes these records after 30 days. The "playing now" number lives only in server memory for 45 seconds.',
+    'Visit counts. Each visit gets a random ID that your browser does not keep. The server counts visits, rounds and correct answers to see which rounds work. It does not link visits to each other or to you. It deletes these records after 30 days and keeps only the number of visits and rounds per day. The "playing now" number lives only in server memory for 45 seconds.',
   "privacy.server.daily":
     "Queue Daily counts. When you answer a daily round or finish a daily, the server adds one to counts for that day: rounds started, points per round, final scores, streak lengths, and how many finishers also finished the day before. Your browser says whether you did; the server stores no ID or answer with the counts.",
   "privacy.server.reports":

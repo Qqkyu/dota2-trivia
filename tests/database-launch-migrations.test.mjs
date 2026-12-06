@@ -217,7 +217,7 @@ describe.skipIf(!adminUrl)("launch database migration and runtime privileges", (
     } finally {
       await admin`REVOKE ${admin(migrationRole)} FROM ${admin(runtimeRole)}`;
     }
-    expect(await grant()).toMatchObject({ ok: true, tables: 14 });
+    expect(await grant()).toMatchObject({ ok: true, tables: 15 });
   });
 
   it("uses real account, vote and analytics stores with CRUD while denying all schema changes", async () => {
@@ -226,7 +226,7 @@ describe.skipIf(!adminUrl)("launch database migration and runtime privileges", (
     await admin`GRANT CREATE ON SCHEMA ${admin(schema)} TO ${admin(runtimeRole)}`;
     await admin`GRANT UPDATE (name), INSERT (version, name) ON ${admin(schema)}.queue_arcade_schema_migrations TO ${admin(runtimeRole)}`;
     await admin`GRANT UPDATE (name) ON ${admin(schema)}.queue_arcade_schema_migrations TO PUBLIC`;
-    expect(await grant()).toMatchObject({ ok: true, tables: 14, ledger: "SELECT" });
+    expect(await grant()).toMatchObject({ ok: true, tables: 15, ledger: "SELECT" });
     await ensureDatabaseSchema(runtime);
     const load = sourceStores();
     const account = load("account-store"),

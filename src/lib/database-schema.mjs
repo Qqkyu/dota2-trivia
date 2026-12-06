@@ -205,10 +205,21 @@ async function addDailyCounts(sql) {
   `;
 }
 
+async function addTrafficDays(sql) {
+  await sql`
+    CREATE TABLE queue_arcade_traffic_days (
+      day DATE PRIMARY KEY,
+      visits BIGINT NOT NULL,
+      rounds BIGINT NOT NULL
+    )
+  `;
+}
+
 const migrations = [
   { version: 1, name: "initial-schema", apply: createInitialSchema },
   { version: 2, name: "result-reveal-and-alpha-ownership", apply: addRevealTimeAndAlphaOwnership },
   { version: 3, name: "daily-counts", apply: addDailyCounts },
+  { version: 4, name: "traffic-days", apply: addTrafficDays },
 ];
 
 export const DATABASE_SCHEMA_VERSION = migrations.at(-1).version;
@@ -307,6 +318,7 @@ export function databaseRetention(env = process.env) {
 }
 
 const REPORTER_RETENTION_DAYS = 90;
+const DAY_MS = 86_400_000;
 
 export async function cleanupDatabase(sql, options = {}) {
   const defaults = databaseRetention();
@@ -322,8 +334,8 @@ export async function cleanupDatabase(sql, options = {}) {
     "alphaRetentionDays",
   );
   const roundsBefore = Math.floor(now - roundRetentionHours * 60 * 60 * 1_000);
-  const alphaBefore = Math.floor(now - alphaRetentionDays * 24 * 60 * 60 * 1_000);
-  const reportersBefore = Math.floor(now - REPORTER_RETENTION_DAYS * 24 * 60 * 60 * 1_000);
+  const alphaBefore = Math.floor(now - alphaRetentionDays * DAY_MS);
+  const reportersBefore = Math.floor(now - REPORTER_RETENTION_DAYS * DAY_MS);
   if (![now, roundsBefore, alphaBefore, reportersBefore].every(Number.isSafeInteger) || now < 0) {
     throw new Error("Cleanup timestamps must be safe integer milliseconds.");
   }
@@ -351,6 +363,18 @@ export async function cleanupDatabase(sql, options = {}) {
     await transaction`SELECT pg_advisory_xact_lock(${CLEANUP_LOCK})`;
     const rounds = await transaction`DELETE FROM queue_arcade_rounds WHERE updated_at < ${roundsBefore}`;
     const sessions = await transaction`DELETE FROM queue_arcade_user_sessions WHERE expires_at <= ${now}`;
+    const firstWholeDay = Math.ceil(alphaBefore / DAY_MS) * DAY_MS;
+    await transaction`
+      INSERT INTO queue_arcade_traffic_days (day, visits, rounds)
+      SELECT (to_timestamp(days.start / 1000) AT TIME ZONE 'UTC')::date,
+        COUNT(visit.session_hash), COALESCE(SUM(visit.rounds_answered), 0)
+      FROM generate_series(${firstWholeDay}::bigint, ${Math.floor(now / DAY_MS) * DAY_MS}::bigint, ${DAY_MS}::bigint)
+        AS days(start)
+      LEFT JOIN queue_arcade_alpha_sessions visit
+        ON visit.started_at >= days.start AND visit.started_at < days.start + ${DAY_MS}
+      GROUP BY days.start
+      ON CONFLICT (day) DO UPDATE SET visits = EXCLUDED.visits, rounds = EXCLUDED.rounds
+    `;
     const alphaSessions =
       await transaction`DELETE FROM queue_arcade_alpha_sessions WHERE last_seen_at < ${alphaBefore}`;
     const steamNonces = await transaction`DELETE FROM queue_arcade_steam_nonces WHERE expires_at <= ${now}`;

@@ -117,6 +117,32 @@ describe.skipIf(!databaseUrl)("PostgreSQL store transactions", () => {
     expect(columns.map((row) => row.column_name)).toEqual(["count", "day", "metric"]);
   });
 
+  it("adds Queue Daily plays and rounds to each month's visits and rounds", async () => {
+    await sql`
+      INSERT INTO queue_arcade_traffic_days (day, visits, rounds) VALUES
+        ('2026-11-07', 10, 40), ('2026-11-30', 5, 20), ('2026-12-01', 3, 9)
+    `;
+    await alpha.recordDailyCounts(4, ["start", "slot:0:3", "finish", "score:3"]);
+    await alpha.recordDailyCounts(5, ["start", "slot:0:0"]);
+    await alpha.recordDailyCounts(5, ["slot:1:2"]);
+    expect(await alpha.getMonthlyTraffic()).toEqual([
+      {
+        month: "2026-11",
+        visits: 16,
+        rounds: 61,
+        arcade: { visits: 15, rounds: 60, firstDay: "2026-11-07", lastDay: "2026-11-30" },
+        daily: { plays: 1, rounds: 1 },
+      },
+      {
+        month: "2026-12",
+        visits: 4,
+        rounds: 11,
+        arcade: { visits: 3, rounds: 9, firstDay: "2026-12-01", lastDay: "2026-12-01" },
+        daily: { plays: 1, rounds: 2 },
+      },
+    ]);
+  });
+
   it("counts a round once per visit and stores no round ID that two visits share", async () => {
     const now = Date.now();
     const roundId = "dota2:7.41f:public:round:4";
