@@ -89,7 +89,7 @@
     "sharp": "0.35.5"
   },
   "devDependencies": {
-    "@qqkyu/repo-guard": "github:Qqkyu/repo-guard#v0.8.0",
+    "@qqkyu/repo-guard": "github:Qqkyu/repo-guard#v0.10.0",
     "@types/node": "22.20.7",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",

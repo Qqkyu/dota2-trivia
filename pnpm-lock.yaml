@@ -48,8 +48,8 @@ importers:
         version: 0.35.5(@types/node@22.20.7)
     devDependencies:
       '@qqkyu/repo-guard':
-        specifier: github:Qqkyu/repo-guard#v0.8.0
-        version: https://codeload.github.com/Qqkyu/repo-guard/tar.gz/00150befbae5c08a44eab0d2398c2c38f48d5e32
+        specifier: github:Qqkyu/repo-guard#v0.10.0
+        version: https://codeload.github.com/Qqkyu/repo-guard/tar.gz/73bb262635c69ab606cd4a3d41a7ffc13998aad7
       '@types/node':
         specifier: 22.20.7
         version: 22.20.7
@@ -712,9 +712,9 @@ packages:
     resolution: {integrity: sha512-fdDH1LSGfZdTH2sxdpVMw31BanV28K/Gry0cVFxaNP77neJSkd82mM8ErPNYs9e+0O7SdHBLTDzDgwUuy18RnQ==}
     engines: {node: ^12.20.0 || ^14.18.0 || >=16.0.0}
 
-  '@qqkyu/repo-guard@https://codeload.github.com/Qqkyu/repo-guard/tar.gz/00150befbae5c08a44eab0d2398c2c38f48d5e32':
-    resolution: {tarball: https://codeload.github.com/Qqkyu/repo-guard/tar.gz/00150befbae5c08a44eab0d2398c2c38f48d5e32}
-    version: 0.8.0
+  '@qqkyu/repo-guard@https://codeload.github.com/Qqkyu/repo-guard/tar.gz/73bb262635c69ab606cd4a3d41a7ffc13998aad7':
+    resolution: {tarball: https://codeload.github.com/Qqkyu/repo-guard/tar.gz/73bb262635c69ab606cd4a3d41a7ffc13998aad7}
+    version: 0.10.0
     engines: {node: '>=20'}
     hasBin: true
 
@@ -1415,6 +1415,7 @@ packages:
   eslint@9.39.5:
     resolution: {integrity: sha512-DgZS62aPLXKlnxILS/AYCoRvHaZeXceIzlXPkkGGzJWSow1aEk0lbTlxUSlyjC8jcaKxAdOnTDz+o1JFSBsyjw==}
     engines: {node: ^18.18.0 || ^20.9.0 || >=21.1.0}
+    deprecated: This version is no longer supported. Please see https://eslint.org/version-support for other options.
     hasBin: true
     peerDependencies:
       jiti: '*'
@@ -3003,7 +3004,7 @@ snapshots:
 
   '@pkgr/core@0.1.2': {}
 
-  '@qqkyu/repo-guard@https://codeload.github.com/Qqkyu/repo-guard/tar.gz/00150befbae5c08a44eab0d2398c2c38f48d5e32': {}
+  '@qqkyu/repo-guard@https://codeload.github.com/Qqkyu/repo-guard/tar.gz/73bb262635c69ab606cd4a3d41a7ffc13998aad7': {}
 
   '@rolldown/binding-android-arm-eabi@1.2.19':
     optional: true
