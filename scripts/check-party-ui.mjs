@@ -12,7 +12,7 @@ import { assertStays, click, openPlaywrightBrowser } from "./lib/playwright-brow
 
 const appUrl = (process.env.APP_URL ?? "http://localhost:3000").replace(/\/$/, "");
 const json = { "Content-Type": "application/json", Origin: new URL(appUrl).origin };
-const ENDED = "The server restarted, so this party ended.";
+const ENDED = "This party has ended.";
 const VIEWPORTS = [
   { name: "1080p", width: 1920, height: 1080 },
   { name: "desktop", width: 1400, height: 900 },

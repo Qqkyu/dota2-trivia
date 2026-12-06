@@ -455,7 +455,7 @@ export const ru: Messages = {
   "party.create": "Создать",
   "party.creating": "Создаём…",
   "party.games": "Игры",
-  "party.ended": "Сервер перезапустился, поэтому пати закрылась.",
+  "party.ended": "Эта пати закончилась.",
   "party.error.requestFailed": "Не удалось выполнить запрос.",
   "party.error.timeout": "Время ожидания истекло. Попробуй ещё раз.",
   "party.error.nameTaken": "Это имя уже занято.",

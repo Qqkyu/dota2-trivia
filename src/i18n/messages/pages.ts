@@ -33,7 +33,7 @@ export const pages = {
   "party.creating": "Creating…",
   "party.games": "Games",
   "party.chooseRounds": "Choose round types",
-  "party.ended": "The server restarted, so this party ended.",
+  "party.ended": "This party has ended.",
 
   "party.error.requestFailed": "Request failed.",
   "party.error.timeout": "Request timed out. Try again.",

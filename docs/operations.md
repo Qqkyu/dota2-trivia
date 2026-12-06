@@ -116,7 +116,7 @@ What a deploy does to players:
 - **Parties:** they live in the server's memory, so a switch ends them. The new server
   (`ARCADE_DEPLOY_HANDOFF=on`) holds its health check while the live server reports an open
   party, at most 10 minutes, then the deploy goes ahead. A tab whose party is gone returns to
-  the party screen and says the party ended because the server restarted.
+  the party screen and says the party has ended.
 - **Data updates:** a new content version gives the public room a new identity and a new
   question order. The new server passes its health check only 1 to 4 seconds into a reveal,
   so traffic moves while players look at a result. The client keeps that reveal and starts
