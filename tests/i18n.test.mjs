@@ -82,6 +82,14 @@ describe("messages", () => {
     expect(formatMessage("en", { one: "{count} round", other: "{count} rounds" }, { count: 2 })).toBe("2 rounds");
   });
 
+  it("uses the singular noun in every English plural line when the count is one", () => {
+    const plurals = Object.entries(en).filter(([, message]) => typeof message !== "string");
+    const singular = plurals
+      .map(([key, message]) => [key, formatMessage("en", message, { count: 1 })])
+      .filter(([, text]) => /\b1 \w+s\b/.test(text));
+    expect(singular).toEqual([]);
+  });
+
   it("writes numbers the way each language does", () => {
     expect(formatNumber("en", 1234)).toBe("1,234");
     expect(formatNumber("ru", 1234).replace(/\s/g, " ")).toBe("1 234");

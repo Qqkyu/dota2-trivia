@@ -2,7 +2,7 @@ export const round = {
   "round.prompt.targetItem": "Target item",
   "round.prompt.spell.prompt": "Which hero owns this ability?",
   "round.prompt.spell.iconLockedAria": {
-    one: "Ability icon unlocks at {count} seconds",
+    one: "Ability icon unlocks at {count} second",
     other: "Ability icon unlocks at {count} seconds",
   },
   "round.prompt.spell.nameUnlocks": "Ability name at {seconds}s",
@@ -87,11 +87,11 @@ export const round = {
   "round.shop.found": { one: "{count} found", other: "{count} found" },
   "round.shop.noMatch": "No shop item matches “{query}”.",
   "round.shop.added": {
-    one: "Added {name}. {selected} of {count} components selected.",
+    one: "Added {name}. {selected} of {count} component selected.",
     other: "Added {name}. {selected} of {count} components selected.",
   },
   "round.shop.removed": {
-    one: "Removed {name}. {selected} of {count} components selected.",
+    one: "Removed {name}. {selected} of {count} component selected.",
     other: "Removed {name}. {selected} of {count} components selected.",
   },
   "round.shop.items": "Shop items",
