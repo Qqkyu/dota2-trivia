@@ -2,11 +2,12 @@
 
 import { categoryLabel } from "@/i18n/category";
 import { Check, Clock3 } from "lucide-react";
+import { useState } from "react";
 import clsx from "clsx";
 import { REPORT_REASON_LABEL_KEYS } from "@/lib/calibration";
 import { LIVE_ROUND_GAMES, ROUND_GAME_LABEL_KEYS } from "@/lib/arcade-games.mjs";
 import { useLocale } from "@/i18n/provider";
-import { PrivateRoomPanel } from "@/components/private-room-panel";
+import { PrivateRoomPanel, type PrivateRoomView } from "@/components/private-room-panel";
 import type { FormatPreview } from "@/components/format-look";
 import { ARCADE_LOBBY_PATH } from "@/lib/arcade-navigation.mjs";
 import { type PublicGameInfo } from "@/lib/game-identity";
@@ -52,6 +53,7 @@ export function QueueArcade({
   initialPulse?: LobbyPulsePayload | null;
 }) {
   const { t } = useLocale();
+  const [startedPartyRoom, setStartedPartyRoom] = useState<PrivateRoomView | null>(null);
   const playerId = usePlayerId();
   const { ensurePlayerId } = playerId;
   const settings = usePlayerSettings({ ensurePlayerId });
@@ -230,8 +232,9 @@ export function QueueArcade({
           onEnded={endParty}
           notice={partyNotice}
           onDismissNotice={dismissPartyNotice}
-          onStarted={(code) => {
+          onStarted={(code, startedRoom) => {
             dismissPartyNotice();
+            setStartedPartyRoom(startedRoom);
             privateCodeRef.current = code;
             setActivePrivateCode(code);
             setPartyInviteCode(code);
@@ -473,6 +476,7 @@ export function QueueArcade({
           playerId={ensurePlayerId}
           displayName={account?.authenticated ? account.profile.user.displayName : ""}
           initialCode={activePrivateCode}
+          initialRoom={startedPartyRoom?.code === activePrivateCode ? startedPartyRoom : null}
           playActive
           onStarted={ignorePartyStart}
           onWaitingChange={handlePartyWaiting}
