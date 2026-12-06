@@ -10,8 +10,15 @@ async function page(path) {
 }
 
 const profile = await page("/profile");
-if (!profile.includes('data-testid="steam-sign-in"') || !profile.includes("/api/auth/steam")) {
-  throw new Error("Profile is missing Steam sign-in.");
+if (
+  !profile.includes('data-testid="steam-sign-in"') ||
+  !profile.includes("/api/auth/steam") ||
+  !profile.includes('data-testid="site-home"') ||
+  !profile.includes('data-testid="site-footer"') ||
+  !profile.includes('href="/privacy"') ||
+  !profile.includes('href="/calibration"')
+) {
+  throw new Error("Profile is missing Steam sign-in or shared site chrome.");
 }
 
 const calibration = await page("/calibration");
@@ -20,8 +27,20 @@ if (!calibration.includes('data-testid="calibration-dashboard"')) {
 }
 
 const privacy = await page("/privacy");
-if (!privacy.includes('data-testid="site-chrome"') || !privacy.includes('data-testid="site-footer"')) {
-  throw new Error("Privacy page is missing site chrome.");
+if (
+  !privacy.includes('data-testid="site-chrome"') ||
+  !privacy.includes('data-testid="site-home"') ||
+  !privacy.includes('data-testid="site-footer"') ||
+  !privacy.includes('href="/profile"') ||
+  !privacy.includes('data-testid="site-nav-privacy"') ||
+  !privacy.includes('href="/calibration"')
+) {
+  throw new Error("Privacy page is missing shared site chrome or footer links.");
+}
+
+const party = await page("/party");
+if (!party.includes('data-testid="private-room-choose-create"') && !party.includes("private-room-")) {
+  throw new Error("Shareable /party page did not render party entry controls.");
 }
 if (!privacy.includes('href="mailto:') || privacy.includes('href="https://github.com/Qqkyu/dota2-trivia/issues"')) {
   throw new Error("Privacy contact must work without access to the private repository.");

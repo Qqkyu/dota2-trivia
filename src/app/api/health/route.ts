@@ -27,12 +27,8 @@ export async function GET(request: Request) {
     configuredApplicationOrigin(request);
     configuredDataCountries();
     if (invalidReviewerSteamIds().length) throw new Error("ARCADE_REVIEWER_STEAM_IDS contains an invalid SteamID.");
-    if (
-      process.env.NODE_ENV === "production" &&
-      !process.env.DATABASE_URL?.trim() &&
-      process.env.ARCADE_ALLOW_FILE_STORE !== "true"
-    ) {
-      throw new Error("Production file storage requires an explicit ARCADE_ALLOW_FILE_STORE=true opt-in.");
+    if (!process.env.DATABASE_URL?.trim()) {
+      throw new Error("DATABASE_URL is required for PostgreSQL storage.");
     }
     const [storage, accounts, alpha] = await Promise.all([
       getVoteStoreHealth(),
@@ -75,7 +71,7 @@ export async function GET(request: Request) {
   } catch (error) {
     logServerError("health.readiness", error);
     return NextResponse.json(
-      { status: "unavailable", storage: { backend: process.env.DATABASE_URL ? "postgres" : "file", ok: false } },
+      { status: "unavailable", storage: { backend: "postgres", ok: false } },
       { status: 503, headers: { "Cache-Control": "no-store" } },
     );
   }

@@ -266,7 +266,10 @@ async function setup(scenario) {
     body: { code: scenario.code, playerId: host.id },
   });
   assert.equal(started.payload.privateRoom.players.length, scenario.size);
-  await sleep(Math.max(0, started.payload.privateRoom.startedAt - Date.now()) + 100);
+  const startWait = started.payload.privateRoom.startedAt + 100;
+  while (Date.now() < startWait) {
+    await sleep(Math.min(100, startWait - Date.now()));
+  }
 }
 async function playRounds(scenario) {
   const host = scenario.players[0];

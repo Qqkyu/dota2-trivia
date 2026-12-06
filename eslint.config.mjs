@@ -37,13 +37,19 @@ const config = defineConfig([
           message:
             "Set a round clip's volume with elementClipVolume or roundClipVolume (src/lib/round-clip-volume.mjs), so the clip's loudness gain survives a canplay or a slider move (b143c53).",
         },
+        {
+          selector: "Identifier[name='QUESTIONS_BY_ID']",
+          message: "Keep the answer catalog on the server; do not build or reference QUESTIONS_BY_ID in components.",
+        },
       ],
     },
   },
   {
     files: ["src/components/**/*.{ts,tsx}"],
+    ignores: ["src/components/site-chrome.tsx"],
     rules: {
-      "no-restricted-imports": [
+      "no-restricted-imports": "off",
+      "@typescript-eslint/no-restricted-imports": [
         "error",
         {
           patterns: [
@@ -51,6 +57,24 @@ const config = defineConfig([
               group: ["**/question-locale", "**/question-locale.ts", "**/i18n/questions.ru.json"],
               message:
                 "Russian question text stays on the server, like the catalog. Call localizeQuestion in the route or server lib and send the localized question in the payload.",
+            },
+            {
+              group: [
+                "@/lib/game-catalogs",
+                "@/lib/trivia",
+                "@/lib/public-rooms",
+                "@/lib/private-room-rounds",
+                "@/lib/keyed-answer",
+                "@/lib/calibration-data",
+                "@/lib/vote-store",
+                "@/lib/account-store",
+                "@/lib/alpha-store",
+                "@/data/questions.generated.json",
+                "@/data/*-questions.json",
+              ],
+              allowTypeImports: true,
+              message:
+                "Private question catalogs and server stores must stay on the server; pass public round payloads from API routes.",
             },
           ],
         },

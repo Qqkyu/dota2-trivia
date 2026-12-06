@@ -1,18 +1,13 @@
 #!/usr/bin/env node
 
-import { spawn } from "node:child_process";
-import { mkdtemp, readFile, writeFile } from "node:fs/promises";
-import { createServer } from "node:net";
-import { tmpdir } from "node:os";
+import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { CHROME_BINARY } from "./lib/chrome-binary.mjs";
 import { flashbackYearAnswerKey } from "../src/lib/flashback.mjs";
 import { publicQuestionForRound } from "../src/lib/public-question.mjs";
 import { valueOrderAnswerKey } from "../src/lib/value-order.mjs";
-import { stopChrome } from "./lib/stop-chrome.mjs";
+import { openPlaywrightBrowser } from "./lib/playwright-browser.mjs";
 
 const appUrl = (process.env.APP_URL ?? "http://localhost:3000").replace(/\/$/, "");
-const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const dataFile = (name) => path.join(process.cwd(), "src", "data", name);
 
 const VIEWPORTS = [
@@ -273,75 +268,6 @@ const revealFixtures = {
   },
 };
 
-function freePort() {
-  return new Promise((resolve, reject) => {
-    const server = createServer();
-    server.listen(0, "127.0.0.1", () => {
-      const address = server.address();
-      const port = typeof address === "object" && address ? address.port : 0;
-      server.close((error) => (error ? reject(error) : resolve(port)));
-    });
-    server.on("error", reject);
-  });
-}
-
-async function waitJson(url, timeout = 15_000) {
-  const startedAt = Date.now();
-  while (Date.now() - startedAt < timeout) {
-    try {
-      const response = await fetch(url);
-      if (response.ok) return await response.json();
-    } catch {}
-    await delay(100);
-  }
-  throw new Error(`Chrome debug HTTP did not open at ${url}`);
-}
-
-function attachCdp(webSocketDebuggerUrl) {
-  const socket = new WebSocket(webSocketDebuggerUrl);
-  const pending = new Map();
-  let requestId = 0;
-  socket.addEventListener("message", (message) => {
-    const payload = JSON.parse(message.data);
-    if (!payload.id) return;
-    const request = pending.get(payload.id);
-    if (!request) return;
-    pending.delete(payload.id);
-    if (payload.error) request.reject(new Error(payload.error.message));
-    else request.resolve(payload.result);
-  });
-  function send(method, params = {}) {
-    const id = ++requestId;
-    socket.send(JSON.stringify({ id, method, params }));
-    return new Promise((resolve, reject) => pending.set(id, { resolve, reject }));
-  }
-  async function evaluate(expression) {
-    const result = await send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true });
-    if (result.exceptionDetails) {
-      throw new Error(result.exceptionDetails.exception?.description ?? result.exceptionDetails.text);
-    }
-    return result.result.value;
-  }
-  async function waitFor(expression, timeout = 20_000) {
-    const startedAt = Date.now();
-    while (Date.now() - startedAt < timeout) {
-      if (await evaluate(expression)) return;
-      await delay(150);
-    }
-    throw new Error(`Timed out waiting for: ${expression}`);
-  }
-  return {
-    socket,
-    send,
-    evaluate,
-    waitFor,
-    ready: new Promise((resolve, reject) => {
-      socket.addEventListener("open", resolve, { once: true });
-      socket.addEventListener("error", reject, { once: true });
-    }),
-  };
-}
-
 const INSPECT_SOURCE = `(() => {
   function box(el) {
     if (!el) return null;
@@ -372,7 +298,6 @@ const INSPECT_SOURCE = `(() => {
     }
     return null;
   }
-  /** Clipped with no way to reach it. A box that scrolls can hold more than it shows. */
   function unreachable(el) {
     const r = el.getBoundingClientRect();
     let p = el.parentElement;
@@ -398,7 +323,6 @@ const INSPECT_SOURCE = `(() => {
   }
   window.__queueArcadeInspectLayout = function inspectLayout(phone) {
     const issues = [];
-    // Every choice must be on screen, or inside a box that really scrolls.
     for (const choice of document.querySelectorAll(
       '[data-testid="shopkeeper-store-item"], [data-testid="hero-picker-hero"], [data-testid="arcade-answer"], [data-testid="value-order-card"], [data-testid="flashback-order-card"]',
     )) {
@@ -668,220 +592,159 @@ const INSPECT_SOURCE = `(() => {
   };
 })();`;
 
-const port = await freePort();
-const userDataDir = await mkdtemp(path.join(tmpdir(), "queue-arcade-layout-"));
-const chrome = spawn(
-  CHROME_BINARY,
-  [
-    "--headless=new",
-    ...(process.env.CHECK_LOCALE ? [`--accept-lang=${process.env.CHECK_LOCALE}`] : []),
-    "--mute-audio",
-    `--remote-debugging-port=${port}`,
-    "--remote-allow-origins=*",
-    `--user-data-dir=${userDataDir}`,
-    "--no-first-run",
-    "--disable-gpu",
-    "--force-device-scale-factor=1",
-    "--window-size=1400,900",
-    "about:blank",
-  ],
-  { stdio: "ignore" },
-);
+const browser = await openPlaywrightBrowser({ viewport: { width: 1400, height: 900 } });
+const { page } = process.env.CHECK_LOCALE
+  ? await browser.newPage({ viewport: { width: 1400, height: 900 }, locale: process.env.CHECK_LOCALE })
+  : browser;
 
-let page = null;
-let browser = null;
-let created = null;
-
-async function cleanup() {
-  try {
-    page?.socket.close();
-  } catch {}
-  try {
-    browser?.socket.close();
-  } catch {}
-  await stopChrome(chrome, userDataDir);
+async function settleLayout() {
+  await page.evaluate(`new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))`);
 }
 
 try {
-  const version = await waitJson(`http://127.0.0.1:${port}/json/version`);
-  browser = attachCdp(version.webSocketDebuggerUrl);
-  await browser.ready;
-  created = await browser.send("Target.createTarget", { url: "about:blank" });
-  const listed = await fetch(`http://127.0.0.1:${port}/json/list`).then((response) => response.json());
-  const target = listed.find((entry) => entry.id === created.targetId);
-  page = attachCdp(target.webSocketDebuggerUrl);
-  await page.ready;
-  await page.send("Page.enable");
-  await page.send("Runtime.enable");
-  await page.send("Page.addScriptToEvaluateOnNewDocument", {
-    source: `(() => {
-      const fixtures = ${JSON.stringify(fixtures)};
-      const revealFixtures = ${JSON.stringify(revealFixtures)};
-      const originalFetch = window.fetch.bind(window);
-      window.__queueArcadeLayout = { kind: null, served: 0, wait: false };
-      Object.defineProperty(HTMLMediaElement.prototype, "play", {
-        configurable: true,
-        value() { return Promise.resolve(); }
-      });
-      window.fetch = async (...args) => {
-        const input = args[0];
-        const init = args[1];
-        const requestUrl = typeof input === "string" || input instanceof URL ? String(input) : input.url;
-        const requestMethod = String(init?.method ?? input?.method ?? "GET").toUpperCase();
-        const requestPath = requestUrl ? new URL(requestUrl, location.href).pathname : "";
-        if (requestPath === "/api/round-audio") {
-          return new Response("", { status: 200, headers: { "Cache-Control": "no-store" } });
-        }
-        const response = await originalFetch(...args);
-        const state = window.__queueArcadeLayout;
-        if ((!state?.kind && !state?.wait) || requestPath !== "/api/rounds") return response;
-        try {
-          const payload = await response.clone().json();
-          if (!payload?.round || !payload?.room) return response;
-          const now = Date.now();
-          if (state.wait) {
-            payload.serverNow = now;
-            payload.round = {
-              ...payload.round,
-              id: "layout-wait",
-              phase: "reveal",
-              game: "trivia",
-              startedAt: now - 20_000,
-              answerDeadline: now - 5_000,
-              revealDeadline: now + 60_000,
-              answerDuration: 15_000
-            };
-            payload.question = null;
-            payload.questionRevision = "layout-wait";
-            payload.playerVote = null;
-            payload.playerReport = null;
-            return new Response(JSON.stringify(payload), {
-              status: 200,
-              headers: { "Content-Type": "application/json", "Cache-Control": "no-store" }
-            });
-          }
-          if (state.served === 0) {
-            state.served = 1;
-            payload.serverNow = now;
-            payload.round = {
-              ...payload.round,
-              id: "layout-gate",
-              phase: "reveal",
-              game: "trivia",
-              startedAt: now - 20_000,
-              answerDeadline: now - 5_000,
-              revealDeadline: now + 180,
-              answerDuration: 15_000
-            };
-            payload.question = null;
-            payload.questionRevision = "layout-gate";
-            payload.playerVote = null;
-            payload.playerReport = null;
-            return new Response(JSON.stringify(payload), {
-              status: 200,
-              headers: { "Content-Type": "application/json", "Cache-Control": "no-store" }
-            });
-          }
-          const revealFixture = revealFixtures[state.revealKind];
-          if (revealFixture) {
-            const revealId = revealFixture.id ?? "layout-reveal-" + state.revealKind;
-            const total = revealFixture.counts
-              ? revealFixture.counts.reduce((sum, count) => sum + count, 0)
-              : revealFixture.keyCounts.reduce((sum, entry) => sum + entry.count, 0);
-            payload.serverNow = now;
-            payload.round = {
-              ...payload.round,
-              id: revealId,
-              phase: "reveal",
-              game: revealFixture.game,
-              startedAt: now - 20_000,
-              answerDeadline: now - 1_000,
-              revealDeadline: now + 60_000,
-              answerDuration: 15_000
-            };
-            payload.questionRevision = revealId + ":reveal";
-            payload.question = { ...revealFixture.question, id: revealId, game: revealFixture.game };
-            payload.playerVote = {
-              answerIndex: 0,
-              ...(revealFixture.counts ? {} : { answerKey: revealFixture.vote ?? revealFixture.keyCounts[0].answerKey }),
-              submittedAt: now - 2_000
-            };
-            payload.playerReport = null;
-            payload.crowd = {
-              counts: revealFixture.counts ?? [total, 0, 0, 0],
-              total,
-              positions: [],
-              keyCounts: revealFixture.keyCounts,
-              scoreSummary: { correctCount: 1, average: 120, best: 200, playerPoints: revealFixture.points ?? 0 }
-            };
-            return new Response(JSON.stringify(payload), {
-              status: 200,
-              headers: { "Content-Type": "application/json", "Cache-Control": "no-store" }
-            });
-          }
-          const fixture = fixtures[state.kind];
-          if (!fixture) return response;
-          const roundId = fixture.id ?? "layout-" + state.kind;
+  await page.addInitScript(`(() => {
+    const fixtures = ${JSON.stringify(fixtures)};
+    const revealFixtures = ${JSON.stringify(revealFixtures)};
+    const originalFetch = window.fetch.bind(window);
+    window.__queueArcadeLayout = { kind: null, served: 0, wait: false };
+    Object.defineProperty(HTMLMediaElement.prototype, "play", {
+      configurable: true,
+      value() { return Promise.resolve(); }
+    });
+    window.fetch = async (...args) => {
+      const input = args[0];
+      const requestUrl = typeof input === "string" || input instanceof URL ? String(input) : input.url;
+      const requestPath = requestUrl ? new URL(requestUrl, location.href).pathname : "";
+      if (requestPath === "/api/round-audio") {
+        return new Response("", { status: 200, headers: { "Cache-Control": "no-store" } });
+      }
+      const response = await originalFetch(...args);
+      const state = window.__queueArcadeLayout;
+      if ((!state?.kind && !state?.wait) || requestPath !== "/api/rounds") return response;
+      try {
+        const payload = await response.clone().json();
+        if (!payload?.round || !payload?.room) return response;
+        const now = Date.now();
+        if (state.wait) {
           payload.serverNow = now;
           payload.round = {
             ...payload.round,
-            id: roundId,
-            phase: "answering",
-            game: fixture.game,
-            startedAt: now - 1_000,
-            answerDeadline: now + 25_000,
-            revealDeadline: now + 32_000,
+            id: "layout-wait",
+            phase: "reveal",
+            game: "trivia",
+            startedAt: now - 20_000,
+            answerDeadline: now - 5_000,
+            revealDeadline: now + 60_000,
             answerDuration: 15_000
           };
-          payload.questionRevision = roundId + ":answering";
-          payload.question = { ...fixture.question, id: roundId, game: fixture.game, reveal: null };
+          payload.question = null;
+          payload.questionRevision = "layout-wait";
           payload.playerVote = null;
           payload.playerReport = null;
-          payload.crowd = payload.crowd ?? { counts: [0, 0, 0, 0], total: 0, positions: [], keyCounts: [], scoreSummary: null };
           return new Response(JSON.stringify(payload), {
             status: 200,
             headers: { "Content-Type": "application/json", "Cache-Control": "no-store" }
           });
-        } catch {
-          return response;
         }
-      };
-    })();
-    ${INSPECT_SOURCE}`,
-  });
+        if (state.served === 0) {
+          state.served = 1;
+          payload.serverNow = now;
+          payload.round = {
+            ...payload.round,
+            id: "layout-gate",
+            phase: "reveal",
+            game: "trivia",
+            startedAt: now - 20_000,
+            answerDeadline: now - 5_000,
+            revealDeadline: now + 180,
+            answerDuration: 15_000
+          };
+          payload.question = null;
+          payload.questionRevision = "layout-gate";
+          payload.playerVote = null;
+          payload.playerReport = null;
+          return new Response(JSON.stringify(payload), {
+            status: 200,
+            headers: { "Content-Type": "application/json", "Cache-Control": "no-store" }
+          });
+        }
+        const revealFixture = revealFixtures[state.revealKind];
+        if (revealFixture) {
+          const revealId = revealFixture.id ?? "layout-reveal-" + state.revealKind;
+          const total = revealFixture.counts
+            ? revealFixture.counts.reduce((sum, count) => sum + count, 0)
+            : revealFixture.keyCounts.reduce((sum, entry) => sum + entry.count, 0);
+          payload.serverNow = now;
+          payload.round = {
+            ...payload.round,
+            id: revealId,
+            phase: "reveal",
+            game: revealFixture.game,
+            startedAt: now - 20_000,
+            answerDeadline: now - 1_000,
+            revealDeadline: now + 60_000,
+            answerDuration: 15_000
+          };
+          payload.questionRevision = revealId + ":reveal";
+          payload.question = { ...revealFixture.question, id: revealId, game: revealFixture.game };
+          payload.playerVote = {
+            answerIndex: 0,
+            ...(revealFixture.counts ? {} : { answerKey: revealFixture.vote ?? revealFixture.keyCounts[0].answerKey }),
+            submittedAt: now - 2_000
+          };
+          payload.playerReport = null;
+          payload.crowd = {
+            counts: revealFixture.counts ?? [total, 0, 0, 0],
+            total,
+            positions: [],
+            keyCounts: revealFixture.keyCounts,
+            scoreSummary: { correctCount: 1, average: 120, best: 200, playerPoints: revealFixture.points ?? 0 }
+          };
+          return new Response(JSON.stringify(payload), {
+            status: 200,
+            headers: { "Content-Type": "application/json", "Cache-Control": "no-store" }
+          });
+        }
+        const fixture = fixtures[state.kind];
+        if (!fixture) return response;
+        const roundId = fixture.id ?? "layout-" + state.kind;
+        payload.serverNow = now;
+        payload.round = {
+          ...payload.round,
+          id: roundId,
+          phase: "answering",
+          game: fixture.game,
+          startedAt: now - 1_000,
+          answerDeadline: now + 25_000,
+          revealDeadline: now + 32_000,
+          answerDuration: 15_000
+        };
+        payload.questionRevision = roundId + ":answering";
+        payload.question = { ...fixture.question, id: roundId, game: fixture.game, reveal: null };
+        payload.playerVote = null;
+        payload.playerReport = null;
+        payload.crowd = payload.crowd ?? { counts: [0, 0, 0, 0], total: 0, positions: [], keyCounts: [], scoreSummary: null };
+        return new Response(JSON.stringify(payload), {
+          status: 200,
+          headers: { "Content-Type": "application/json", "Cache-Control": "no-store" }
+        });
+      } catch {
+        return response;
+      }
+    };
+  })();
+  ${INSPECT_SOURCE}`);
 
   async function setViewport(viewport) {
-    const { windowId } = await browser.send("Browser.getWindowForTarget", { targetId: created.targetId });
-    await browser.send("Browser.setWindowBounds", {
-      windowId,
-      bounds: {
-        left: 0,
-        top: 0,
-        width: viewport.width,
-        height: viewport.height,
-        windowState: "normal",
-      },
-    });
-    await page.send("Emulation.setDeviceMetricsOverride", {
-      width: viewport.width,
-      height: viewport.height,
-      deviceScaleFactor: 1,
-      mobile: false,
-    });
-    await delay(250);
-    const size = await page.evaluate(`({ w: window.innerWidth, h: window.innerHeight })`);
-    if (Math.abs(size.w - viewport.width) > 48 || Math.abs(size.h - viewport.height) > 96) {
-      throw new Error(`Viewport ${viewport.name} is ${size.w}x${size.h}, wanted ${viewport.width}x${viewport.height}.`);
-    }
+    await page.setViewport(viewport.width, viewport.height);
+    await page.waitFor(
+      `Math.abs(window.innerWidth - ${viewport.width}) <= 48 && Math.abs(window.innerHeight - ${viewport.height}) <= 96`,
+    );
+    await settleLayout();
   }
 
   async function screenshot(name) {
-    const result = await page.send("Page.captureScreenshot", {
-      format: "png",
-      fromSurface: true,
-      captureBeyondViewport: false,
-    });
-    await writeFile(`/tmp/queue-arcade-layout-${name}.png`, Buffer.from(result.data, "base64"));
+    await page.screenshot({ path: `/tmp/queue-arcade-layout-${name}.png` });
   }
 
   async function ready() {
@@ -891,9 +754,9 @@ try {
   }
 
   async function go(url) {
-    await page.send("Page.navigate", { url });
-    await page.waitFor(`document.readyState === "complete"`);
+    await page.goto(url, { waitUntil: "load" });
     await ready();
+    await page.evaluate("document.fonts.ready.then(() => true)");
   }
 
   const failures = [];
@@ -931,7 +794,7 @@ try {
         Boolean(document.querySelector(${JSON.stringify(waitFor)}))`,
       16_000,
     );
-    await delay(280);
+    await settleLayout();
   }
 
   async function inspectReveal(kind, viewportName) {
@@ -939,22 +802,27 @@ try {
       shopTop: document.querySelector('[data-testid="gold-shop"]')?.getBoundingClientRect().top ?? 0,
       timerLeft: document.querySelector('[role="timer"]')?.getBoundingClientRect().left ?? 0,
     })`);
+    const expectedRows = revealFixtures[kind].rows ?? revealFixtures[kind].keyCounts.length;
     await page.evaluate(`(() => {
       window.__queueArcadeLayout.revealKind = ${JSON.stringify(kind)};
       window.dispatchEvent(new Event("focus"));
       return true;
     })()`);
     await page.waitFor(
-      `document.querySelector("main")?.dataset.phase === "reveal" &&
-        document.querySelector("main")?.dataset.roundId === ${JSON.stringify("layout-reveal-" + kind)} &&
-        Boolean(document.querySelector('[data-testid="crowd-split-row"]'))`,
+      `(() => {
+        if (document.querySelector("main")?.dataset.phase !== "reveal") return false;
+        if (document.querySelector("main")?.dataset.roundId !== ${JSON.stringify("layout-reveal-" + kind)}) return false;
+        const rows = [...document.querySelectorAll('[data-testid="crowd-split-row"]')];
+        if (rows.length !== ${expectedRows}) return false;
+        return rows.every((row) => [...row.querySelectorAll("img")].every((img) => img.complete));
+      })()`,
       16_000,
     );
-    await delay(650);
+    await settleLayout();
     const issues = await page.evaluate(`(() => {
       const issues = [];
       const rows = [...document.querySelectorAll('[data-testid="crowd-split-row"]')];
-      if (rows.length !== ${revealFixtures[kind].rows ?? revealFixtures[kind].keyCounts.length}) issues.push("table has " + rows.length + " rows");
+      if (rows.length !== ${expectedRows}) issues.push("table has " + rows.length + " rows");
       for (const row of rows) {
         const marker = row.querySelector("i");
         const box = marker?.getBoundingClientRect();
@@ -976,7 +844,6 @@ try {
         const text = card.querySelector("span")?.getBoundingClientRect();
         if (art && text && art.right > text.left) issues.push("order card art covers its text");
       }
-      // The Room split card is the one place for the count and split in the public room.
       const board = [...document.querySelectorAll('[data-testid="arcade-answer"], [data-testid="hero-picker-hero"]')];
       if (board.some((choice) => /%/.test(choice.textContent))) issues.push("the answers repeat the split");
       if (document.querySelector('[data-testid="crowd-summary"]')) issues.push("the reveal sentence repeats the split");
@@ -1016,21 +883,26 @@ try {
         rune: [item("rune")?.dataset.state, item("rune")?.disabled, item("rune")?.querySelector("small")?.textContent],
       };
     })()`;
-    const showReveal = async (kind) => {
+    const showReveal = async (kind, readyCondition) => {
       await page.evaluate(`(() => {
         window.__queueArcadeLayout.revealKind = ${JSON.stringify(kind)};
         window.dispatchEvent(new Event("focus"));
         return true;
       })()`);
       await page.waitFor(
-        `document.querySelector("main")?.dataset.phase === "reveal" && document.querySelector("main")?.dataset.roundId === ${JSON.stringify(revealFixtures[kind].id)}`,
+        `document.querySelector("main")?.dataset.phase === "reveal" &&
+          document.querySelector("main")?.dataset.roundId === ${JSON.stringify(revealFixtures[kind].id)} &&
+          (${readyCondition})`,
         16_000,
       );
-      await delay(500);
+      await settleLayout();
       return page.evaluate(shopState);
     };
     const issues = [];
-    const earned = await showReveal("shop-earn");
+    const earned = await showReveal(
+      "shop-earn",
+      `document.querySelector('[data-testid="score-grid"] strong')?.textContent === "500"`,
+    );
     if (earned.gold !== "500" || earned.aegis[1] || earned.rune[1])
       issues.push("after earning 500: " + JSON.stringify(earned));
     await page.evaluate(`(() => {
@@ -1045,12 +917,17 @@ try {
     );
     await page.evaluate(`document.querySelector('[data-testid="shop-rune"]').click()`);
     await page.evaluate(`document.querySelector('[data-testid="shop-aegis"]').click()`);
-    await delay(300);
+    await page.waitFor(
+      `document.querySelector('[data-testid="shop-aegis"]')?.dataset.state === "active" && document.querySelector('[data-testid="shop-rune"]')?.dataset.state === "active"`,
+    );
     const bought = await page.evaluate(shopState);
     if (bought.gold !== "0" || bought.aegis[0] !== "active" || bought.rune[0] !== "active") {
       issues.push("after buying both: " + JSON.stringify(bought));
     }
-    const missed = await showReveal("shop-miss");
+    const missed = await showReveal(
+      "shop-miss",
+      `document.querySelector('[data-testid="shop-aegis"]')?.dataset.state === "outcome"`,
+    );
     if (missed.gold !== "0" || missed.streak !== "1" || missed.aegis[0] !== "outcome" || missed.rune[2] !== "−200") {
       issues.push("after a miss: " + JSON.stringify(missed));
     }
@@ -1093,7 +970,7 @@ try {
       })()`);
       await page.evaluate(`document.querySelector('[data-testid="start-arcade"]')?.click()`);
       await page.waitFor(`Boolean(document.querySelector('[data-testid="entry-wait-tip"]'))`, 16_000);
-      await delay(280);
+      await settleLayout();
       const seenTips = new Set();
       for (let step = 0; step < 3; step += 1) {
         const waitResult = await page.evaluate(`window.__queueArcadeInspectWait()`);
@@ -1107,7 +984,7 @@ try {
           await page.waitFor(
             `document.querySelector('[data-testid="entry-wait-tip"]')?.dataset.tip && document.querySelector('[data-testid="entry-wait-tip"]')?.dataset.tip !== ${JSON.stringify(waitResult.tip)}`,
           );
-          await delay(200);
+          await settleLayout();
         }
       }
       if (!seenTips.has("keys")) failures.push(`${viewport.name}/wait: A-D keys tip never shown`);
@@ -1137,11 +1014,11 @@ try {
   }
 
   if (failures.length) {
-    throw new Error(`Layout failed:\\n- ${failures.join("\\n- ")}`);
+    throw new Error(`Layout failed:\n- ${failures.join("\n- ")}`);
   }
   console.log(
     `Layout ok: ${Object.values(fixtures).filter((fixture) => !fixture.id).length} play formats at ${VIEWPORTS.map((view) => view.width).join(" and ")}px.`,
   );
 } finally {
-  await cleanup();
+  await browser.close();
 }

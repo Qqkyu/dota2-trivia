@@ -1,19 +1,12 @@
 #!/usr/bin/env node
 
-import { spawn } from "node:child_process";
-import { CHROME_BINARY } from "./lib/chrome-binary.mjs";
-import { firstPartyRequests } from "./lib/first-party-requests.mjs";
 import { randomUUID } from "node:crypto";
-import { mkdtemp } from "node:fs/promises";
-import { createServer } from "node:net";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { LIVE_ROUND_GAMES } from "../src/lib/arcade-games.mjs";
-import { stopChrome } from "./lib/stop-chrome.mjs";
+import { firstPartyRequests } from "./lib/first-party-requests.mjs";
+import { openPlaywrightBrowser } from "./lib/playwright-browser.mjs";
 
 const appUrl = (process.env.APP_URL ?? "http://localhost:3000").replace(/\/$/, "");
 const requests = firstPartyRequests(appUrl);
-const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const json = { "Content-Type": "application/json", Origin: new URL(appUrl).origin };
 const FORBIDDEN_COPY = [
   /later clues cost/i,
@@ -23,111 +16,14 @@ const FORBIDDEN_COPY = [
   /a mechanical clue will appear/i,
 ];
 
-function freePort() {
-  return new Promise((resolve, reject) => {
-    const server = createServer();
-    server.listen(0, "127.0.0.1", () => {
-      const address = server.address();
-      const port = typeof address === "object" && address ? address.port : 0;
-      server.close((error) => (error ? reject(error) : resolve(port)));
-    });
-    server.on("error", reject);
-  });
-}
-
-async function waitJson(url, timeout = 15_000) {
-  const startedAt = Date.now();
-  while (Date.now() - startedAt < timeout) {
-    try {
-      const response = await fetch(url);
-      if (response.ok) return await response.json();
-    } catch {}
-    await delay(100);
-  }
-  throw new Error(`Chrome debug HTTP did not open at ${url}`);
-}
-
-function attachCdp(webSocketDebuggerUrl, onEvent = () => undefined) {
-  const socket = new WebSocket(webSocketDebuggerUrl);
-  const pending = new Map();
-  let requestId = 0;
-  socket.addEventListener("message", (message) => {
-    const payload = JSON.parse(message.data);
-    if (payload.method) onEvent(payload);
-    if (!payload.id) return;
-    const request = pending.get(payload.id);
-    if (!request) return;
-    pending.delete(payload.id);
-    if (payload.error) request.reject(new Error(payload.error.message));
-    else request.resolve(payload.result);
-  });
-  function send(method, params = {}) {
-    const id = ++requestId;
-    socket.send(JSON.stringify({ id, method, params }));
-    return new Promise((resolve, reject) => pending.set(id, { resolve, reject }));
-  }
-  async function evaluate(expression) {
-    const result = await send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true });
-    if (result.exceptionDetails) {
-      throw new Error(result.exceptionDetails.exception?.description ?? result.exceptionDetails.text);
-    }
-    return result.result.value;
-  }
-  async function waitFor(expression, timeout = 20_000) {
-    const startedAt = Date.now();
-    while (Date.now() - startedAt < timeout) {
-      if (await evaluate(expression)) return;
-      await delay(150);
-    }
-    throw new Error(`Timed out waiting for: ${expression}`);
-  }
-  return {
-    socket,
-    send,
-    evaluate,
-    waitFor,
-    ready: new Promise((resolve, reject) => {
-      socket.addEventListener("open", resolve, { once: true });
-      socket.addEventListener("error", reject, { once: true });
-    }),
-  };
-}
-
 async function post(path, body) {
   const response = await fetch(`${appUrl}${path}`, { method: "POST", headers: json, body: JSON.stringify(body) });
   return { status: response.status, body: await response.json().catch(() => null) };
 }
 
-const port = await freePort();
-const userDataDir = await mkdtemp(join(tmpdir(), "queue-arcade-copy-"));
-const chrome = spawn(
-  CHROME_BINARY,
-  [
-    "--headless=new",
-    "--mute-audio",
-    `--remote-debugging-port=${port}`,
-    "--remote-allow-origins=*",
-    `--user-data-dir=${userDataDir}`,
-    "--no-first-run",
-    "--disable-gpu",
-    "--window-size=1400,1600",
-    "about:blank",
-  ],
-  { stdio: "ignore" },
-);
-
-let page = null;
-let browser = null;
-
-async function cleanup() {
-  try {
-    page?.socket.close();
-  } catch {}
-  try {
-    browser?.socket.close();
-  } catch {}
-  await stopChrome(chrome, userDataDir);
-}
+const browser = await openPlaywrightBrowser({ viewport: { width: 1400, height: 1600 } });
+const { page } = browser;
+page.cdp.on("Network.requestWillBeSent", (params) => requests.onEvent({ method: "Network.requestWillBeSent", params }));
 
 const hostId = `copy-host-${randomUUID()}`;
 const patchLabel = await fetch(`${appUrl}/api/health`)
@@ -138,19 +34,7 @@ if (!patchLabel) throw new Error("Could not read the live patch from /api/health
 const seen = [];
 const activeParties = new Set();
 try {
-  const version = await waitJson(`http://127.0.0.1:${port}/json/version`);
-  browser = attachCdp(version.webSocketDebuggerUrl);
-  await browser.ready;
-  const created = await browser.send("Target.createTarget", { url: "about:blank" });
-  const listed = await fetch(`http://127.0.0.1:${port}/json/list`).then((response) => response.json());
-  page = attachCdp(listed.find((entry) => entry.id === created.targetId).webSocketDebuggerUrl, requests.onEvent);
-  await page.ready;
-  await page.send("Page.enable");
-  await page.send("Runtime.enable");
-  await page.send("Network.enable");
-  await page.send("Page.addScriptToEvaluateOnNewDocument", {
-    source: `sessionStorage.setItem("queue-arcade:player:v2:tab", ${JSON.stringify(hostId)});`,
-  });
+  await page.addInitScript(`sessionStorage.setItem("queue-arcade:player:v2:tab", ${JSON.stringify(hostId)});`);
 
   for (const game of LIVE_ROUND_GAMES) {
     const code = `C${Date.now().toString(36).slice(-5).toUpperCase()}`;
@@ -160,7 +44,7 @@ try {
     const started = await post("/api/private-rooms/start", { playerId: hostId, code });
     if (started.status !== 200) throw new Error(`${game}: could not start the party (${started.status}).`);
 
-    await page.send("Page.navigate", { url: `${appUrl}/play?room=${code}` });
+    await page.goto(`${appUrl}/play?room=${code}`);
     await page.waitFor(`document.querySelector("main")?.dataset.clientReady === "true"`);
     await page.waitFor(
       `document.querySelector('[data-testid="public-room"]')?.dataset.roundGame === ${JSON.stringify(game)} || Boolean(document.querySelector('[data-testid="round-entry-wait"]'))`,
@@ -173,7 +57,7 @@ try {
       `document.querySelector("main")?.dataset.phase === "answering" && Number(document.querySelector('[data-testid="round-timer"]')?.textContent) >= 6`,
       30_000,
     );
-    await delay(300);
+    await page.evaluate(`new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))`);
 
     const answering = await page.evaluate(`(() => {
       const room = document.querySelector('[data-testid="public-room"]');
@@ -250,8 +134,11 @@ try {
       document.querySelector('[data-testid="flashback-year-lock"]')?.click();
     })()`);
 
-    await page.waitFor(`document.querySelector("main")?.dataset.phase === "reveal"`, 25_000);
-    await delay(400);
+    await page.waitFor(
+      `document.querySelector("main")?.dataset.phase === "reveal" && Boolean(document.querySelector('[data-testid="reveal-panel"]'))`,
+      25_000,
+    );
+    await page.evaluate(`new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))`);
     const reveal = await page.evaluate(`(() => {
       const room = document.querySelector('[data-testid="public-room"]');
       const text = room?.innerText ?? "";
@@ -292,7 +179,7 @@ try {
     `Validated round copy, controls, and reveals for ${seen.length} formats: ${seen.join(", ")}. All ${requestCount} requests stayed on this site.`,
   );
 } finally {
-  await cleanup();
+  await browser.close();
   await Promise.allSettled(
     [...activeParties].map((code) => post("/api/private-rooms/leave", { playerId: hostId, code })),
   );

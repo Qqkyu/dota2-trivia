@@ -2,10 +2,10 @@
 
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { access, mkdtemp, rm } from "node:fs/promises";
+import { access } from "node:fs/promises";
 import { createServer } from "node:net";
 import path from "node:path";
-import { tmpdir } from "node:os";
+import { startDisposablePostgres } from "./lib/disposable-postgres.mjs";
 
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -39,7 +39,12 @@ try {
 
 const port = await freePort();
 const appUrl = `http://127.0.0.1:${port}`;
-const dataDirectory = await mkdtemp(path.join(tmpdir(), "queue-arcade-limits-"));
+let postgres = null;
+let databaseUrl = process.env.DATABASE_URL?.trim() || "";
+if (!databaseUrl) {
+  postgres = await startDisposablePostgres({ prefix: "queue-arcade-limits-pg-", migrate: true });
+  databaseUrl = postgres.url;
+}
 const logs = [];
 const server = spawn(process.execPath, ["scripts/start-production.mjs", "-H", "127.0.0.1", "-p", String(port)], {
   stdio: ["ignore", "pipe", "pipe"],
@@ -50,13 +55,9 @@ const server = spawn(process.execPath, ["scripts/start-production.mjs", "-H", "1
     HOSTNAME: "127.0.0.1",
     ARCADE_APP_URL: appUrl,
     ARCADE_DATA_COUNTRIES: "the rate-limit check",
-    ARCADE_ALLOW_FILE_STORE: "true",
     ARCADE_VOTER_SALT: "queue-arcade-rate-limit-check-voter-salt",
     ARCADE_AUTH_SECRET: "queue-arcade-rate-limit-check-auth-secret",
-    DATABASE_URL: "",
-    ARCADE_DATA_FILE: path.join(dataDirectory, "votes.json"),
-    ARCADE_ACCOUNT_DATA_FILE: path.join(dataDirectory, "accounts.json"),
-    ARCADE_ALPHA_DATA_FILE: path.join(dataDirectory, "alpha.json"),
+    DATABASE_URL: databaseUrl,
     ARCADE_TRUST_PROXY: "none",
   },
 });
@@ -127,5 +128,5 @@ try {
     await stopped;
     clearTimeout(timeout);
   }
-  await rm(dataDirectory, { recursive: true, force: true });
+  if (postgres) await postgres.stop();
 }

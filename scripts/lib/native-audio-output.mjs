@@ -2,7 +2,7 @@ import { spawn } from "node:child_process";
 import { access, mkdtemp, readdir, rm } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
-import { delay } from "./feedback-browser.mjs";
+import { setTimeout as delay } from "node:timers/promises";
 
 export const SAMPLE_RATE = 44_100;
 
@@ -121,6 +121,17 @@ export async function nativeAudioOutput() {
     return {
       env,
       mark: () => bytes - (bytes % 8),
+      async capture(mark, durationMs) {
+        const targetBytes = mark + Math.ceil((durationMs / 1_000) * SAMPLE_RATE) * 8;
+        const captureDeadline = Date.now() + durationMs + 10_000;
+        while (bytes < targetBytes) {
+          if (error || recorder.exitCode !== null || Date.now() > captureDeadline) {
+            throw new Error(`Native audio capture stalled at ${bytes - mark} bytes: ${error?.message ?? log}`);
+          }
+          await delay(25);
+        }
+        return this.read(mark);
+      },
       read(mark) {
         const buffer = Buffer.concat(chunks).subarray(mark);
         const channels = [

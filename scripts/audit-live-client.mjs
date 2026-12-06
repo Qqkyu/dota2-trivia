@@ -21,8 +21,8 @@ const CORE_NPC_DIRECTORY = join(CLIENT_ROOT, "core", "scripts", "npc");
 
 const questions = JSON.parse(await readFile(join(ROOT, "src", "data", "questions.generated.json"), "utf8"));
 const metadata = JSON.parse(await readFile(join(ROOT, "src", "data", "trivia-meta.generated.json"), "utf8"));
-const snapshot = JSON.parse(await readFile(join(ROOT, "src/data/client-audit-snapshot.json"), "utf8"));
-const patchDeltas = JSON.parse(await readFile(join(ROOT, "src/data/client-patch-deltas.json"), "utf8"));
+const snapshot = JSON.parse(await readFile(join(ROOT, "scripts/data/client-audit-snapshot.json"), "utf8"));
+const patchDeltas = JSON.parse(await readFile(join(ROOT, "scripts/data/client-patch-deltas.json"), "utf8"));
 if (
   snapshot.clientBuild !== CLIENT_CONSTANT_AUDIT.clientBuild ||
   patchDeltas.baseClientBuild !== snapshot.clientBuild ||

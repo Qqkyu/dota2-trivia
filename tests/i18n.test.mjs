@@ -153,7 +153,7 @@ describe("Russian messages", () => {
 
 describe("Russian question catalog", () => {
   const questions = loadQuestions();
-  const units = JSON.parse(readFileSync("src/data/i18n/ru.units.json", "utf8"));
+  const units = JSON.parse(readFileSync("scripts/data/i18n/ru.units.json", "utf8"));
   const { overlay, missing } = buildOverlay(questions, units);
   const lines = Object.values(overlay).flatMap(function strings(value) {
     return typeof value === "string" ? [value] : Object.values(value).flatMap(strings);

@@ -1,22 +1,14 @@
 #!/usr/bin/env node
-import { execFile, spawn } from "node:child_process";
-import { randomBytes } from "node:crypto";
-import { mkdtemp, open, readFile, rm, writeFile } from "node:fs/promises";
+import { spawn } from "node:child_process";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { createRequire } from "node:module";
-import { createServer } from "node:net";
 import { constants, tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
-import { setTimeout as delay } from "node:timers/promises";
-import { promisify } from "node:util";
+import { startDisposablePostgres } from "./lib/disposable-postgres.mjs";
 
 const DATABASE_VARIABLES = ["TEST_DATABASE_URL", "LAUNCH_DATABASE_TEST_URL"];
-const HOMEBREW_BIN_DIR = "/opt/homebrew/opt/postgresql@17/bin";
-const SETUP_FIX =
-  "Run `brew install postgresql@17`, or set PG_BIN_DIR to a PostgreSQL 17 bin directory, " +
-  "or set TEST_DATABASE_URL and LAUNCH_DATABASE_TEST_URL to a disposable PostgreSQL 17 database as in .github/workflows/ci.yml.";
-
 const stop = new AbortController();
-let server;
+let postgres = null;
 for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"]) process.on(signal, () => stop.abort(signal));
 
 function run(command, args, options) {
@@ -27,76 +19,6 @@ function run(command, args, options) {
     });
     child.once("exit", (code, signal) => resolve({ code, signal }));
   });
-}
-
-async function freePort() {
-  const probe = createServer();
-  await new Promise((resolve, reject) => probe.once("error", reject).listen(0, "127.0.0.1", resolve));
-  const { port } = probe.address();
-  await new Promise((resolve) => probe.close(resolve));
-  return port;
-}
-
-async function startCluster(binDir, directory) {
-  const bin = (name) => join(binDir, name);
-  const version = await promisify(execFile)(bin("postgres"), ["--version"]).then(
-    ({ stdout }) => stdout.trim(),
-    () => "no postgres binary",
-  );
-  if (!/\(PostgreSQL\) 17\./.test(version)) {
-    throw new Error(`The database tests need PostgreSQL 17 in ${binDir}, found ${version}. ${SETUP_FIX}`);
-  }
-  const password = randomBytes(24).toString("hex");
-  const passwordFile = join(directory, "password");
-  await writeFile(passwordFile, password, { mode: 0o600 });
-  const data = join(directory, "data");
-  const init = await run(
-    bin("initdb"),
-    [
-      `--pgdata=${data}`,
-      "--auth=scram-sha-256",
-      "--username=queue_arcade",
-      `--pwfile=${passwordFile}`,
-      "--encoding=UTF8",
-      "--locale=C",
-      "--no-sync",
-      "--no-instructions",
-    ],
-    { stdio: ["ignore", "ignore", "inherit"] },
-  );
-  stop.signal.throwIfAborted();
-  if (init.code !== 0) throw new Error(`initdb failed with exit code ${init.code}. ${SETUP_FIX}`);
-
-  const port = await freePort();
-  const logPath = join(directory, "server.log");
-  const log = await open(logPath, "a");
-  server = spawn(
-    bin("postgres"),
-    ["-D", data, "-h", "127.0.0.1", "-p", String(port), "-k", "", "-c", "fsync=off", "-c", "full_page_writes=off"],
-    { stdio: ["ignore", log.fd, log.fd] },
-  );
-  await log.close();
-  const deadline = Date.now() + 30_000;
-  while ((await run(bin("pg_isready"), ["-h", "127.0.0.1", "-p", String(port)], { stdio: "ignore" })).code !== 0) {
-    stop.signal.throwIfAborted();
-    const exited = server.exitCode !== null || server.signalCode !== null;
-    if (exited || Date.now() > deadline) {
-      const log = await readFile(logPath, "utf8");
-      throw new Error(`PostgreSQL 17 ${exited ? "stopped" : "did not start in 30 s"}. Server log:\n${log}`);
-    }
-    await delay(100);
-  }
-  const url = `postgres://queue_arcade:${password}@127.0.0.1:${port}/postgres`;
-  return { port, env: { TEST_DATABASE_URL: url, LAUNCH_DATABASE_TEST_URL: url, PG_BIN_DIR: binDir } };
-}
-
-async function stopServer() {
-  if (!server || server.exitCode !== null || server.signalCode !== null) return;
-  const exited = new Promise((resolve) => server.once("exit", resolve));
-  server.kill("SIGINT");
-  const force = setTimeout(() => server.kill("SIGKILL"), 10_000);
-  await exited;
-  clearTimeout(force);
 }
 
 function testsThatDidNotRun(report) {
@@ -119,9 +41,13 @@ try {
     );
   }
   if (configured.length === 0) {
-    const cluster = await startCluster(env.PG_BIN_DIR || HOMEBREW_BIN_DIR, directory);
-    Object.assign(env, cluster.env);
-    console.log(`Started a disposable PostgreSQL 17 on 127.0.0.1:${cluster.port} for the database tests.`);
+    postgres = await startDisposablePostgres({ prefix: "dota2-trivia-pg-", signal: stop.signal });
+    Object.assign(env, {
+      TEST_DATABASE_URL: postgres.url,
+      LAUNCH_DATABASE_TEST_URL: postgres.url,
+      PG_BIN_DIR: postgres.binDir,
+    });
+    console.log(`Started a disposable PostgreSQL 17 on 127.0.0.1:${postgres.port} for the database tests.`);
   }
 
   const vitest = join(dirname(createRequire(import.meta.url).resolve("vitest/package.json")), "vitest.mjs");
@@ -143,7 +69,7 @@ try {
     process.exitCode = 1;
   }
 } finally {
-  await stopServer();
+  if (postgres) await postgres.stop();
   await rm(directory, { recursive: true, force: true });
   if (stop.signal.aborted) process.exitCode = 128 + constants.signals[stop.signal.reason];
 }

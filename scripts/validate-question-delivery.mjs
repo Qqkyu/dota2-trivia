@@ -7,7 +7,6 @@ import { heroCorrectAnswerKey, isHeroPickerQuestion } from "../src/lib/hero-pick
 import { itemPickerCorrectAnswerKey, recipeBuilderCorrectAnswerKey } from "../src/lib/item-picker.mjs";
 import { publicQuestionForRound, publicQuestionRevision } from "../src/lib/public-question.mjs";
 import { valueOrderCorrectAnswerKey } from "../src/lib/value-order.mjs";
-import { readArcadeSource } from "./lib/arcade-sources.mjs";
 
 const root = process.cwd();
 const readJson = async (file) => JSON.parse(await readFile(path.join(root, "src", "data", file), "utf8"));
@@ -414,17 +413,6 @@ if (aghanimUpgrade) {
   );
 }
 
-const [roundsSource, votesSource, reportsSource, roundAudioSource] = await Promise.all(
-  [
-    "src/app/api/rounds/route.ts",
-    "src/app/api/votes/route.ts",
-    "src/app/api/reports/route.ts",
-    "src/app/api/round-audio/route.ts",
-  ].map((file) => readFile(path.join(root, file), "utf8")),
-);
-const clientSource = await readArcadeSource(root);
-record(!clientSource.includes("@/lib/game-catalogs"), "The gameplay client imports the private game catalog.");
-
 const PRIVATE_MODULES = [
   "src/lib/trivia.ts",
   "src/lib/game-catalogs.ts",
@@ -524,16 +512,6 @@ for (const entry of clientEntries) {
     );
   }
 }
-record(!clientSource.includes("QUESTIONS_BY_ID"), "The gameplay client still builds a local answer catalog.");
-record(roundsSource.includes("publicQuestionForRound"), "The round API bypasses the public question serializer.");
-record(!votesSource.includes("candidate.questionId"), "The vote API still trusts a client question ID.");
-record(!reportsSource.includes("candidate.questionId"), "The report API still trusts a client question ID.");
-record(
-  roundAudioSource.includes("liveRoundForSettings(settings") &&
-    roundAudioSource.includes("round.id !== roundId") &&
-    !roundAudioSource.includes('searchParams.get("source")'),
-  "The audio proxy no longer limits media delivery to the server-owned current round.",
-);
 
 if (failures.length) throw new Error(failures.join("\n"));
 

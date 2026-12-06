@@ -28,7 +28,7 @@ const questions = JSON.parse(await readFile(join(root, "src", "data", "shopkeepe
 const catalog = JSON.parse(await readFile(join(root, "src", "data", "shopkeeper-catalog.json"), "utf8"));
 const [voteRouteSource, postgresStoreSource] = await Promise.all([
   readFile(join(root, "src", "app", "api", "votes", "route.ts"), "utf8"),
-  readFile(join(root, "src", "lib", "vote-store-postgres.ts"), "utf8"),
+  readFile(join(root, "src", "lib", "vote-store.ts"), "utf8"),
 ]);
 const failures = [];
 const ids = new Set();

@@ -2,7 +2,7 @@
 
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { soundBrowser, click, delay } from "./lib/feedback-browser.mjs";
+import { assertStays, click, openPlaywrightBrowser } from "./lib/playwright-browser.mjs";
 import { publicQuestionForRound } from "../src/lib/public-question.mjs";
 
 const appUrl = (process.env.APP_URL ?? "http://localhost:3000").replace(/\/$/, "");
@@ -20,7 +20,7 @@ const fixture = publicQuestionForRound(
   },
   now,
 );
-const browser = await soundBrowser();
+const browser = await openPlaywrightBrowser();
 const failures = [];
 async function check(name, run) {
   try {
@@ -32,16 +32,11 @@ async function check(name, run) {
   }
 }
 async function fill(page, selector, value) {
-  await page.evaluate(`(() => {
-    const input = document.querySelector(${JSON.stringify(selector)});
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(input, ${JSON.stringify(value)});
-    input.dispatchEvent(new Event("input", { bubbles: true }));
-  })()`);
+  await page.page.locator(selector).first().fill(value);
 }
 async function setup(path = "/play?room=RECOVERY") {
-  const { page } = await browser.newPage();
-  await page.send("Page.addScriptToEvaluateOnNewDocument", {
-    source: `(() => {
+  const { page } = await browser.newPage({ blockApi: true });
+  await page.addInitScript(`(() => {
     const question = ${JSON.stringify(fixture)};
     const state = window.__recovery = {
       waiting: true, calls: [], pending: null,
@@ -75,9 +70,8 @@ async function setup(path = "/play?room=RECOVERY") {
       if (url.pathname.startsWith("/api/")) return response({ ok: true });
       return originalFetch(input, init);
     };
-  })();`,
-  });
-  await page.send("Page.navigate", { url: appUrl + path });
+  })();`);
+  await page.goto(appUrl + path);
   await page.waitFor(`document.querySelector('main')?.dataset.clientReady === "true"`);
   return page;
 }
@@ -86,21 +80,17 @@ try {
     const page = await setup("/play?room=EXPIRED");
     await page.waitFor(`!!document.querySelector('[data-testid="private-room-choose-join"]')`);
     await click(page, '[data-testid="private-room-choose-join"]');
-    await delay(1300);
-    assert.equal(
-      await page.evaluate(`document.querySelector('[data-testid="private-room-setup"]')?.dataset.path`),
-      "join",
+    await assertStays(
+      page,
+      `document.querySelector('[data-testid="private-room-setup"]')?.dataset.path === "join"`,
+      1300,
     );
   });
   const page = await setup();
   await page.waitFor(`!!document.querySelector('[data-testid="private-room-start"]')`);
   await check("short party lobby keeps chat and its error slot inside the panel", async () => {
-    await page.send("Emulation.setDeviceMetricsOverride", {
-      width: 1280,
-      height: 640,
-      deviceScaleFactor: 1,
-      mobile: false,
-    });
+    await page.setViewport(1280, 640);
+    await page.waitFor("window.innerWidth === 1280 && window.innerHeight === 640");
     const layout = await page.evaluate(`(() => {
       const lobby = document.querySelector('[data-testid="private-room-wait"] > div').getBoundingClientRect();
       const toggle = document.querySelector('[data-testid="private-room-chat-toggle"]').getBoundingClientRect();
@@ -110,12 +100,8 @@ try {
     })()`);
     assert.ok(layout.toggleBottom <= layout.limit + 1, `Chat toggle clips at ${JSON.stringify(layout)}`);
     assert.ok(layout.errorBottom <= layout.chatBottom, "Chat delivery errors must fit inside the panel");
-    await page.send("Emulation.setDeviceMetricsOverride", {
-      width: 1400,
-      height: 1000,
-      deviceScaleFactor: 1,
-      mobile: false,
-    });
+    await page.setViewport(1400, 1000);
+    await page.waitFor("window.innerWidth === 1400 && window.innerHeight === 1000");
   });
   await check("new capped chat messages stay visible at the bottom", async () => {
     assert.equal(
@@ -125,7 +111,10 @@ try {
     await page.evaluate(
       `window.__recovery.messages = [...window.__recovery.messages.slice(1), { id: "m40", name: "Alice", text: "A long message that wraps onto more than one line and stays visible in the log.", at: Date.now() }]`,
     );
-    await delay(1300);
+    await page.waitFor(
+      `document.querySelector('[data-testid="private-room-chat"] > div')?.textContent.includes("A long message that wraps onto more than one line")`,
+      5_000,
+    );
     const gap = await page.evaluate(
       `(() => { const node = document.querySelector('[data-testid="private-room-chat"] > div'); return node.scrollHeight - node.clientHeight - node.scrollTop; })()`,
     );
@@ -133,11 +122,14 @@ try {
   });
   await check("reading older messages does not jump to the bottom", async () => {
     await page.evaluate(`document.querySelector('[data-testid="private-room-chat"] > div').scrollTop = 0`);
-    await delay(50);
+    await page.waitFor(`document.querySelector('[data-testid="private-room-chat"] > div').scrollTop === 0`);
     await page.evaluate(
       `window.__recovery.messages = [...window.__recovery.messages.slice(1), { id: "m41", name: "Alice", text: "One more message", at: Date.now() }]`,
     );
-    await delay(1300);
+    await page.waitFor(
+      `document.querySelector('[data-testid="private-room-chat"] > div')?.textContent.includes("One more message")`,
+      5_000,
+    );
     assert.ok(await page.evaluate(`document.querySelector('[data-testid="private-room-chat"] > div').scrollTop < 50`));
   });
   await check("failed chat preserves a newer draft and shows an error", async () => {
@@ -146,15 +138,13 @@ try {
     await page.waitFor(`!!window.__recovery.pending`);
     await fill(page, '[data-testid="private-room-chat-input"]', "new draft typed during request");
     await page.evaluate(`window.__recovery.pending(true)`);
-    await delay(100);
+    await page.waitFor(
+      `document.querySelector('[data-testid="private-room-chat-error"]')?.textContent.includes("Chat delivery failed")`,
+      5_000,
+    );
     assert.equal(
       await page.evaluate(`document.querySelector('[data-testid="private-room-chat-input"]').value`),
       "new draft typed during request",
-    );
-    assert.ok(
-      await page.evaluate(
-        `document.querySelector('[data-testid="private-room-chat-error"]')?.textContent.includes("Chat delivery failed")`,
-      ),
     );
   });
   await check("a delayed lobby chat reply cannot reset active play", async () => {
@@ -163,8 +153,7 @@ try {
     await click(page, '[data-testid="private-room-start"]');
     await page.waitFor(`document.querySelector('main')?.dataset.phase === "answering"`);
     await page.evaluate(`window.__recovery.pending(false)`);
-    await delay(100);
-    assert.equal(await page.evaluate(`document.querySelector('main')?.dataset.phase`), "answering");
+    await assertStays(page, `document.querySelector('main')?.dataset.phase === "answering"`, 150);
   });
   await check("active-play chat failures are visible and do not move the dock", async () => {
     await page.waitFor(`!!document.querySelector('[data-testid="private-room-play-dock"]')`);
@@ -174,11 +163,9 @@ try {
     await fill(page, '[data-testid="private-room-chat-input"]', "retry this message");
     await click(page, '[data-testid="private-room-chat-send"]');
     await page.evaluate(`window.__recovery.pending(true)`);
-    await delay(100);
-    assert.ok(
-      await page.evaluate(
-        `document.querySelector('[data-testid="private-room-chat-error"]')?.textContent.includes("Chat delivery failed")`,
-      ),
+    await page.waitFor(
+      `document.querySelector('[data-testid="private-room-chat-error"]')?.textContent.includes("Chat delivery failed")`,
+      5_000,
     );
     assert.equal(
       await page.evaluate(
@@ -192,13 +179,16 @@ try {
     );
   });
   await check("party membership uses explicit POST actions", async () => {
-    await delay(1100);
+    await page.waitFor(
+      `window.__recovery.calls.some(call => call.path === "/api/private-rooms" && call.action === "touch" && call.method === "POST")`,
+      5_000,
+    );
     const calls = await page.evaluate(`window.__recovery.calls.filter(call => call.path === "/api/private-rooms")`);
     assert.ok(calls.some((call) => call.action === "join" && call.method === "POST"));
     assert.ok(calls.some((call) => call.action === "touch" && call.method === "POST"));
   });
   await check("calibration can reach records beyond the first 80", async () => {
-    await page.send("Page.navigate", { url: appUrl + "/calibration" });
+    await page.goto(appUrl + "/calibration");
     await page.waitFor(`document.querySelectorAll('[data-testid="calibration-row"]').length > 0`);
     await page.waitFor(
       `Object.keys(document.querySelector('[data-testid="calibration-next-page"]') ?? {}).some(key => key.startsWith("__reactProps"))`,

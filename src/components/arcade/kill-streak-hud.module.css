@@ -155,6 +155,6 @@
   z-index: 39;
   inset: 0;
   pointer-events: none;
-  background: url("/arcade/first-blood-splash.png") center / cover no-repeat;
+  background: url("/arcade/first-blood-splash.webp") center / cover no-repeat;
   animation: firstBloodSplash 1.65s ease-out forwards;
 }

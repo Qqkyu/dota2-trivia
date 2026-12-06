@@ -42,11 +42,17 @@ describe("content release approval", () => {
     await expect(validateContentRelease(root)).rejects.toThrow(message);
   });
 
-  it("leaves browser checks and their own helpers out of the review, but not helpers a content script uses", async () => {
+  it("hashes only allowlisted content scripts, their imports, and data dirs — excluding DB/ops and browser scripts", async () => {
     const root = await catalog();
     await mkdir(join(root, "scripts/lib"), { recursive: true });
+    await mkdir(join(root, "scripts/data"), { recursive: true });
+    await writeFile(join(root, "scripts/data/overrides.json"), '{"patch":"7.41f"}\n');
     await writeFile(join(root, "scripts/lib/chrome.mjs"), "export const chrome = 1;\n");
     await writeFile(join(root, "scripts/lib/names.mjs"), "export const names = 1;\n");
+    await writeFile(join(root, "scripts/deploy-production.mjs"), "export const deploy = 1;\n");
+    await writeFile(join(root, "scripts/migrate-db.mjs"), "export const migrate = 1;\n");
+    await writeFile(join(root, "scripts/backup-db.mjs"), "export const backup = 1;\n");
+    await writeFile(join(root, "scripts/validate-client-bundle.mjs"), "export const bundle = 1;\n");
     await writeFile(
       join(root, "scripts/check-layout.mjs"),
       'import "./lib/chrome.mjs";\nimport { names } from "./lib/names.mjs";\n',
@@ -58,11 +64,13 @@ describe("content release approval", () => {
       evidence: "docs/fact-review.md",
     });
     expect(Object.keys(manifest.files).filter((path) => path.startsWith("scripts/"))).toEqual([
+      "scripts/data/overrides.json",
       "scripts/lib/names.mjs",
       "scripts/sync-dota-data.mjs",
     ]);
     await writeFile(join(root, "scripts/check-layout.mjs"), "// new browser check\n");
     await writeFile(join(root, "scripts/check-new-flow.mjs"), "// another browser check\n");
+    await writeFile(join(root, "scripts/deploy-production.mjs"), "export const deploy = 2;\n");
     await writeFile(join(root, "scripts/lib/chrome.mjs"), "export const chrome = 2;\n");
     await expect(validateContentRelease(root)).resolves.toBeTruthy();
     await writeFile(join(root, "scripts/lib/names.mjs"), "export const names = 2;\n");

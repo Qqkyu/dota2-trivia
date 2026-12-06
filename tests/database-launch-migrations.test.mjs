@@ -285,7 +285,9 @@ describe.skipIf(!adminUrl)("launch database migration and runtime privileges", (
     expect(result.accepted).toBe(true);
     expect((await vote.getRoundCrowd(input.roundId, input.roomId)).total).toBe(1);
     expect((await account.getAccountProfile(user.id, "dota2", now)).stats.answered).toBe(1);
-    expect((await alpha.getAlphaSessionsSince(now - 1))[0].roundsAnswered).toBe(1);
+    const recordedVisits =
+      await runtime`SELECT rounds_answered FROM queue_arcade_alpha_sessions WHERE started_at >= ${now - 1}`;
+    expect(Number(recordedVisits[0].rounds_answered)).toBe(1);
     expect(await account.consumeSteamLoginNonce("launch-nonce", now + 60_000)).toBe(true);
     expect(await account.consumeSteamLoginNonce("launch-nonce", now + 60_000)).toBe(false);
     await account.updateSteamUser(user.id, { ...identity, displayName: "Updated launch test" });

@@ -1,18 +1,16 @@
 #!/usr/bin/env node
 
-import { soundBrowser, delay } from "./lib/feedback-browser.mjs";
+import { openPlaywrightBrowser, waitUntil } from "./lib/playwright-browser.mjs";
 
 const appUrl = (process.env.APP_URL ?? process.env.ARCADE_APP_URL ?? "http://localhost:3000").replace(/\/$/, "");
 const MIN_TIMER_AFTER_RECOVERY = 10;
-const browser = await soundBrowser();
+const browser = await openPlaywrightBrowser();
 const { page } = browser;
 const { send, evaluate } = page;
 const waitFor = (expression, timeout) => page.waitFor(expression, timeout);
 
 try {
-  await send("Network.setBlockedURLs", { urls: [] });
-  await send("Page.addScriptToEvaluateOnNewDocument", {
-    source: `(() => {
+  await page.addInitScript(`(() => {
     const originalFetch = window.fetch.bind(window);
     window.__queueArcadeResumeSmoke = { armed: false, hung: 0, aborted: 0 };
 
@@ -42,10 +40,9 @@ try {
         else signal?.addEventListener("abort", abort, { once: true });
       });
     };
-  })();`,
-  });
+  })();`);
 
-  await send("Page.navigate", { url: `${appUrl}/play` });
+  await page.goto(`${appUrl}/play`);
   await waitFor(
     `document.querySelector("main")?.dataset.clientReady === "true" &&
     document.querySelector("main")?.dataset.phase === "answering"`,
@@ -90,9 +87,18 @@ try {
   roundId: document.querySelector("main")?.dataset.roundId,
   timer: Number(document.querySelector('[data-testid="round-timer"]')?.textContent)
 })`);
-  const frozenFor = Math.max(9_000, (beforeLifecycleFreeze.timer + 8) * 1_000);
+  const freezeStartedAt = Date.now();
   await send("Page.setWebLifecycleState", { state: "frozen" });
-  await delay(frozenFor);
+  await waitUntil(
+    async () => {
+      const response = await fetch(`${appUrl}/api/rounds?gameId=dota2&mode=mixed&filter=Mixed`, { cache: "no-store" });
+      if (!response.ok) return false;
+      const body = await response.json();
+      return body.round?.id && body.round.id !== beforeLifecycleFreeze.roundId && body.round.phase === "answering";
+    },
+    { timeout: 35_000, interval: 250, message: "Timed out waiting for the live round to advance while frozen." },
+  );
+  const frozenFor = Date.now() - freezeStartedAt;
   await send("Page.setWebLifecycleState", { state: "active" });
   await waitFor(
     `document.querySelector("main")?.dataset.roundId !== ${JSON.stringify(beforeLifecycleFreeze.roundId)} &&

@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 
-const ABILITY_TEXT_OVERRIDES_URL = new URL("../src/data/ability-text-overrides.json", import.meta.url);
+const ABILITY_TEXT_OVERRIDES_URL = new URL("./data/ability-text-overrides.json", import.meta.url);
 
 export async function loadAbilityTextOverrides() {
   return JSON.parse(await readFile(ABILITY_TEXT_OVERRIDES_URL, "utf8"));

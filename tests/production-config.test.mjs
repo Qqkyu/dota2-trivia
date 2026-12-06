@@ -96,12 +96,11 @@ describe("production configuration boundary", () => {
     });
     expect(requestClientAddress(request, "none")).toBe("unknown");
   });
-  it("requires an explicit opt-in for file storage and permits builds without deployment secrets", () => {
+  it("requires PostgreSQL in production and permits builds without deployment secrets", () => {
     expect(validateProductionConfig({ ...valid, DATABASE_URL: "" })).toContainEqual({
       variable: "DATABASE_URL",
       code: "CONFIG_DATABASE_MISSING",
     });
-    expect(validateProductionConfig({ ...valid, DATABASE_URL: "", ARCADE_ALLOW_FILE_STORE: "true" })).toEqual([]);
     expect(() =>
       assertProductionConfig({ NODE_ENV: "production", NEXT_PHASE: "phase-production-build" }),
     ).not.toThrow();

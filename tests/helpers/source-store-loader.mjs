@@ -34,15 +34,7 @@ export function sourceStores() {
 }
 
 export function resetStoreGlobals() {
-  for (const key of [
-    "__queueArcadeAccounts",
-    "__queueArcadeAlphaStore",
-    "__queueArcadePersistentVotes",
-    "__queueArcadePostgresLastPrune",
-    "__queueArcadePostgres",
-    "__queueArcadeTransactions",
-    "__queueArcadeAccountLocks",
-  ]) {
+  for (const key of ["__queueArcadePostgresLastPrune", "__queueArcadePostgres", "__queueArcadeTransactions"]) {
     delete globalThis[key];
   }
 }

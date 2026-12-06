@@ -12,9 +12,9 @@ All 123 Echo and 96 Soundcheck questions have source and waveform checks, but no
 
 ## Release check
 
-Run `pnpm check:content-release` before release. It compares the files in the working tree with `docs/content-review.json`. The manifest records SHA-256 hashes for every JSON file under `src/data` and every JavaScript module under `scripts`. New files, removed files, changed bytes, a changed patch, and changed review evidence cause failure. A missing or unreadable manifest also causes failure. The command does not write a new manifest.
+Run `pnpm check:content-release` before release. It compares the files in the working tree with `docs/content-review.json`. The manifest records SHA-256 hashes for every JSON file under `src/data` and `scripts/data` and for allowlisted content scripts under `scripts` (plus their relative imports). New files, removed files, changed bytes, a changed patch, and changed review evidence cause failure. A missing or unreadable manifest also causes failure. The command does not write a new manifest.
 
-The scope includes all scripts so that a new generator, source override, or validator cannot escape review by using a new filename. A script-only change may need only a narrow review. Describe that scope in the evidence document.
+Database, deployment, test harness, and browser-check scripts stay out of scope unless a content script imports them. A script-only change may need only a narrow review. Describe that scope in the evidence document.
 
 After a content change:
 
@@ -47,7 +47,7 @@ The existing sync scripts read moving OpenDota API endpoints and Dotabase's `mas
 
 The release manifest prevents an unnoticed same-patch regeneration from passing the recorded review. It hashes the committed output and scripts, not the historical downloads. For future syncs, save each input's URL, retrieval time, commit or build ID when available, and SHA-256 hash with the factual review. Preserve the downloaded bytes when their terms permit it. Do not claim complete reproduction of an older generation without those inputs.
 
-`scripts/client-constant-audit.mjs` identifies the reviewed gameplay patch and base client build. `src/data/client-audit-snapshot.json` records hashes for the base client files used by the audit. `src/data/client-patch-deltas.json` records the reviewed numeric changes and their official patch-feed evidence. The client audit rejects a different base snapshot before it applies those changes. The release manifest covers both records and the audit script.
+`scripts/client-constant-audit.mjs` identifies the reviewed gameplay patch and base client build. `scripts/data/client-audit-snapshot.json` records hashes for the base client files used by the audit. `scripts/data/client-patch-deltas.json` records the reviewed numeric changes and their official patch-feed evidence. The client audit rejects a different base snapshot before it applies those changes. The release manifest covers both records and the audit script.
 
 These numeric deltas do not establish the correctness of every current localized ability description or Aghanim effect. Those need their own content review. A successful release hash check also does not prove that the game has not changed since the review.
 

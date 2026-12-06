@@ -83,6 +83,24 @@ describe.skipIf(!databaseUrl)("PostgreSQL store transactions", () => {
     }
   });
 
+  async function alphaSessionsSince(since) {
+    const rows = await sql`
+      SELECT session_hash, visitor_hash, started_at, last_seen_at, finished_at, rounds_answered, correct_answers
+      FROM queue_arcade_alpha_sessions
+      WHERE started_at >= ${since}
+      ORDER BY started_at DESC
+    `;
+    return rows.map((row) => ({
+      sessionHash: row.session_hash,
+      visitorHash: row.visitor_hash,
+      startedAt: Number(row.started_at),
+      lastSeenAt: Number(row.last_seen_at),
+      finishedAt: row.finished_at === null ? null : Number(row.finished_at),
+      roundsAnswered: Number(row.rounds_answered),
+      correctAnswers: Number(row.correct_answers),
+    }));
+  }
+
   it("keeps daily figures as counts per day and nothing else", async () => {
     await alpha.recordDailyCounts(4, ["start", "slot:0:3"]);
     await alpha.recordDailyCounts(4, ["slot:0:3", "finish", "finish:yesterday"]);
@@ -109,7 +127,7 @@ describe.skipIf(!databaseUrl)("PostgreSQL store transactions", () => {
     await alpha.recordAlphaSessionRound(visits[0], true, now, roundId);
     await alpha.recordAlphaSessionRound(visits[0], true, now + 1, roundId);
     await alpha.recordAlphaSessionRound(visits[1], false, now + 2, roundId);
-    const sessions = await alpha.getAlphaSessionsSince(now - 1);
+    const sessions = await alphaSessionsSince(now - 1);
     expect(sessions.map((session) => session.roundsAnswered)).toEqual([1, 1]);
     const events = await sql`SELECT round_id FROM queue_arcade_alpha_round_events`;
     expect(events).toHaveLength(2);
@@ -147,14 +165,14 @@ describe.skipIf(!databaseUrl)("PostgreSQL store transactions", () => {
       answered: 1,
       correct: 1,
     });
-    expect((await alpha.getAlphaSessionsSince(now - 1))[0].roundsAnswered).toBe(1);
+    expect((await alphaSessionsSince(now - 1))[0].roundsAnswered).toBe(1);
     const duplicateResults = await Promise.all(
       Array.from({ length: 25 }, () =>
         vote.recordRoundOutcome(voteInput, effects(alpha, voteInput, user.id, now + 15_800)),
       ),
     );
     expect(duplicateResults.every((result) => !result.accepted)).toBe(true);
-    expect((await alpha.getAlphaSessionsSince(now - 1))[0].roundsAnswered).toBe(1);
+    expect((await alphaSessionsSince(now - 1))[0].roundsAnswered).toBe(1);
   });
 
   it("rolls back a guest vote and calibration if its analytics persistence fails", async () => {
@@ -170,7 +188,7 @@ describe.skipIf(!databaseUrl)("PostgreSQL store transactions", () => {
     expect(await sql`SELECT * FROM queue_arcade_question_stats`).toHaveLength(0);
     await sql`DROP TRIGGER fail_alpha ON queue_arcade_alpha_sessions`;
     expect((await vote.recordRoundOutcome(voteInput, guestEffects)).accepted).toBe(true);
-    expect((await alpha.getAlphaSessionsSince(now - 1))[0].roundsAnswered).toBe(1);
+    expect((await alphaSessionsSince(now - 1))[0].roundsAnswered).toBe(1);
   });
 
   it("returns one crowd snapshot during concurrent commits", async () => {
@@ -179,12 +197,15 @@ describe.skipIf(!databaseUrl)("PostgreSQL store transactions", () => {
     await Promise.all([
       (async () => {
         for (let index = 0; index < 150; index += 1) {
-          await vote.recordRoundVote({
-            ...input(now, `player-${index}`),
-            answerIndex: index % 4,
-            answerKey: `answer-${index % 4}`,
-            basePoints: index % 4 === 0 ? 200 : 0,
-          });
+          await vote.recordRoundOutcome(
+            {
+              ...input(now, `player-${index}`),
+              answerIndex: index % 4,
+              answerKey: `answer-${index % 4}`,
+              basePoints: index % 4 === 0 ? 200 : 0,
+            },
+            {},
+          );
         }
       })(),
       (async () => {
@@ -208,7 +229,7 @@ describe.skipIf(!databaseUrl)("PostgreSQL store transactions", () => {
         ${now}::bigint - n * 1000 + 60000, 2, 1 FROM generate_series(1, 50001) AS n
     `;
     const summary = await alpha.getAlphaSummary(now);
-    const sessions = await alpha.getAlphaSessionsSince(now - 30 * 86_400_000);
+    const sessions = await alphaSessionsSince(now - 30 * 86_400_000);
     expect(summary.sessions).toBe(50001);
     expect(summary.rounds).toBe(100002);
     expect(summary).toEqual(summarizeAlphaSessions(sessions, { now, windowDays: 30, dailyDays: 14 }));
@@ -275,7 +296,7 @@ describe.skipIf(!databaseUrl)("PostgreSQL store transactions", () => {
       results = await Promise.all(operations);
     }
     expect(results).toEqual([{ ok: true }, { ok: true }]);
-    expect(await account.accountExists(user.id)).toBe(false);
+    expect(await sql`SELECT id FROM queue_arcade_users WHERE id = ${user.id}`).toHaveLength(0);
     expect(await sql`SELECT * FROM queue_arcade_user_identities`).toHaveLength(0);
   }, 15_000);
 

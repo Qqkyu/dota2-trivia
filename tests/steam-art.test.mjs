@@ -52,7 +52,7 @@ describe("first-party Steam art", () => {
       `/api/art/avatars.steamstatic.com/${avatar}`,
     );
     expect(firstPartyArtSrc("/api/round-image?roundId=x")).toBe("/api/round-image?roundId=x");
-    expect(firstPartyArtSrc("/arcade/first-blood-splash.png")).toBe("/arcade/first-blood-splash.png");
+    expect(firstPartyArtSrc("/arcade/first-blood-splash.webp")).toBe("/arcade/first-blood-splash.webp");
     expect(firstPartyArtSrc(null)).toBe(null);
   });
 

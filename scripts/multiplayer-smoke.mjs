@@ -399,11 +399,14 @@ try {
     throw new Error("A question report was accepted before the synchronized reveal.");
   }
 
-  await delay(
-    Math.max(0, lockedSnapshot.round.answerDeadline + PUBLIC_VOTE_ACCEPT_GRACE_MS - lockedSnapshot.serverNow + 100),
-  );
-  let revealSnapshot;
-  for (let attempt = 0; attempt < 10; attempt += 1) {
+  const revealTargetMs = lockedSnapshot.round.answerDeadline + PUBLIC_VOTE_ACCEPT_GRACE_MS + 100;
+  let revealSnapshot = lockedSnapshot;
+  const revealDeadline = Date.now() + Math.max(0, revealTargetMs - lockedSnapshot.serverNow) + 5_000;
+  while (Date.now() <= revealDeadline) {
+    const remaining = revealTargetMs - revealSnapshot.serverNow;
+    if (remaining > 0) {
+      await delay(Math.min(remaining, 1_000));
+    }
     revealSnapshot = await readRoom(firstPlayer, settings, accountHeaders);
     if (revealSnapshot.round.id !== firstSnapshot.round.id) throw new Error("Missed the smoke-test reveal phase.");
     if (revealSnapshot.round.phase === "reveal") break;
@@ -505,8 +508,18 @@ try {
     throw new Error("The synchronized room did not restore the player's question report.");
   }
 
-  await delay(Math.max(250, reportedSnapshot.round.revealDeadline - reportedSnapshot.serverNow + 200));
-  const carryoverSnapshot = await readRoom(secondPlayer);
+  let carryoverSnapshot = reportedSnapshot;
+  const carryoverDeadline =
+    Date.now() + Math.max(0, reportedSnapshot.round.revealDeadline - reportedSnapshot.serverNow) + 5_000;
+  while (Date.now() <= carryoverDeadline) {
+    const remaining = reportedSnapshot.round.revealDeadline - carryoverSnapshot.serverNow + 200;
+    if (remaining > 0) {
+      await delay(Math.min(remaining, 500));
+    }
+    carryoverSnapshot = await readRoom(secondPlayer);
+    if (carryoverSnapshot.round.id !== revealSnapshot.round.id && carryoverSnapshot.round.phase === "answering") break;
+    await delay(100);
+  }
   if (carryoverSnapshot.round.id === revealSnapshot.round.id || carryoverSnapshot.round.phase !== "answering") {
     throw new Error("The room did not advance before the report carryover check.");
   }
@@ -548,6 +561,61 @@ try {
     throw new Error("The vote API did not apply its per-player production guardrail.");
   }
 
+  const reviewPayload = {
+    gameId: "dota2",
+    questionId: privateQuestionId,
+    questionRevision: privateCalibrationRevision,
+    state: "reviewed",
+  };
+  const unauthenticatedReview = await fetch(`${appUrl}/api/calibration`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", Origin: appOrigin },
+    body: JSON.stringify(reviewPayload),
+  });
+  if (unauthenticatedReview.status !== 401) {
+    throw new Error("An anonymous player was allowed to mutate the question review queue.");
+  }
+
+  let reviewWorkflowVerified = false;
+  if (smokeAccount && smokeReviewerSteamId === smokeAccount.steamId) {
+    const saveReview = await fetch(`${appUrl}/api/calibration`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json", Origin: appOrigin, ...accountHeaders },
+      body: JSON.stringify(reviewPayload),
+    });
+    const savedReview = await saveReview.json();
+    if (!saveReview.ok || savedReview.review?.status !== "reviewed") {
+      throw new Error("The allowlisted Steam reviewer could not resolve an open question signal.");
+    }
+
+    const reviewedCalibration = await fetch(`${appUrl}/api/calibration?gameId=dota2`, {
+      cache: "no-store",
+      headers: accountHeaders,
+    }).then((response) => response.json());
+    const reviewedQuestion = reviewedCalibration.records?.find(
+      (record) => record.questionRevision === privateCalibrationRevision,
+    );
+    if (reviewedQuestion?.review?.status !== "reviewed") {
+      throw new Error("The reviewed question state was not restored from persistent calibration storage.");
+    }
+
+    const reopeningReport = await report(revealSnapshot, `multiplayer-review-reopen-${randomUUID()}`, "unclear");
+    if (reopeningReport.status !== 200 || !reopeningReport.body.accepted) {
+      throw new Error("A fresh player report could not be recorded for the review reopening check.");
+    }
+
+    const reopenedCalibration = await fetch(`${appUrl}/api/calibration?gameId=dota2`, {
+      cache: "no-store",
+      headers: accountHeaders,
+    }).then((response) => response.json());
+    const reopenedQuestion = reopenedCalibration.records?.find(
+      (record) => record.questionRevision === privateCalibrationRevision,
+    );
+    if (reopenedQuestion?.review?.status !== "open") {
+      throw new Error("A reviewed question did not reopen when a new independent report arrived.");
+    }
+  }
+
   async function publicCalibrationAfterReports() {
     let snapshot = await readRoom(secondPlayer);
     const reportsStoredAt = snapshot.serverNow;
@@ -587,58 +655,7 @@ try {
     throw new Error("The calibration endpoint did not expose safe aggregate report signals.");
   }
 
-  const reviewPayload = {
-    gameId: "dota2",
-    questionId: privateQuestionId,
-    questionRevision: calibratedQuestion.questionRevision,
-    state: "reviewed",
-  };
-  const unauthenticatedReview = await fetch(`${appUrl}/api/calibration`, {
-    method: "PATCH",
-    headers: { "Content-Type": "application/json", Origin: appOrigin },
-    body: JSON.stringify(reviewPayload),
-  });
-  if (unauthenticatedReview.status !== 401) {
-    throw new Error("An anonymous player was allowed to mutate the question review queue.");
-  }
-
-  let reviewWorkflowVerified = false;
   if (smokeAccount && smokeReviewerSteamId === smokeAccount.steamId) {
-    const saveReview = await fetch(`${appUrl}/api/calibration`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json", Origin: appOrigin, ...accountHeaders },
-      body: JSON.stringify(reviewPayload),
-    });
-    const savedReview = await saveReview.json();
-    if (!saveReview.ok || savedReview.review?.status !== "reviewed") {
-      throw new Error("The allowlisted Steam reviewer could not resolve an open question signal.");
-    }
-
-    const reviewedCalibration = await fetch(`${appUrl}/api/calibration?gameId=dota2`, { cache: "no-store" }).then(
-      (response) => response.json(),
-    );
-    const reviewedQuestion = reviewedCalibration.records?.find(
-      (record) => record.questionRevision === calibratedQuestion.questionRevision,
-    );
-    if (reviewedQuestion?.review?.status !== "reviewed") {
-      throw new Error("The reviewed question state was not restored from persistent calibration storage.");
-    }
-
-    const reopeningReport = await report(revealSnapshot, `multiplayer-review-reopen-${randomUUID()}`, "unclear");
-    if (reopeningReport.status !== 200 || !reopeningReport.body.accepted) {
-      throw new Error("A fresh player report could not be recorded for the review reopening check.");
-    }
-
-    const reopenedCalibration = await fetch(`${appUrl}/api/calibration?gameId=dota2`, { cache: "no-store" }).then(
-      (response) => response.json(),
-    );
-    const reopenedQuestion = reopenedCalibration.records?.find(
-      (record) => record.questionRevision === calibratedQuestion.questionRevision,
-    );
-    if (reopenedQuestion?.review?.status !== "open") {
-      throw new Error("A reviewed question did not reopen when a new independent report arrived.");
-    }
-
     const quarantineReview = await fetch(`${appUrl}/api/calibration`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json", Origin: appOrigin, ...accountHeaders },
@@ -785,38 +802,7 @@ try {
       await sql.end({ timeout: 2 });
     }
   } else {
-    const configuredDataFile = process.env.ARCADE_DATA_FILE?.trim();
-    const dataFile = path.resolve(process.cwd(), configuredDataFile || ".data/queue-arcade-votes.json");
-    const persistedText = await readFile(dataFile, "utf8");
-    const persistedState = JSON.parse(persistedText);
-    const question = Object.values(persistedState.questions ?? {}).find(
-      (candidate) => candidate.questionId === privateQuestionId && candidate.questionRevision,
-    );
-    persisted = persistedText.includes(firstSnapshot.round.id) && persistedState.version === 3;
-    questionRevision = question?.questionRevision;
-
-    if (persistedText.includes(firstPlayer) || persistedText.includes(secondPlayer)) {
-      throw new Error("A raw anonymous player ID was written to file storage.");
-    }
-    if (!persistedText.includes('"ambiguous"') || !persistedText.includes('"outdated"')) {
-      throw new Error("The anonymous question reports were not written to file storage.");
-    }
-    const configuredAlphaFile = process.env.ARCADE_ALPHA_DATA_FILE?.trim();
-    const alphaFile = path.resolve(process.cwd(), configuredAlphaFile || ".data/queue-arcade-alpha.json");
-    const alphaText = await readFile(alphaFile, "utf8");
-    const alphaState = JSON.parse(alphaText);
-    const alphaSession = alphaState.sessions?.[alphaSessionHash];
-    if (
-      alphaState.version !== 1 ||
-      !alphaSession ||
-      alphaSession.visitorHash !== alphaVisitorHash ||
-      alphaSession.roundsAnswered !== 1 ||
-      !alphaSession.finishedAt ||
-      alphaText.includes(firstPlayer) ||
-      alphaText.includes(alphaSessionId)
-    ) {
-      throw new Error("The file backend did not persist the minimal hashed alpha visit safely.");
-    }
+    throw new Error("DATABASE_URL is required for multiplayer persistence verification.");
   }
 
   if (!persisted) {
@@ -858,7 +844,7 @@ try {
         (SELECT COUNT(*) FROM queue_arcade_user_identities WHERE user_id = ${smokeAccount.userId}) AS identities,
         (SELECT COUNT(*) FROM queue_arcade_user_sessions WHERE user_id = ${smokeAccount.userId}) AS sessions,
         (SELECT COUNT(*) FROM queue_arcade_player_rounds WHERE user_id = ${smokeAccount.userId}) AS rounds,
-        (SELECT COUNT(*) FROM queue_arcade_alpha_sessions WHERE session_hash = ${alphaSessionHash}) AS alpha_sessions
+        (SELECT COUNT(*) FROM queue_arcade_alpha_sessions WHERE user_id = ${smokeAccount.userId}) AS alpha_sessions
     `;
       if (Object.values(remaining[0] ?? {}).some((count) => Number(count) !== 0)) {
         throw new Error("Profile deletion did not cascade through identity, session, and result records.");

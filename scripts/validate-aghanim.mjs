@@ -9,7 +9,8 @@ import { parseValveKeyValues } from "./valve-keyvalues.mjs";
 
 const ROOT = process.cwd();
 const [source, questions, heroPicker, serializer, scoring] = await Promise.all([
-  ...["aghanim-upgrades.json", "aghanim-questions.json", "hero-picker.json"].map((file) =>
+  readFile(join(ROOT, "scripts", "data", "aghanim-upgrades.json"), "utf8").then(JSON.parse),
+  ...["aghanim-questions.json", "hero-picker.json"].map((file) =>
     readFile(join(ROOT, "src", "data", file), "utf8").then(JSON.parse),
   ),
   readFile(join(ROOT, "src", "lib", "public-question.mjs"), "utf8"),
