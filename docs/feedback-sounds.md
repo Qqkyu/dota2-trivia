@@ -157,7 +157,7 @@ node scripts/validate-feedback-sounds.mjs
 All browser API responses are fixtures and all real API requests are blocked,
 including writes and beacons. Only round data is replaced in the native check;
 application handlers, audio files, decoding, autoplay policy, and final output
-remain real. The tests cannot write to `.data` or use server API stores.
+remain real. The tests cannot use server API stores.
 
 ## Limits
 

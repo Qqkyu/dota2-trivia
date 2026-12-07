@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { assertProductionConfig, validateProductionConfig } from "../src/lib/production-config.mjs";
 import { diagnosticErrorCode } from "../src/lib/diagnostic-error-code.mjs";
@@ -112,4 +114,35 @@ it("logs known operational categories but never arbitrary error codes or message
   expect(diagnosticErrorCode({ code: "28P01", message: "password=secret" })).toBe("28P01");
   expect(diagnosticErrorCode({ cause: { code: "ECONNREFUSED" } })).toBe("ECONNREFUSED");
   expect(diagnosticErrorCode({ code: "secret-token-value" })).toBeUndefined();
+});
+
+function walkFiles(dir) {
+  const out = [];
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) out.push(...walkFiles(full));
+    else if (/\.(?:[cm]?[jt]sx?)$/.test(entry.name)) out.push(full);
+  }
+  return out;
+}
+
+it("documents only environment variables that the app, scripts, or Dockerfile read", () => {
+  const root = process.cwd();
+  const envExampleVars = readFileSync(path.join(root, ".env.example"), "utf8")
+    .split(/\r?\n/)
+    .map((line) => line.match(/^([A-Z][A-Z0-9_]*)=/)?.[1])
+    .filter(Boolean);
+  const renderVars = readFileSync(path.join(root, "render.yaml"), "utf8")
+    .split(/\r?\n/)
+    .map((line) => line.match(/^\s*-\s*key:\s*([A-Z][A-Z0-9_]*)\s*$/)?.[1])
+    .filter(Boolean);
+  const sources = [
+    ...walkFiles(path.join(root, "src")),
+    ...walkFiles(path.join(root, "scripts")),
+    path.join(root, "Dockerfile"),
+    path.join(root, "next.config.mjs"),
+  ].map((file) => readFileSync(file, "utf8"));
+  const declared = [...new Set([...envExampleVars, ...renderVars])];
+  const unused = declared.filter((name) => !sources.some((text) => text.includes(name)));
+  expect(unused).toEqual([]);
 });

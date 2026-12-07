@@ -42,8 +42,10 @@ const firstPlayer = `multiplayer-smoke-a-${randomUUID()}`;
 const secondPlayer = `multiplayer-smoke-b-${randomUUID()}`;
 const alphaSessionId = randomUUID();
 const delay = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
-const expectedStorageBackend = process.env.DATABASE_URL?.trim() ? "postgres" : "file";
-if (expectedStorageBackend === "postgres" && !process.env.ARCADE_VOTER_SALT?.trim()) {
+if (!process.env.DATABASE_URL?.trim()) {
+  throw new Error("DATABASE_URL is required for multiplayer persistence verification.");
+}
+if (!process.env.ARCADE_VOTER_SALT?.trim()) {
   throw new Error("Set ARCADE_VOTER_SALT to the disposable server's salt before the PostgreSQL smoke test.");
 }
 const healthResponse = await fetch(`${appUrl}/api/health`, { cache: "no-store" });
@@ -52,16 +54,14 @@ const health = await healthResponse.json();
 if (
   !healthResponse.ok ||
   health.status !== "ready" ||
-  health.storage?.backend !== expectedStorageBackend ||
-  health.accounts?.backend !== expectedStorageBackend ||
-  health.alpha?.backend !== expectedStorageBackend ||
+  health.storage?.backend !== "postgres" ||
+  health.accounts?.backend !== "postgres" ||
+  health.alpha?.backend !== "postgres" ||
   health.alpha?.retentionDays !== 30 ||
   health.accounts?.ok !== true ||
   health.reviews?.reviewersConfigured !== configuredReviewerIds.length
 ) {
-  throw new Error(
-    `The readiness endpoint did not confirm the ${expectedStorageBackend} vote, account, and alpha stores.`,
-  );
+  throw new Error("The readiness endpoint did not confirm the postgres vote, account, and alpha stores.");
 }
 
 const invalidDiagnostic = await fetch(`${appUrl}/api/diagnostics`, {
@@ -102,7 +102,6 @@ if (
 }
 
 async function seedPostgresAccount() {
-  if (expectedStorageBackend !== "postgres") return null;
   const { default: postgres } = await import("postgres");
   const sql = postgres(process.env.DATABASE_URL, { max: 1, idle_timeout: 2, prepare: false });
   const suffix = randomUUID().replaceAll("-", "");
@@ -688,7 +687,7 @@ try {
   let questionRevision;
   let accountStoreVerified = false;
 
-  if (expectedStorageBackend === "postgres") {
+  {
     const { default: postgres } = await import("postgres");
     const sql = postgres(process.env.DATABASE_URL, { max: 1, idle_timeout: 2, prepare: false });
     try {
@@ -801,8 +800,6 @@ try {
     } finally {
       await sql.end({ timeout: 2 });
     }
-  } else {
-    throw new Error("DATABASE_URL is required for multiplayer persistence verification.");
   }
 
   if (!persisted) {
@@ -865,7 +862,7 @@ try {
         duplicateRejected: true,
         finalTotal: revealSnapshot.crowd.total,
         persisted: true,
-        persistenceBackend: expectedStorageBackend,
+        persistenceBackend: "postgres",
         steamOpenIdBoundaryVerified: true,
         accountProfileVerified,
         accountProfilePageVerified,

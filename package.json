@@ -43,7 +43,6 @@
     "check:answer-shortcuts": "node scripts/check-answer-shortcuts.mjs",
     "check:rate-limit": "node scripts/check-rate-limit-live.mjs",
     "check:ui": "node scripts/check-ui.mjs",
-    "check:render-snapshot": "node scripts/check-render-snapshot.mjs",
     "check": "pnpm repo-guard && pnpm knip && pnpm check:content-release && pnpm validate-data && pnpm test && pnpm check:models && pnpm lint && pnpm typecheck && pnpm build && pnpm validate-client-bundle && pnpm check:ui && node scripts/record-check-pass.mjs",
     "deploy:production": "node scripts/deploy-production.mjs",
     "check:config": "node scripts/check-production-config.mjs",
@@ -89,7 +88,7 @@
     "sharp": "0.35.5"
   },
   "devDependencies": {
-    "@qqkyu/repo-guard": "github:Qqkyu/repo-guard#v0.10.0",
+    "@qqkyu/repo-guard": "github:Qqkyu/repo-guard#v0.11.0",
     "@types/node": "22.20.7",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
