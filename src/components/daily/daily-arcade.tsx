@@ -41,6 +41,10 @@ interface DailySummary {
   slots: Array<{ answered: number; scoredShare: number | null }>;
 }
 
+type DailySummaryState = { status: "pending" } | { status: "failed" } | { status: "ready"; summary: DailySummary };
+
+const PENDING_SUMMARY: DailySummaryState = { status: "pending" };
+
 const GAME_LABELS: Record<DailyGame, MessageKey> = {
   "fogged-vision": "game.foggedVision.label",
   soundcheck: "game.soundcheck.label",
@@ -366,19 +370,49 @@ export function DailyArcade({ siteUrl }: { siteUrl: string }) {
   const [revealSlot, setRevealSlot] = useState<number | null>(null);
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [summary, setSummary] = useState<DailySummary | null>(null);
+  const [summaryState, setSummaryState] = useState<DailySummaryState>(PENDING_SUMMARY);
   const [copied, setCopied] = useState(false);
   const [countdown, setCountdown] = useState("");
   const [attempt, setAttempt] = useState(0);
-  const finishingRef = useRef(false);
+  const summaryRequestedRef = useRef(false);
+
+  const settleSummary = useCallback((request: Promise<{ summary: DailySummary }>) => {
+    summaryRequestedRef.current = true;
+    request
+      .then((body) => setSummaryState({ status: "ready", summary: body.summary }))
+      .catch(() => setSummaryState({ status: "failed" }));
+  }, []);
+
+  const finishToday = useCallback(
+    (current: DailyState, dayNumber: number) => {
+      const points = (current.days[dayNumber]?.results ?? []).map((result) => result?.points ?? 0);
+      const playedYesterday = current.streak?.lastDay === dayNumber - 1;
+      const next = finishDay(current, dayNumber);
+      settleSummary(
+        requestJson("/api/daily/finish", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ day: dayNumber, points, playedYesterday, streak: next.streak?.streak ?? 1 }),
+        }),
+      );
+      return next;
+    },
+    [settleSummary],
+  );
 
   useEffect(() => {
     const load = window.setTimeout(() => {
-      setToday(dailyNumberForDate());
-      setState(readDailyState());
+      const dayNumber = dailyNumberForDate();
+      const stored = readDailyState();
+      const storedDay = stored.days[dayNumber];
+      const unfinished = storedDay && !storedDay.finished && storedDay.results.every(Boolean);
+      const loaded = unfinished ? finishToday(stored, dayNumber) : stored;
+      if (unfinished) writeDailyState(loaded, dayNumber);
+      setToday(dayNumber);
+      setState(loaded);
     }, 0);
     return () => window.clearTimeout(load);
-  }, []);
+  }, [finishToday]);
 
   const day: DailyDayState | null = state && today ? (state.days[today] ?? emptyDay()) : null;
   const nextSlot = day ? day.results.findIndex((result) => result === null) : -1;
@@ -415,27 +449,10 @@ export function DailyArcade({ siteUrl }: { siteUrl: string }) {
   }, [today, nextSlot, stage, revealSlot, attempt]);
 
   useEffect(() => {
-    if (!finishedAll || !today || !state || !day) return;
+    if (!finishedAll || !today || !day || summaryRequestedRef.current) return;
     const points = day.results.map((result) => result?.points ?? 0);
-    if (day.finished) {
-      requestJson<{ summary: DailySummary }>(`/api/daily/summary?day=${today}&total=${dailyTotal(points)}`)
-        .then((body) => setSummary(body.summary))
-        .catch(() => setSummary(null));
-      return;
-    }
-    if (finishingRef.current) return;
-    finishingRef.current = true;
-    const playedYesterday = state.streak?.lastDay === today - 1;
-    const next = finishDay(state, today);
-    save(next);
-    requestJson<{ summary: DailySummary }>("/api/daily/finish", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ day: today, points, playedYesterday, streak: next.streak?.streak ?? 1 }),
-    })
-      .then((body) => setSummary(body.summary))
-      .catch(() => setSummary(null));
-  }, [finishedAll, today, state, day, save]);
+    settleSummary(requestJson(`/api/daily/summary?day=${today}&total=${dailyTotal(points)}`));
+  }, [finishedAll, today, day, settleSummary]);
 
   useEffect(() => {
     if (!finishedAll) return;
@@ -466,7 +483,8 @@ export function DailyArcade({ siteUrl }: { siteUrl: string }) {
       );
       const results = [...day.results];
       results[nextSlot] = { points: body.points, correct: body.correct, answer, round: body.round };
-      save({ ...state, days: { ...state.days, [today]: { ...day, results } } });
+      const answered = { ...state, days: { ...state.days, [today]: { ...day, results } } };
+      save(results.every(Boolean) ? finishToday(answered, today) : answered);
       setRevealSlot(nextSlot);
       setFailed(false);
     } catch (error) {
@@ -485,6 +503,15 @@ export function DailyArcade({ siteUrl }: { siteUrl: string }) {
   const streak = currentDailyStreak(state.streak, today);
 
   if (finishedAll) {
+    const summary = summaryState.status === "ready" ? summaryState.summary : null;
+    const crowd =
+      summaryState.status === "pending"
+        ? t("daily.end.counting")
+        : summaryState.status === "failed"
+          ? t("daily.end.crowdFailed")
+          : summaryState.summary.players > 1 && typeof summaryState.summary.beatShare === "number"
+            ? t("daily.end.beat", { share: number(Math.round(summaryState.summary.beatShare * 100)) })
+            : t("daily.end.first");
     const share = dailyShareText(today, points, `${siteUrl}/daily`);
     const copy = async () => {
       try {
@@ -524,10 +551,8 @@ export function DailyArcade({ siteUrl }: { siteUrl: string }) {
           </div>
           <div>
             <dt>{t("daily.end.crowdLabel")}</dt>
-            <dd data-testid="daily-crowd">
-              {summary && summary.players > 1 && typeof summary.beatShare === "number"
-                ? t("daily.end.beat", { share: number(Math.round(summary.beatShare * 100)) })
-                : t("daily.end.first")}
+            <dd data-testid="daily-crowd" data-summary={summaryState.status}>
+              {crowd}
             </dd>
           </div>
           <div>

@@ -163,8 +163,14 @@ try {
 
   await page.waitFor(`document.querySelector('[data-testid="daily"]')?.dataset.state === "finished"`);
   await page.waitFor(
-    `/\\d/.test(document.querySelector('[data-testid="daily-crowd"]')?.textContent ?? "") || /nobody|никто/i.test(document.querySelector('[data-testid="daily-crowd"]')?.textContent ?? "")`,
+    `["ready", "failed"].includes(document.querySelector('[data-testid="daily-crowd"]')?.dataset.summary)`,
   );
+  const crowd = await page.evaluate(`(() => {
+    const element = document.querySelector('[data-testid="daily-crowd"]');
+    return { status: element?.dataset.summary ?? "", text: element?.textContent ?? "" };
+  })()`);
+  if (crowd.status !== "ready") throw new Error(`The finish was not saved: ${JSON.stringify(crowd)}`);
+  if (!/\d|nobody|никто/i.test(crowd.text)) throw new Error(`The crowd line is wrong: ${JSON.stringify(crowd)}`);
   await shot("daily-finished.png");
   const finished = await page.evaluate(`(() => ({
     share: document.querySelector('[data-testid="daily-share-text"]')?.textContent ?? "",
