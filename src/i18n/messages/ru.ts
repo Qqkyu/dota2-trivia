@@ -324,7 +324,6 @@ export const ru: Messages = {
   "lobby.titleAccent": "между матчами",
   "lobby.lead":
     "Викторина по Dota 2: один вопрос для всех, {seconds} секунд на ответ. Если большинство ошиблось, а ты нет, получишь [вдвое] больше золота.",
-  "lobby.play": "Играть",
   "lobby.joining": "Подключаемся…",
   "lobby.party": "Играть с друзьями",
   "lobby.openingRecords": "Открываем твою статистику…",
@@ -339,7 +338,7 @@ export const ru: Messages = {
   "lobby.live.connecting": "Подключаемся к комнате…",
   "lobby.live.nextRoundIn": "Следующий раунд через",
   "lobby.live.joiningNext": "Подключаемся к следующему раунду…",
-  "lobby.live.joinNextRound": "Нажми «Играть», чтобы начать со следующего раунда.",
+  "lobby.live.joinNextRound": "Заходи сейчас, чтобы начать со следующего раунда.",
   "lobby.live.sameQuestion": "Подключаемся…",
   "roomStatus.playing": {
     one: "Сейчас играет {players} игрок",
@@ -351,7 +350,7 @@ export const ru: Messages = {
   "roomStatus.connectionInterrupted": "Связь прервалась · подключаемся заново",
   "roomStatus.retrying": "Не удалось подключиться · пробуем снова.",
   "roomStatus.partyJoinFailed": "Не удалось войти в пати. Попробуй снова или вернись в лобби.",
-  "roomStatus.publicJoinFailed": "Не удалось войти в общую комнату. Нажми «Играть», чтобы повторить.",
+  "roomStatus.publicJoinFailed": "Не удалось войти в общую комнату. Попробуй снова.",
   "roomStatus.voteFailed": "Не удалось отправить ответ · попробуй снова",
   "roomStatus.voteDelayed": "Ответ ещё не подтверждён · проверяем комнату",
   "session.round": "Раунд {number}",
