@@ -23,9 +23,9 @@ $V launch            # prints {run, url, evidenceDir, runDir}
 
 - The first launch builds into `.next-verify` (under a minute on this Mac, log in `<runDir>/build.log`). Later launches reuse that build while the code on disk is the same. Edits under `.agents/` and `docs/` do not trigger a rebuild. Pass `--rebuild` to force a build.
 - Launch needs PostgreSQL 17 binaries in `/opt/homebrew/opt/postgresql@17/bin` (`brew install postgresql@17`), or `PG_BIN_DIR` set to another PostgreSQL 17 `bin` folder.
-- Each run starts its own PostgreSQL 17 on a free port, with its data in `<runDir>/postgres` and its log in `<runDir>/postgres.log`, and applies the schema. The app then starts with `scripts/start-production.mjs` on another free port, with that database and random secrets. Steam keys are empty, so Steam sign-in cannot complete.
+- Each run starts its own PostgreSQL 17 on a free port, with its data and log in `<runDir>/postgres`, and applies the schema. The app then starts with `scripts/start-production.mjs` on another free port, with that database and random secrets. Steam keys are empty, so Steam sign-in cannot complete.
 - Launch returns only when `/api/health` reports `ready` and `/play` answers 200.
-- `.next` is untouched, so `pnpm dev` and `pnpm check` keep working beside a run.
+- `.next` is untouched, so `pnpm dev` keeps working beside a run. `pnpm check` launches, checks and cleans up one run of its own (`pnpm check:verify-launch`), so it fails while another live run serves an older `.next-verify`.
 - Several runs can share one build. A run that needs a rebuild refuses while another live run serves `.next-verify`. To verify two versions at once, use a second git worktree.
 - The run folder is `/tmp/dota2-trivia-verify-<run>`, and cleanup deletes it. Do not put a git worktree at that path. Launch refuses a run ID whose folder is the checkout, and cleanup then keeps the folder.
 
@@ -93,7 +93,7 @@ Proof standards:
 $V cleanup           # or: $V cleanup --all
 ```
 
-Cleanup stops only the server, PostgreSQL and Chrome processes this run started (by their process group) and deletes `/tmp/dota2-trivia-verify-<run>`. It keeps `.local/verify/<run>/` and prints its path. It also keeps `.next-verify` for the next launch. Run it after every run, including failed ones. `$V runs` lists runs that were left behind.
+Cleanup stops only the processes this run started: Chrome and the server by their process group, PostgreSQL through its `postmaster.pid`. Then it deletes `/tmp/dota2-trivia-verify-<run>`. It keeps `.local/verify/<run>/` and prints its path. It also keeps `.next-verify` for the next launch. Run it after every run, including failed ones. `$V runs` lists runs that were left behind.
 
 ## Helpers
 
