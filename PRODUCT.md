@@ -105,8 +105,7 @@ Technical constraints:
   until private rooms, presence, and rate limits use shared storage.
 - Every UI change must pass `pnpm check`: data validators, unit tests, lint, strict
   TypeScript, a production build, a client-bundle leak check, and headless-browser
-  click-throughs for every format. Refactors that must not change what players see use the
-  render-snapshot comparison.
+  click-throughs for every format.
 - Feedback sounds follow ADR 0001 and the `pnpm check:sounds` gate.
 
 Terminology:

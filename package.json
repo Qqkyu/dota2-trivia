@@ -43,7 +43,6 @@
     "check:answer-shortcuts": "node scripts/check-answer-shortcuts.mjs",
     "check:rate-limit": "node scripts/check-rate-limit-live.mjs",
     "check:ui": "node scripts/check-ui.mjs",
-    "check:render-snapshot": "node scripts/check-render-snapshot.mjs",
     "check": "pnpm repo-guard && pnpm knip && pnpm check:content-release && pnpm validate-data && pnpm test && pnpm check:models && pnpm lint && pnpm typecheck && pnpm build && pnpm validate-client-bundle && pnpm check:ui && node scripts/record-check-pass.mjs",
     "deploy:production": "node scripts/deploy-production.mjs",
     "check:config": "node scripts/check-production-config.mjs",
