@@ -50,8 +50,6 @@ services:
         value: cf-connecting-ip
       - key: ARCADE_AUTO_MIGRATE
         value: "false"
-      - key: ARCADE_ALLOW_FILE_STORE
-        value: "false"
       - key: ARCADE_ROUND_RETENTION_HOURS
         value: "2"
       - key: ARCADE_DEPLOY_HANDOFF

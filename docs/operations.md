@@ -22,7 +22,8 @@ serve different private rooms; announce planned updates to active testers.
    hashes used for anonymous deduplication and statistics.
 4. Set `ARCADE_APP_URL` to the exact public HTTPS origin, with no path or query. All
    changing API requests require a matching `Origin` or `Referer`. Clients and smoke tools
-   must send it. Never point tests that write votes or seed accounts at a live database.
+   must send it. Never point tests that write votes or seed accounts at a live database, and
+   do not copy live data into CI.
 5. Create separate migration and runtime database roles. The migration role owns the app
    tables and runs DDL. The runtime role needs schema `USAGE`, `SELECT` on the
    `queue_arcade_schema_migrations` ledger, and `SELECT`, `INSERT`, `UPDATE`, and `DELETE`
@@ -40,10 +41,6 @@ serve different private rooms; announce planned updates to active testers.
    application. Production startup checks configuration before it listens; readiness
    rejects a missing or incompatible schema. Runtime DDL is disabled unless the explicit
    compatibility option `ARCADE_AUTO_MIGRATE=true` is set.
-
-Changing from file storage to `DATABASE_URL` selects a separate store. It does not import
-local JSON records. Decide whether to discard test data or implement and verify an import
-before changing backends. Do not copy live data into CI.
 
 ## Render service Blueprint
 

@@ -63,7 +63,7 @@ pnpm install
 pnpm dev
 ```
 
-Open http://localhost:3000. Without `DATABASE_URL`, answers go to a local JSON file.
+Open http://localhost:3000. Point `DATABASE_URL` at a PostgreSQL 17 database and run `pnpm db:migrate` first.
 
 `pnpm test` runs the unit tests and the PostgreSQL tests, and needs PostgreSQL 17 (`brew install postgresql@17`). `pnpm check` runs the full gate, including browser checks, and needs Chrome, ffmpeg and PulseAudio (on macOS, a Docker engine instead of PulseAudio).
 
