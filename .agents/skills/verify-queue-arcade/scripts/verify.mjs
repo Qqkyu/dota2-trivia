@@ -32,14 +32,19 @@ const CHROME =
     ? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
     : "/usr/bin/google-chrome");
 const SIZES = { desktop: [1440, 1000], phone: [390, 844], small: [360, 740], tablet: [820, 1180] };
+const PG_BIN = process.env.PG_BIN_DIR || "/opt/homebrew/opt/postgresql@17/bin";
 
 const HELP = `Usage: verify.mjs <command> [options]
 
 Instance
-  launch [--run ID] [--rebuild]   Build ${DIST_DIR} if the source changed, start the app and print the run.
+  launch [--run ID] [--rebuild]   Build ${DIST_DIR} if the source changed, start a new PostgreSQL 17 and the app,
+                                  and print the run.
   doctor                          Read-only health check of the run. Exit 1 when it is not worth driving.
   runs                            List runs under ${RUN_ROOT}/${RUN_PREFIX}* and whether they are alive.
   errors                          Print error lines from the run's server log (includes browser error reports).
+  env                             Print APP_URL, DATABASE_URL and ARCADE_VOTER_SALT of the run, one per line,
+                                  for scripts that need them, for example: env $(verify.mjs env) pnpm -s check:resume
+  sql "<SELECT ...>"              Run one query in a read-only transaction on the run's database and print the rows.
   cleanup [--all]                 Stop what this run started and delete its scratch folder. Keeps evidence.
 
 Browser (each --player is its own headless, muted Chrome with its own storage; default p1)
@@ -154,10 +159,10 @@ function processGroup(pid) {
   }
 }
 
-async function stopGroup(pid) {
+async function stopGroup(pid, signal = "SIGTERM") {
   if (!alive(pid)) return;
   try {
-    process.kill(-pid, "SIGTERM");
+    process.kill(-pid, signal);
   } catch {
     return;
   }
@@ -245,24 +250,101 @@ async function build(run, fingerprint) {
   writeFileSync(path.join(REPO, DIST_DIR, "verify-fingerprint"), `${fingerprint}\n`);
 }
 
+function postgresVersion() {
+  try {
+    return execFileSync(path.join(PG_BIN, "postgres"), ["--version"], { encoding: "utf8" }).trim();
+  } catch {
+    return "no postgres binary";
+  }
+}
+
+async function startDatabase(dir) {
+  const bin = (name) => path.join(PG_BIN, name);
+  const pgdata = path.join(dir, "postgres");
+  const passwordFile = path.join(dir, "postgres-password");
+  const password = randomBytes(24).toString("hex");
+  writeFileSync(passwordFile, password, { mode: 0o600 });
+  try {
+    execFileSync(
+      bin("initdb"),
+      [
+        `--pgdata=${pgdata}`,
+        "--auth=scram-sha-256",
+        "--username=queue_arcade",
+        `--pwfile=${passwordFile}`,
+        "--encoding=UTF8",
+        "--locale=C",
+        "--no-sync",
+        "--no-instructions",
+      ],
+      { stdio: ["ignore", "ignore", "pipe"] },
+    );
+  } finally {
+    rmSync(passwordFile, { force: true });
+  }
+  const port = await freePort();
+  const out = openSync(path.join(dir, "postgres.log"), "a");
+  const child = spawn(
+    bin("postgres"),
+    ["-D", pgdata, "-h", "127.0.0.1", "-p", String(port), "-k", "", "-c", "fsync=off", "-c", "full_page_writes=off"],
+    { detached: true, stdio: ["ignore", out, out] },
+  );
+  child.unref();
+  closeSync(out);
+  const database = { pid: child.pid, port, url: `postgres://queue_arcade:${password}@127.0.0.1:${port}/postgres` };
+  for (let waited = 0; ; waited += 200) {
+    try {
+      execFileSync(bin("pg_isready"), ["-h", "127.0.0.1", "-p", String(port)], { stdio: "ignore" });
+      break;
+    } catch {
+      if (!alive(child.pid) || waited > 30_000) {
+        await stopGroup(child.pid, "SIGINT");
+        fail(`PostgreSQL did not start. Read ${path.join(dir, "postgres.log")}.`);
+      }
+      await delay(200);
+    }
+  }
+  const [{ default: postgres }, { migrateDatabase }] = await Promise.all([
+    import("postgres"),
+    import(path.join(REPO, "src/lib/database-schema.mjs")),
+  ]);
+  const sql = postgres(database.url, { max: 1, connect_timeout: 10, onnotice: () => {} });
+  try {
+    await migrateDatabase(sql);
+  } catch (error) {
+    await stopGroup(child.pid, "SIGINT");
+    throw error;
+  } finally {
+    await sql.end({ timeout: 2 });
+  }
+  return database;
+}
+
 async function launch(flags) {
   const run = typeof flags.run === "string" ? flags.run : new Date().toISOString().replace(/\D/g, "").slice(2, 14);
   if (!/^[\w-]+$/.test(run)) fail("--run may contain only letters, digits, - and _.");
   if (existsSync(statePath(run))) fail(`run "${run}" already exists. Use another --run or clean it up.`);
   if (runDirOverlapsRepo(run)) fail(overlapAdvice(run));
+  if (!/\(PostgreSQL\) 17\./.test(postgresVersion())) {
+    fail(
+      `PostgreSQL 17 is needed in ${PG_BIN}, found "${postgresVersion()}". Run brew install postgresql@17, or set PG_BIN_DIR.`,
+    );
+  }
   const dir = runDir(run);
   const evidence = path.join(EVIDENCE_ROOT, run);
-  mkdirSync(path.join(dir, "data"), { recursive: true });
+  mkdirSync(dir, { recursive: true });
   mkdirSync(evidence, { recursive: true });
 
   const fingerprint = sourceFingerprint();
   if (flags.rebuild || builtFingerprint() !== fingerprint) await build(run, fingerprint);
 
+  const database = await startDatabase(dir);
+
   const port = await freePort();
   const url = `http://127.0.0.1:${port}`;
   const serverLog = path.join(dir, "server.log");
+  const voterSalt = randomBytes(32).toString("hex");
   const out = openSync(serverLog, "a");
-  const data = path.join(dir, "data");
   const server = spawn(process.execPath, ["scripts/start-production.mjs", "-H", "127.0.0.1", "-p", String(port)], {
     cwd: REPO,
     detached: true,
@@ -273,15 +355,11 @@ async function launch(flags) {
       NEXT_TELEMETRY_DISABLED: "1",
       PORT: String(port),
       HOSTNAME: "127.0.0.1",
-      DATABASE_URL: "",
-      ARCADE_ALLOW_FILE_STORE: "true",
+      DATABASE_URL: database.url,
       ARCADE_APP_URL: url,
       ARCADE_DATA_COUNTRIES: "temporary local verification",
-      ARCADE_VOTER_SALT: randomBytes(32).toString("hex"),
+      ARCADE_VOTER_SALT: voterSalt,
       ARCADE_AUTH_SECRET: randomBytes(32).toString("hex"),
-      ARCADE_DATA_FILE: path.join(data, "votes.json"),
-      ARCADE_ACCOUNT_DATA_FILE: path.join(data, "accounts.json"),
-      ARCADE_ALPHA_DATA_FILE: path.join(data, "alpha.json"),
       ARCADE_TRUST_PROXY: "none",
       STEAM_WEB_API_KEY: "",
     },
@@ -296,7 +374,8 @@ async function launch(flags) {
     fingerprint,
     head: git("rev-parse", "--short", "HEAD").trim(),
     runDir: dir,
-    dataDir: data,
+    database,
+    voterSalt,
     serverLog,
     evidenceDir: evidence,
     server: { pid: server.pid },
@@ -316,6 +395,7 @@ async function launch(flags) {
     await delay(500);
   }
   await stopGroup(server.pid);
+  await stopGroup(database.pid, "SIGINT");
   fail(`the app did not become ready. Read ${serverLog}, then run: verify.mjs cleanup --run ${run}`);
 }
 
@@ -327,7 +407,10 @@ async function doctor(flags) {
   checks.portOwnedByRun = listeners.length > 0 && listeners.every((pid) => processGroup(pid) === state.server.pid);
   const health = await fetchJson(`${state.url}/api/health`);
   checks.healthReady = health.body?.status === "ready";
-  checks.fileStoreOk = health.body?.storage?.backend === "file" && health.body.storage.ok === true;
+  checks.databaseProcess = alive(state.database?.pid);
+  checks.storesOk = ["storage", "accounts", "alpha"].every(
+    (key) => health.body?.[key]?.backend === "postgres" && health.body[key].ok === true,
+  );
   checks.buildMatchesRun = builtFingerprint() === state.fingerprint;
   checks.buildMatchesSource = sourceFingerprint() === state.fingerprint;
   checks.evidenceDir = existsSync(state.evidenceDir);
@@ -341,6 +424,8 @@ async function doctor(flags) {
   if (!checks.buildMatchesSource) advice.push("The code changed since launch. Clean up and launch again to verify it.");
   if (!checks.buildMatchesRun) advice.push(`Another run rebuilt ${DIST_DIR}. Clean up and launch again.`);
   if (!checks.serverProcess || !checks.healthReady) advice.push(`Read ${state.serverLog}.`);
+  if (!checks.databaseProcess)
+    advice.push(`Read ${path.join(state.runDir, "postgres.log")}, then clean up and launch again.`);
   print({
     ok,
     run: state.run,
@@ -350,7 +435,7 @@ async function doctor(flags) {
     contentVersion: health.body?.content?.version ?? health.body?.contentVersion ?? null,
     checks,
     players,
-    dataDir: state.dataDir,
+    database: state.database?.url ?? null,
     evidenceDir: state.evidenceDir,
     advice,
   });
@@ -372,6 +457,28 @@ function runs() {
   );
 }
 
+async function query(positional, flags) {
+  const state = readState(selectRun(flags));
+  const text = positional.join(" ");
+  if (!text) fail('sql needs a query, for example: sql "select count(*) from queue_arcade_round_votes"');
+  if (!alive(state.database?.pid)) fail("the run's database is not running. Run: verify.mjs doctor");
+  const { default: postgres } = await import("postgres");
+  const sql = postgres(state.database.url, { max: 1, connect_timeout: 10, onnotice: () => {} });
+  try {
+    print(await sql.begin("read only", (transaction) => transaction.unsafe(text)));
+  } finally {
+    await sql.end({ timeout: 2 });
+  }
+}
+
+function runEnv(flags) {
+  const state = readState(selectRun(flags));
+  if (!state.voterSalt) fail(`run "${state.run}" was started by an older verify.mjs. Clean it up and launch again.`);
+  print(
+    [`APP_URL=${state.url}`, `DATABASE_URL=${state.database.url}`, `ARCADE_VOTER_SALT=${state.voterSalt}`].join("\n"),
+  );
+}
+
 function errors(flags) {
   const state = readState(selectRun(flags));
   const lines = existsSync(state.serverLog) ? readFileSync(state.serverLog, "utf8").split("\n") : [];
@@ -385,6 +492,7 @@ async function cleanup(flags) {
     const state = readState(run);
     for (const player of Object.values(state.players)) await stopGroup(player.pid);
     await stopGroup(state.server?.pid);
+    await stopGroup(state.database?.pid, "SIGINT");
     if (runDirOverlapsRepo(run)) fail(`stopped run "${run}", but kept its folder: ${overlapAdvice(run)}`);
     rmSync(runDir(run), { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     const evidence = existsSync(state.evidenceDir)
@@ -622,6 +730,8 @@ try {
   else if (command === "doctor") await doctor(flags);
   else if (command === "runs") runs();
   else if (command === "errors") errors(flags);
+  else if (command === "env") runEnv(flags);
+  else if (command === "sql") await query(positional, flags);
   else if (command === "cleanup") await cleanup(flags);
   else await browserCommand(command, positional, flags);
 } catch (error) {

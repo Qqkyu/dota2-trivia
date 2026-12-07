@@ -30,8 +30,8 @@ Preconditions:
 
 ## Gotchas
 
-- A run cannot finish a Steam sign-in. That needs a real Steam login on steamcommunity.com and a callback to the run's `127.0.0.1` URL. The empty `STEAM_WEB_API_KEY` is not the cause: the key only loads the Steam name and avatar after sign-in. Report the signed-in profile, the lobby avatar link, `Sign out` and `Delete profile` as not verified.
-- `pnpm check:multiplayer` (`APP_URL` of a running app with `DATABASE_URL` set) covers the signed-in `/profile` page and `DELETE /api/me` by HTTP. It does not click `Sign out` or `Delete profile`, and nothing scripted covers `Sign out`.
+- A run cannot finish a Steam sign-in. That needs a real Steam login on steamcommunity.com and a callback to the run's `127.0.0.1` URL. The empty `STEAM_WEB_API_KEY` is not the cause: the key only loads the Steam name and avatar after sign-in. In the browser, report the signed-in profile, the lobby avatar link, `Sign out` and `Delete profile` as not verified.
+- `env $($V env) pnpm -s check:multiplayer` runs the HTTP smoke test against the run. It seeds a Steam account in the run's database, then checks the signed-in `/profile` page, `DELETE /api/me`, the Steam redirect and the guest `/ops` gate, and exits 0 on a pass. Report what it covers as checked by HTTP, not by a player. It does not click `Sign out` or `Delete profile`, and nothing scripted covers `Sign out`. The run has no reviewer, so its JSON shows `reviewWorkflowVerified: false` and `alphaOpsVerified: false`.
 - Do not click `Sign in with Steam` in the browser. The page leaves for steamcommunity.com, and the player is no longer on the run.
 - The lobby's `Sign in with Steam` goes to `/api/auth/steam?returnTo=%2F`. Only the profile's link uses `returnTo=%2Fprofile`.
 - A signed-in player sees an avatar link `[data-testid=profile-action]` to `/profile` in the lobby's account slot. A guest sees `Sign in with Steam` there, and reaches `/profile` through the footer link `Profile`.

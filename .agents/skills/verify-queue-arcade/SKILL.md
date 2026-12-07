@@ -5,7 +5,7 @@ description: Drive the Queue Arcade web app (dota2-trivia) like a player in isol
 
 # Verify Queue Arcade
 
-Queue Arcade is a Next.js web game. Players answer Dota 2 trivia in one shared public room (`/play`), play six rounds of Queue Daily (`/daily`) or host a private party (`/party`). The only surface is the browser. This skill starts your own production build with a throwaway file store and drives it with Playwright through `scripts/verify.mjs`.
+Queue Arcade is a Next.js web game. Players answer Dota 2 trivia in one shared public room (`/play`), play six rounds of Queue Daily (`/daily`) or host a private party (`/party`). The only surface is the browser. This skill starts your own production build with a throwaway PostgreSQL database and drives it with Playwright through `scripts/verify.mjs`.
 
 `pnpm check` is the deterministic gate: unit tests, data validation, a build and about 30 scripted browser checks. This skill covers the other part: drive the real paths in `features/`, vary them, and keep proof. Run both before a deploy.
 
@@ -22,7 +22,8 @@ $V launch            # prints {run, url, evidenceDir, runDir}
 ```
 
 - The first launch builds into `.next-verify` (under a minute on this Mac, log in `<runDir>/build.log`). Later launches reuse that build while the code on disk is the same. Edits under `.agents/` and `docs/` do not trigger a rebuild. Pass `--rebuild` to force a build.
-- The app starts with `scripts/start-production.mjs` on a free port, with a new file store in `<runDir>/data` and random secrets. Steam keys are empty, so Steam sign-in cannot complete.
+- Launch needs PostgreSQL 17 binaries in `/opt/homebrew/opt/postgresql@17/bin` (`brew install postgresql@17`), or `PG_BIN_DIR` set to another PostgreSQL 17 `bin` folder.
+- Each run starts its own PostgreSQL 17 on a free port, with its data in `<runDir>/postgres` and its log in `<runDir>/postgres.log`, and applies the schema. The app then starts with `scripts/start-production.mjs` on another free port, with that database and random secrets. Steam keys are empty, so Steam sign-in cannot complete.
 - Launch returns only when `/api/health` reports `ready` and `/play` answers 200.
 - `.next` is untouched, so `pnpm dev` and `pnpm check` keep working beside a run.
 - Several runs can share one build. A run that needs a rebuild refuses while another live run serves `.next-verify`. To verify two versions at once, use a second git worktree.
@@ -36,7 +37,7 @@ Run this first, and again whenever anything looks wrong:
 $V doctor            # exit 0 and "ok": true when the run is worth driving
 ```
 
-It is read-only. It checks that the server process is alive and owns the port, health is `ready` with the file store, the build matches this run and the code on disk, each player's Chrome answers, and the evidence folder exists. If `buildMatchesSource` is false, the code changed after launch: clean up and launch again.
+It is read-only. It checks that the server process is alive and owns the port, health is `ready`, the run's PostgreSQL is alive and all three stores report `postgres` and ok, the build matches this run and the code on disk, each player's Chrome answers, and the evidence folder exists. If `buildMatchesSource` is false, the code changed after launch: clean up and launch again.
 
 ## Drive
 
@@ -56,6 +57,8 @@ $V aria --out play/reveal.aria.txt
 $V shot --out play/reveal.png
 $V eval "localStorage.length"
 $V errors                                     # error lines from the server log, including browser error reports
+$V sql "select count(*) from queue_arcade_round_votes"   # one query in a read-only transaction on the run's database
+env $($V env) pnpm -s check:resume            # $V env prints APP_URL, DATABASE_URL and ARCADE_VOTER_SALT of the run
 ```
 
 Every browser command prints the page state afterwards, so you see the result of each action.
@@ -80,7 +83,7 @@ Proof standards:
 - Drive the real user path: the visible control, with keyboard or click. Do not call internal setters, write `localStorage` to skip a step, or call an API the page would call for you.
 - Capture the action and the result. Take an ARIA snapshot or screenshot before the action and after it, plus `state`.
 - Check side effects with a second, read-only view. For example, the reveal's crowd split counts your vote, `GET /api/daily/summary` counts the finish, or a second player sees the chat line.
-- Do not mock. The run already isolates the outside world: file store, no Steam key, no production data.
+- Do not mock. The run already isolates the outside world: its own database, no Steam key, no production data.
 - Report what you could not drive, with the command and the unmet precondition. Do not report a path as verified through another path. For example, Steam sign-in stops at the Steam redirect.
 - Name the run, the commit (`doctor` prints `head`) and the feature file with every proof.
 
@@ -90,7 +93,7 @@ Proof standards:
 $V cleanup           # or: $V cleanup --all
 ```
 
-Cleanup stops only the server and Chrome processes this run started (by their process group) and deletes `/tmp/dota2-trivia-verify-<run>`. It keeps `.local/verify/<run>/` and prints its path. It also keeps `.next-verify` for the next launch. Run it after every run, including failed ones. `$V runs` lists runs that were left behind.
+Cleanup stops only the server, PostgreSQL and Chrome processes this run started (by their process group) and deletes `/tmp/dota2-trivia-verify-<run>`. It keeps `.local/verify/<run>/` and prints its path. It also keeps `.next-verify` for the next launch. Run it after every run, including failed ones. `$V runs` lists runs that were left behind.
 
 ## Helpers
 

@@ -5,7 +5,7 @@ This folder is the maintained source for verifying what a player can do in Queue
 ## Baseline preconditions
 
 - A run started with `$V launch`, and `$V doctor` printed `"ok": true`.
-- The run's file store is new. No votes, reports, parties or daily finishes exist until you make them.
+- The run's database is new. No votes, reports, parties or daily finishes exist until you make them.
 - Steam is not configured. Every player is a guest.
 - Each player is a separate Chrome (`--player NAME`), so each has its own guest ID, cookies and local stats.
 - Never drive an instance that this run did not start, such as `pnpm dev` on port 3000 or production.
