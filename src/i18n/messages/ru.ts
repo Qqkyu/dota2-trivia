@@ -829,6 +829,8 @@ export const ru: Messages = {
   "daily.end.nextLabel": "Следующее задание через",
   "daily.end.beat": "Лучше, чем у {share}% игроков за сегодня.",
   "daily.end.first": "Кроме тебя, сегодня ещё никто не закончил.",
+  "daily.end.counting": "Считаем игроков за сегодня…",
+  "daily.end.crowdFailed": "Результаты за сегодня не загрузились.",
   "daily.end.slotShare": "{share}% набрали очки",
   "lobby.daily.play": "Задание дня",
   "lobby.daily.done": "Задание дня: {total} из {max}",

@@ -37,6 +37,8 @@ export const daily = {
   "daily.end.nextLabel": "Next daily in",
   "daily.end.beat": "Better than {share}% of today's players.",
   "daily.end.first": "Nobody else has finished today yet.",
+  "daily.end.counting": "Counting today's players…",
+  "daily.end.crowdFailed": "Today's results did not load.",
   "daily.end.slotShare": "{share}% scored",
   "lobby.daily.play": "Play today's daily",
   "lobby.daily.done": "Today's daily: {total} of {max}",
