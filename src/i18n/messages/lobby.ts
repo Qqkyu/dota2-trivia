@@ -50,7 +50,6 @@ export const lobby = {
   "lobby.titleAccent": "between matches",
   "lobby.lead":
     "Dota 2 trivia: one question for everyone, {seconds} seconds to answer. Beat the crowd to score [double].",
-  "lobby.play": "Play",
   "lobby.joining": "Joining…",
   "lobby.party": "Play with friends",
   "lobby.openingRecords": "Opening your records…",
@@ -73,7 +72,7 @@ export const lobby = {
   "roomStatus.connectionInterrupted": "Connection lost · retrying",
   "roomStatus.retrying": "Could not connect · retrying.",
   "roomStatus.partyJoinFailed": "Could not join that party. Retry or return to the lobby.",
-  "roomStatus.publicJoinFailed": "Could not join the public room. Press Play to retry.",
+  "roomStatus.publicJoinFailed": "Could not join the public room. Try again.",
   "roomStatus.voteFailed": "Answer not sent · try again",
   "roomStatus.voteDelayed": "Answer not confirmed yet · checking",
 

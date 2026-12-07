@@ -90,6 +90,32 @@ describe("messages", () => {
     expect(singular).toEqual([]);
   });
 
+  it("gives a singular form to every English line that counts a plural noun", () => {
+    const counted = Object.entries(en)
+      .filter(([, message]) => typeof message === "string" && /\{count\} (?:[\w-]+ )?[a-z]+s\b/.test(message))
+      .map(([key]) => key);
+    expect(counted).toEqual([]);
+  });
+
+  it("names only button labels that the app shows", () => {
+    const named = [
+      [en, /\b(?:Press|Tap|Click) ([A-Z][a-z][^.,]*?) to\b/g],
+      [ru, /[Нн]ажми «([^»{]+)»/g],
+    ].flatMap(([messages, pattern]) => {
+      const labels = new Set(
+        Object.entries(messages)
+          .filter(([key, message]) => typeof message === "string" && !key.startsWith("meta."))
+          .map(([, message]) => message),
+      );
+      return Object.entries(messages).flatMap(([key, message]) =>
+        [...JSON.stringify(message).matchAll(pattern)]
+          .filter((match) => !labels.has(match[1]))
+          .map((match) => [key, match[1]]),
+      );
+    });
+    expect(named).toEqual([]);
+  });
+
   it("writes numbers the way each language does", () => {
     expect(formatNumber("en", 1234)).toBe("1,234");
     expect(formatNumber("ru", 1234).replace(/\s/g, " ")).toBe("1 234");
