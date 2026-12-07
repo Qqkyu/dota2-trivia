@@ -1,6 +1,7 @@
-import { execFile, spawn } from "node:child_process";
+import { execFile, execFileSync, spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { mkdtemp, open, readFile, rm, writeFile } from "node:fs/promises";
+import { readFileSync } from "node:fs";
+import { mkdir, mkdtemp, open, readFile, rm, writeFile } from "node:fs/promises";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -32,37 +33,113 @@ async function freePort() {
   return port;
 }
 
+function running(pid) {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function send(pid, signal) {
+  try {
+    process.kill(pid, signal);
+  } catch {}
+}
+
+async function exited(pids, milliseconds) {
+  const deadline = Date.now() + milliseconds;
+  while (pids.some(running) && Date.now() < deadline) await delay(100);
+  return !pids.some(running);
+}
+
+function childPids(pid) {
+  try {
+    return execFileSync("pgrep", ["-P", String(pid)], { encoding: "utf8" })
+      .split("\n")
+      .filter(Boolean)
+      .map(Number);
+  } catch {
+    return [];
+  }
+}
+
+async function shutDown(pid, data) {
+  for (const [signal, milliseconds] of [
+    ["SIGINT", 10_000],
+    ["SIGQUIT", 10_000],
+  ]) {
+    send(pid, signal);
+    if (await exited([pid], milliseconds)) return;
+  }
+  const children = childPids(pid);
+  for (const target of [pid, ...children]) send(target, "SIGKILL");
+  await exited([pid, ...children], 5_000);
+  console.error(
+    `PostgreSQL in ${data} ignored fast and immediate shutdown and was killed. ` +
+      "Its System V shared memory or semaphores may remain; check ipcs.",
+  );
+}
+
+function postmasterOf(data) {
+  let pid;
+  try {
+    pid = Number(readFileSync(join(data, "postmaster.pid"), "utf8").split("\n")[0]);
+  } catch {
+    return null;
+  }
+  if (!Number.isInteger(pid) || pid <= 0) return null;
+  let args = "";
+  try {
+    args = execFileSync("ps", ["-ww", "-o", "args=", "-p", String(pid)], { encoding: "utf8" });
+  } catch {
+    return null;
+  }
+  return ` ${args.trim()} `.includes(` -D ${data} `) ? pid : null;
+}
+
+export async function stopDisposablePostgres(directory) {
+  const data = join(directory, "data");
+  const pid = postmasterOf(data);
+  if (pid) await shutDown(pid, data);
+  await rm(directory, { recursive: true, force: true });
+}
+
+export async function requirePostgres17(binDir = process.env.PG_BIN_DIR || HOMEBREW_PG_BIN_DIR) {
+  const version = await promisify(execFile)(join(binDir, "postgres"), ["--version"]).then(
+    ({ stdout }) => stdout.trim(),
+    () => "no postgres binary",
+  );
+  if (!/\(PostgreSQL\) 17\./.test(version)) {
+    throw new Error(`Disposable PostgreSQL 17 needed in ${binDir}, found ${version}.`);
+  }
+}
+
 export async function startDisposablePostgres({
   prefix = "queue-arcade-pg-",
+  directory: fixedDirectory,
+  detached = false,
   binDir = process.env.PG_BIN_DIR || HOMEBREW_PG_BIN_DIR,
   migrate = false,
   signal,
 } = {}) {
   const bin = (name) => join(binDir, name);
-  const version = await promisify(execFile)(bin("postgres"), ["--version"]).then(
-    ({ stdout }) => stdout.trim(),
-    () => "no postgres binary",
-  );
-  if (!/\(PostgreSQL\) 17\./.test(version)) {
-    throw new Error(`Disposable PostgreSQL 17 needed in ${binDir}, found ${version}. ${PG_SETUP_FIX}`);
-  }
-  const directory = await mkdtemp(join(tmpdir(), prefix));
+  await requirePostgres17(binDir).catch((error) => {
+    throw new Error(`${error.message} ${PG_SETUP_FIX}`);
+  });
+  const directory = fixedDirectory ?? (await mkdtemp(join(tmpdir(), prefix)));
+  if (fixedDirectory) await mkdir(fixedDirectory);
+  const data = join(directory, "data");
   let server = null;
   const stop = async () => {
-    if (server && server.exitCode === null && server.signalCode === null) {
-      const exited = new Promise((resolve) => server.once("exit", resolve));
-      server.kill("SIGINT");
-      const force = setTimeout(() => server.kill("SIGKILL"), 10_000);
-      await exited;
-      clearTimeout(force);
-    }
+    if (server && server.exitCode === null && server.signalCode === null) await shutDown(server.pid, data);
     await rm(directory, { recursive: true, force: true });
   };
   try {
     const password = randomBytes(24).toString("hex");
     const passwordFile = join(directory, "password");
     await writeFile(passwordFile, password, { mode: 0o600 });
-    const data = join(directory, "data");
     const init = await runChild(
       bin("initdb"),
       [
@@ -86,7 +163,7 @@ export async function startDisposablePostgres({
     server = spawn(
       bin("postgres"),
       ["-D", data, "-h", "127.0.0.1", "-p", String(port), "-k", "", "-c", "fsync=off", "-c", "full_page_writes=off"],
-      { stdio: ["ignore", log.fd, log.fd] },
+      { stdio: ["ignore", log.fd, log.fd], detached },
     );
     await log.close();
     const deadline = Date.now() + 30_000;
@@ -115,7 +192,8 @@ export async function startDisposablePostgres({
         await sql.end({ timeout: 2 });
       }
     }
-    return { url, port, binDir, stop };
+    if (detached) server.unref();
+    return { url, port, binDir, pid: server.pid, stop };
   } catch (error) {
     await stop();
     throw error;
