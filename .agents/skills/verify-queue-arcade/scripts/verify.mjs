@@ -414,7 +414,7 @@ async function query(positional, flags) {
   const { default: postgres } = await import("postgres");
   const sql = postgres(state.database.url, { max: 1, connect_timeout: 10, onnotice: () => {} });
   try {
-    print(await sql.begin("read only", (transaction) => transaction.unsafe(text)));
+    print(await sql.begin("read only", (transaction) => transaction.unsafe(text, [], { simple: false })));
   } finally {
     await sql.end({ timeout: 2 });
   }
