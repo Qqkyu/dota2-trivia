@@ -145,6 +145,7 @@ async function fetchJson(url, timeout = 3_000) {
 }
 
 function listenerPids(port) {
+  if (!port) return [];
   try {
     return execFileSync("lsof", ["-nP", `-iTCP:${port}`, "-sTCP:LISTEN", "-t"], { encoding: "utf8" })
       .split("\n")
@@ -261,7 +262,9 @@ async function launch(flags) {
   if (!/^[\w-]+$/.test(run)) fail("--run may contain only letters, digits, - and _.");
   if (existsSync(statePath(run))) fail(`run "${run}" already exists. Use another --run or clean it up.`);
   if (runDirOverlapsRepo(run)) fail(overlapAdvice(run));
-  await requirePostgres17();
+  await requirePostgres17().catch((error) =>
+    fail(`${error.message} Run brew install postgresql@17, or set PG_BIN_DIR to a PostgreSQL 17 bin folder.`),
+  );
   const dir = runDir(run);
   const evidence = path.join(EVIDENCE_ROOT, run);
   mkdirSync(dir, { recursive: true });

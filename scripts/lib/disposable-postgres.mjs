@@ -112,7 +112,7 @@ export async function requirePostgres17(binDir = process.env.PG_BIN_DIR || HOMEB
     () => "no postgres binary",
   );
   if (!/\(PostgreSQL\) 17\./.test(version)) {
-    throw new Error(`Disposable PostgreSQL 17 needed in ${binDir}, found ${version}. ${PG_SETUP_FIX}`);
+    throw new Error(`Disposable PostgreSQL 17 needed in ${binDir}, found ${version}.`);
   }
 }
 
@@ -125,7 +125,9 @@ export async function startDisposablePostgres({
   signal,
 } = {}) {
   const bin = (name) => join(binDir, name);
-  await requirePostgres17(binDir);
+  await requirePostgres17(binDir).catch((error) => {
+    throw new Error(`${error.message} ${PG_SETUP_FIX}`);
+  });
   const directory = fixedDirectory ?? (await mkdtemp(join(tmpdir(), prefix)));
   if (fixedDirectory) await mkdir(fixedDirectory);
   const data = join(directory, "data");
