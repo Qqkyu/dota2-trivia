@@ -380,12 +380,6 @@ export async function cleanupDatabase(sql, options = {}) {
     const steamNonces = await transaction`DELETE FROM queue_arcade_steam_nonces WHERE expires_at <= ${now}`;
     const reporters =
       await transaction`DELETE FROM queue_arcade_question_reporters WHERE submitted_at < ${reportersBefore}`;
-    await transaction`
-      UPDATE queue_arcade_alpha_sessions
-      SET user_id = NULL, visitor_hash = session_hash
-      WHERE user_id IS NOT NULL OR visitor_hash <> session_hash
-    `;
-    await transaction`DELETE FROM queue_arcade_alpha_round_events WHERE left(round_id, 3) <> 'r1_'`;
     return {
       dryRun,
       rounds: rounds.count,
