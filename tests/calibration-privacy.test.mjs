@@ -103,4 +103,11 @@ describe("public calibration", () => {
     const eyebrows = new Set(spellLinks(await read("easyFirst")).map((record) => record.eyebrow));
     expect([...eyebrows]).toEqual(["Spell Link"]);
   });
+
+  it("omits unused recommendation strings from calibration signals", async () => {
+    const reviewer = await read("easyFirst", { steamId: REVIEWER });
+    const guest = await read("easyFirst");
+    expect(reviewer.records.every((record) => !("recommendation" in record.signal))).toBe(true);
+    expect(guest.records.every((record) => !("recommendation" in record.signal))).toBe(true);
+  });
 });

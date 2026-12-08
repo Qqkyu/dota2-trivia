@@ -23,6 +23,23 @@ describe("calibrationSignal", () => {
     expect(reviewed).toMatchObject({ status: "reported", label: "Review reports", reportTotal: 3 });
     expect(reportTotal({ ...noReports, unclear: 3 })).toBe(3);
   });
+
+  it("omits raw English recommendation strings in favor of advice keys", () => {
+    const signals = [
+      signal(2, 19, 19),
+      signal(2, 20, 20),
+      signal(3, 20, 20),
+      signal(2, 20, 4),
+      signal(1, 20, 4),
+      signal(2, 20, 12),
+      signal(3, 0, 0, { ...noReports, ambiguous: 1 }),
+      signal(3, 30, 18, { ...noReports, ambiguous: 2, incorrect: 1 }),
+    ];
+    for (const entry of signals) {
+      expect(entry).not.toHaveProperty("recommendation");
+      expect(entry.adviceKey).toMatch(/^calibration\.advice\./);
+    }
+  });
 });
 
 describe("publicAnswersOpen", () => {
