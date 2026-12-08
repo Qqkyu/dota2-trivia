@@ -30,9 +30,6 @@ export function calibrationSignal(input) {
     return {
       status: "reported",
       label: reviewReady ? "Review reports" : "Watch reports",
-      recommendation: reviewReady
-        ? `${reports} independent reports—inspect the answer and wording.`
-        : `Wait for ${CALIBRATION_REVIEW_REPORTS} independent reports before escalating.`,
       adviceKey: reviewReady ? "calibration.advice.reviewReports" : "calibration.advice.waitReports",
       adviceVars: { count: reviewReady ? reports : CALIBRATION_REVIEW_REPORTS },
       accuracy,
@@ -48,7 +45,6 @@ export function calibrationSignal(input) {
     return {
       status: "collecting",
       label: "Collecting",
-      recommendation: `${CALIBRATION_MIN_SAMPLE - total} more answers before calibration.`,
       adviceKey: "calibration.advice.collecting",
       adviceVars: { count: CALIBRATION_MIN_SAMPLE - total },
       accuracy,
@@ -64,8 +60,6 @@ export function calibrationSignal(input) {
     return {
       status: "too-easy",
       label: "Too easy",
-      recommendation:
-        input.difficulty === 3 ? "Keep the tier; make the content or distractors harder." : "Consider a higher tier.",
       adviceKey: input.difficulty === 3 ? "calibration.advice.harderContent" : "calibration.advice.higherTier",
       accuracy,
       sampleReady,
@@ -80,8 +74,6 @@ export function calibrationSignal(input) {
     return {
       status: "too-hard",
       label: "Too hard",
-      recommendation:
-        input.difficulty === 1 ? "Review clarity or correctness before changing the tier." : "Consider a lower tier.",
       adviceKey: input.difficulty === 1 ? "calibration.advice.reviewClarity" : "calibration.advice.lowerTier",
       accuracy,
       sampleReady,
@@ -95,7 +87,6 @@ export function calibrationSignal(input) {
   return {
     status: "on-target",
     label: "On target",
-    recommendation: "Observed accuracy fits this tier.",
     adviceKey: "calibration.advice.fits",
     accuracy,
     sampleReady,

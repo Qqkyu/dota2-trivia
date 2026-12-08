@@ -33,7 +33,6 @@ export interface ReportCounts {
 export interface CalibrationSignal {
   status: CalibrationStatus;
   label: string;
-  recommendation: string;
   adviceKey: MessageKey;
   adviceVars?: MessageVars;
   accuracy: number | null;

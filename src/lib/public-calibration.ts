@@ -10,7 +10,6 @@ import type { QuestionKind, RoundGame, TriviaCategory, TriviaQuestion } from "@/
 interface PublicCalibrationSignal {
   status: "collecting" | "reported";
   label: string;
-  recommendation: string;
   adviceKey: MessageKey;
   adviceVars?: MessageVars;
   accuracy: null;
@@ -57,7 +56,6 @@ function publicSignal(record: CalibrationRecord): PublicCalibrationSignal {
   return {
     status: reported ? "reported" : "collecting",
     label: reported ? signal.label : "Collecting",
-    recommendation: reported ? signal.recommendation : "Collect more answers before calibration.",
     adviceKey: reported ? signal.adviceKey : "calibration.advice.collectMore",
     adviceVars: reported ? signal.adviceVars : undefined,
     accuracy: null,
