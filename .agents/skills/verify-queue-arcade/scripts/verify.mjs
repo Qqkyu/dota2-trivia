@@ -124,6 +124,16 @@ function alive(pid) {
   }
 }
 
+function groupAlive(pgid) {
+  if (!Number.isInteger(pgid) || pgid <= 1) return false;
+  try {
+    process.kill(-pgid, 0);
+    return true;
+  } catch (error) {
+    return error.code === "EPERM";
+  }
+}
+
 function freePort() {
   return new Promise((resolve, reject) => {
     const server = createServer();
@@ -164,19 +174,18 @@ function processGroup(pid) {
   }
 }
 
-async function stopGroup(pid) {
-  if (!alive(pid)) return;
+async function signalGroup(pgid, signal) {
   try {
-    process.kill(-pid, "SIGTERM");
-  } catch {
-    return;
-  }
-  for (let waited = 0; waited < 5_000 && alive(pid); waited += 100) await delay(100);
-  if (alive(pid)) {
-    try {
-      process.kill(-pid, "SIGKILL");
-    } catch {}
-  }
+    process.kill(-pgid, signal);
+  } catch {}
+  for (let waited = 0; waited < 5_000 && groupAlive(pgid); waited += 100) await delay(100);
+}
+
+async function stopGroup(pgid) {
+  if (!groupAlive(pgid)) return;
+  await signalGroup(pgid, "SIGTERM");
+  if (groupAlive(pgid)) await signalGroup(pgid, "SIGKILL");
+  if (groupAlive(pgid)) throw new Error(`process group ${pgid} is still running after SIGKILL.`);
 }
 
 const runDir = (run) => path.join(RUN_ROOT, `${RUN_PREFIX}${run}`);
@@ -226,7 +235,7 @@ function liveRunsUsingBuild(except) {
   return allRuns()
     .filter((run) => run !== except)
     .map(readState)
-    .filter((state) => alive(state.server?.pid));
+    .filter((state) => groupAlive(state.server?.pid));
 }
 
 async function build(run, fingerprint) {
@@ -330,7 +339,7 @@ async function launch(flags) {
     closeSync(out);
 
     const deadline = Date.now() + 90_000;
-    while (Date.now() < deadline && alive(server.pid)) {
+    while (Date.now() < deadline && groupAlive(server.pid)) {
       const left = () => Math.max(1, deadline - Date.now());
       const health = await fetchJson(`${url}/api/health`, Math.min(3_000, left()));
       const play =
@@ -346,15 +355,18 @@ async function launch(flags) {
   } catch (error) {
     problem = `${error.message.split("\n").slice(0, 6).join("\n")}\nThen run: verify.mjs cleanup --run ${run}`;
   }
-  await stopGroup(server?.pid);
-  await postgres?.stop();
+  try {
+    await stopGroup(server?.pid);
+  } finally {
+    await postgres?.stop();
+  }
   fail(problem);
 }
 
 async function doctor(flags) {
   const state = readState(selectRun(flags));
   const checks = {};
-  checks.serverProcess = alive(state.server.pid);
+  checks.serverProcess = groupAlive(state.server.pid);
   const listeners = listenerPids(state.port);
   checks.portOwnedByRun = listeners.length > 0 && listeners.every((pid) => processGroup(pid) === state.server.pid);
   const health = await fetchJson(`${state.url}/api/health`);
@@ -401,7 +413,7 @@ function runs() {
       return {
         run,
         url: state.url,
-        alive: alive(state.server?.pid),
+        alive: groupAlive(state.server?.pid),
         startedAt: state.startedAt,
         evidenceDir: state.evidenceDir,
       };
