@@ -47,7 +47,7 @@ Preconditions:
 - The estimate slider moves only by keyboard here. Each `press` takes about a second, so move with `PageDown` or `PageUp` first, then with the arrow keys.
 - After a finish, the lobby link is no longer named `Play today's daily`. Use `--css '[data-testid=daily-start]'`.
 - The daily number `#<n>` comes from the browser's local date (day 1 is 2026-11-27). The run's Chrome uses the Mac's time zone, so `#<n>` can differ from the UTC date near midnight. The server accepts any day that is open somewhere from UTC-12 to UTC+14.
-- A reload during a reveal skips that reveal and opens the next round. Reload only while a round is being answered.
+- A reload during a reveal skips that reveal and opens the next round. After the sixth round it opens the finished screen. Reload only while a round is being answered.
 - The finish is stored in the browser's `localStorage`, so each player can finish a day once. The server counts every finish it gets. Use a fresh player to replay.
 - The first four slots each have two clues. After both are open, the worth is 1 and there is no clue button.
 - While the sound plays, `Play sound` is named `Playing…`. A second click on `Play sound` then finds nothing, so answer instead of replaying.

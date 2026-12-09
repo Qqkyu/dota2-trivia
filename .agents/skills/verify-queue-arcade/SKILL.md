@@ -73,7 +73,7 @@ Locators, in order of preference:
 
 Do not use coordinates or DOM position. Add `--nth I` only when several equal controls are expected, such as four answer cards.
 
-Rounds run on a server clock: 15 seconds to answer, then a 7 second reveal. Act inside one phase, and wait for the next phase with `wait --phase` instead of a fixed sleep. Which format comes next is set by the server, so a journey that needs one format waits for it (see `features/public-room.md`).
+Rounds run on a 22 second server clock: 15 seconds to answer, then a 7 second reveal. On screen the answering phase holds at `00` for about one more second, so the reveal shows for about 6 seconds. Act inside one phase, and wait for the next phase with `wait --phase` instead of a fixed sleep. Which format comes next is set by the server, so a journey that needs one format waits for it (see `features/public-room.md`).
 
 ## Evidence
 
