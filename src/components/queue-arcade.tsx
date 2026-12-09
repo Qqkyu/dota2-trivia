@@ -105,6 +105,8 @@ export function QueueArcade({
     partyInviteCode,
     setPartyInviteCode,
     privateCodeRef,
+    partyPanelEpoch,
+    enterParty,
     partyMode,
     partyNotice,
     endParty,
@@ -218,7 +220,7 @@ export function QueueArcade({
 
       {(phase === "lobby" || (phase === "waiting" && entryWaitMode === "silent")) && partyMode ? (
         <PrivateRoomPanel
-          key={activePrivateCode || "setup"}
+          key={`${activePrivateCode || "setup"}:${partyPanelEpoch}`}
           gameOptions={LIVE_ROUND_GAMES.map((game) => ({
             id: game,
             label: t(ROUND_GAME_LABEL_KEYS[game as keyof typeof ROUND_GAME_LABEL_KEYS]),
@@ -228,6 +230,7 @@ export function QueueArcade({
           displayName={account?.authenticated ? account.profile.user.displayName : ""}
           initialCode={activePrivateCode || partyInviteCode || undefined}
           playActive={false}
+          onEntered={enterParty}
           onWaitingChange={handlePartyWaiting}
           onEnded={endParty}
           notice={partyNotice}

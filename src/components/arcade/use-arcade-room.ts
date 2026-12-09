@@ -160,6 +160,13 @@ export function useArcadeRoom({
 
   const privateCodeRef = useRef(roomCode ?? "");
 
+  const [partyPanelEpoch, setPartyPanelEpoch] = useState(0);
+
+  const enterParty = useCallback((code: string) => {
+    privateCodeRef.current = code;
+    window.history.pushState({ queueArcadeView: "play", privateRoom: code }, "", `/play?room=${code}`);
+  }, []);
+
   const partyMode = partyOpen || privateWaiting;
 
   const roundIndexRef = useRef(0);
@@ -1148,6 +1155,7 @@ export function useArcadeRoom({
       }
       if (view === "party") {
         returnToLobby("none");
+        setPartyPanelEpoch((epoch) => epoch + 1);
         setPartyOpen(true);
         setPrivateWaiting(false);
         privateCodeRef.current = "";
@@ -1232,6 +1240,8 @@ export function useArcadeRoom({
     partyInviteCode,
     setPartyInviteCode,
     privateCodeRef,
+    partyPanelEpoch,
+    enterParty,
     partyMode,
     partyNotice,
     endParty,
