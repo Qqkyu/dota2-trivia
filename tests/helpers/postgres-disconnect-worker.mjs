@@ -1,10 +1,7 @@
 import assert from "node:assert/strict";
 import { once } from "node:events";
 import { createConnection } from "node:net";
-import { createRequire } from "node:module";
-import postgresEsm from "postgres";
-
-const postgres = process.env.POSTGRES_MODULE === "cjs" ? createRequire(import.meta.url)("postgres") : postgresEsm;
+import postgres from "postgres";
 
 const databaseUrl = process.env.TEST_DATABASE_URL;
 assert(databaseUrl, "TEST_DATABASE_URL is required");

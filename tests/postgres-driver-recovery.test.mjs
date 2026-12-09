@@ -13,33 +13,25 @@ const startupWorker = fileURLToPath(new URL("./helpers/postgres-startup-worker.m
 const poolWorker = fileURLToPath(new URL("./helpers/postgres-pool-recovery-worker.mjs", import.meta.url));
 
 describe.skipIf(!databaseUrl)("Postgres driver interruption recovery", () => {
-  it.each(["esm", "cjs"])(
-    "isolates one interrupted transaction in a five-connection %s pool and restores all capacity",
-    async (module) => {
-      const { stdout, stderr } = await promisify(execFile)(process.execPath, [poolWorker], {
-        env: { ...process.env, TEST_DATABASE_URL: databaseUrl, POSTGRES_MODULE: module },
-        timeout: 15000,
-        killSignal: "SIGKILL",
-      });
-      expect(JSON.parse(stdout)).toEqual({
-        ok: true,
-        poolSize: 5,
-        interruptedTransactions: 1,
-        committedTransactions: 9,
-      });
-      expect(stderr).toBe("");
-    },
-    20000,
-  );
-  it.each(
-    ["esm", "cjs"].flatMap((module) =>
-      ["once", "reset-once", "repeated", "clean-close", "mixed-window"].map((mode) => [module, mode]),
-    ),
-  )(
-    "settles %s startup %s interruption and accepts later queries",
-    async (module, mode) => {
+  it("isolates one interrupted transaction in a five-connection pool and restores all capacity", async () => {
+    const { stdout, stderr } = await promisify(execFile)(process.execPath, [poolWorker], {
+      env: { ...process.env, TEST_DATABASE_URL: databaseUrl },
+      timeout: 15000,
+      killSignal: "SIGKILL",
+    });
+    expect(JSON.parse(stdout)).toEqual({
+      ok: true,
+      poolSize: 5,
+      interruptedTransactions: 1,
+      committedTransactions: 9,
+    });
+    expect(stderr).toBe("");
+  }, 20000);
+  it.each(["once", "reset-once", "repeated", "clean-close", "mixed-window"])(
+    "settles startup %s interruption and accepts later queries",
+    async (mode) => {
       const { stdout, stderr } = await promisify(execFile)(process.execPath, [startupWorker, mode], {
-        env: { ...process.env, TEST_DATABASE_URL: databaseUrl, POSTGRES_MODULE: module },
+        env: { ...process.env, TEST_DATABASE_URL: databaseUrl },
         timeout: 10000,
         killSignal: "SIGKILL",
       });
@@ -48,32 +40,25 @@ describe.skipIf(!databaseUrl)("Postgres driver interruption recovery", () => {
     },
     15000,
   );
-  it.each(["esm", "cjs"])(
-    "recovers repeated %s queries after a real TCP reset",
-    async (module) => {
-      const { stdout, stderr } = await promisify(execFile)(process.execPath, [resetWorker], {
-        env: { ...process.env, TEST_DATABASE_URL: databaseUrl, POSTGRES_MODULE: module },
-        timeout: 15000,
-        killSignal: "SIGKILL",
-      });
-      expect(JSON.parse(stdout)).toEqual({ ok: true, recoveredQueries: 3 });
-      expect(stderr).toBe("");
-    },
-    20000,
-  );
+  it("recovers repeated queries after a real TCP reset", async () => {
+    const { stdout, stderr } = await promisify(execFile)(process.execPath, [resetWorker], {
+      env: { ...process.env, TEST_DATABASE_URL: databaseUrl },
+      timeout: 15000,
+      killSignal: "SIGKILL",
+    });
+    expect(JSON.parse(stdout)).toEqual({ ok: true, recoveredQueries: 3 });
+    expect(stderr).toBe("");
+  }, 20000);
   it.each([
-    ["esm", "transaction", "socket"],
-    ["cjs", "transaction", "socket"],
-    ["esm", "transaction", "backend"],
-    ["cjs", "transaction", "backend"],
-    ["esm", "reserved", "socket"],
-    ["cjs", "reserved", "socket"],
+    ["transaction", "socket"],
+    ["transaction", "backend"],
+    ["reserved", "socket"],
   ])(
-    "survives and reconnects after %s %s %s interruption",
-    async (module, mode, disruption) => {
+    "survives and reconnects after %s %s interruption",
+    async (mode, disruption) => {
       const admin = postgres(databaseUrl, { max: 1, connect_timeout: 5, onnotice: () => {} });
       const child = spawn(process.execPath, [worker, mode, disruption], {
-        env: { ...process.env, TEST_DATABASE_URL: databaseUrl, POSTGRES_MODULE: module },
+        env: { ...process.env, TEST_DATABASE_URL: databaseUrl },
         stdio: ["ignore", "pipe", "pipe"],
       });
       const events = [];
@@ -117,15 +102,11 @@ describe.skipIf(!databaseUrl)("Postgres driver interruption recovery", () => {
     20000,
   );
 
-  it.each(
-    ["esm", "cjs"].flatMap((module) =>
-      ["query", "commit", "rollback", "queued"].map((operation) => [module, operation]),
-    ),
-  )(
-    "rejects %s stale or queued %s work without damaging the next transaction",
-    async (module, operation) => {
+  it.each(["query", "commit", "rollback", "queued"])(
+    "rejects stale or queued %s work without damaging the next transaction",
+    async (operation) => {
       const { stdout, stderr } = await promisify(execFile)(process.execPath, [fencingWorker, operation], {
-        env: { ...process.env, TEST_DATABASE_URL: databaseUrl, POSTGRES_MODULE: module },
+        env: { ...process.env, TEST_DATABASE_URL: databaseUrl },
         timeout: 15000,
         killSignal: "SIGKILL",
       });

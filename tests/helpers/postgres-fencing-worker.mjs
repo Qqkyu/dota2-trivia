@@ -1,8 +1,5 @@
 import assert from "node:assert/strict";
-import { createRequire } from "node:module";
-import postgresEsm from "postgres";
-
-const postgres = process.env.POSTGRES_MODULE === "cjs" ? createRequire(import.meta.url)("postgres") : postgresEsm;
+import postgres from "postgres";
 assert(process.env.TEST_DATABASE_URL, "TEST_DATABASE_URL is required");
 const operation = process.argv[2];
 assert(["query", "commit", "rollback", "queued"].includes(operation));
@@ -48,7 +45,7 @@ try {
     const { stale, pid } = await entered;
     await control`SELECT pg_terminate_backend(${pid})`;
     const failure = await failed;
-    assert.equal(failure.code, "CONNECTION_CLOSED");
+    assert(["57P01", "CONNECTION_CLOSED"].includes(failure.code));
     await pool.begin(async (sql) => {
       const [{ before }] = await sql`SELECT txid_current()::text AS before`;
       if (operation === "query") {

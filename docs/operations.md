@@ -89,10 +89,6 @@ script change, and never run `--record-review` in CI.
 Run `pnpm check:headers` against the built local server. All pages render dynamically so the
 script nonce and public social origin come from the running deployment.
 
-The Next ESLint plugin's directory matcher uses a scoped `tinyglobby` override and pinned patch
-in `patches/` (`tests/eslint-glob-compatibility.test.mjs`). Review the override and patch
-together when updating the plugin.
-
 ## Deploys without disruption
 
 Deploy with:
