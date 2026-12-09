@@ -1,11 +1,12 @@
 # Profile and privacy
 
-A guest's profile at `/profile` explains what a Steam connection adds and offers `Sign in with Steam`. The privacy page at `/privacy` says who runs the site, what stays in the browser and what the server stores. The Question stats page at `/calibration` shows answer counts and player reports for every question. A guest does not see accuracy. Steam sign-in itself leaves the site, so a run can verify only the first step.
+A guest's profile at `/profile` explains what a Steam connection adds and offers `Sign in with Steam`. The privacy page at `/privacy` says who runs the site, what stays in the browser and what the server stores. The Question stats page at `/calibration` shows answer counts and player reports for every question. A guest does not see accuracy: every row reads `—` for accuracy and `0 correct`. Steam sign-in itself leaves the site, so a run can verify only the first step.
 
 ## Sub-features
 
 - `profile-guest` shows the guest profile with the Steam sign-in link.
 - `profile-steam-entry` starts Steam sign-in and stops at the redirect to Steam.
+- `profile-steam-error` shows an alert when Steam sign-in fails.
 - `privacy-page` shows the privacy sections.
 - `question-stats` shows the answer and report counts, with filters.
 
@@ -24,8 +25,9 @@ Preconditions:
 
 - **Guest profile.** Run `$V open / --player prof1` and `$V click --player prof1 --role link --name "Profile"`. `state` shows the URL `/profile`. `<main>` has `data-authenticated="false"`, the heading is `Keep your streak.`, and the link `Sign in with Steam` exists.
 - **Steam entry.** Read where the link goes without leaving the site. Run `$V eval --player prof1 "document.querySelector('[data-testid=steam-sign-in]').href"`. The value is `<run url>/api/auth/steam?returnTo=%2Fprofile`. Then run `curl -s -o /dev/null -w '%{http_code} %{redirect_url}\n' '<that URL>'`. Expect a redirect to `https://steamcommunity.com/openid/login`.
+- **Steam error.** Open the callback without a valid Steam answer. Run `$V open "/api/auth/steam/callback?openid.mode=id_res" --player prof1`. The URL becomes `/profile?authError=steam`, and the alert reads `Steam couldn’t verify that sign-in. Nothing was connected.`
 - **Privacy.** Run `$V click --player prof1 --role link --name "Privacy"`. The headings include `Privacy, without fog.`, `Who is responsible`, `What stays in your browser` and `What the server stores`. Take the proof now, before the next step leaves the page: `$V aria --player prof1 --out profile/privacy.aria.txt` and `$V shot --player prof1 --out profile/privacy.png --full`.
-- **Question stats.** Run `$V open / --player prof1` and `$V click --player prof1 --role link --name "Question stats"`. The URL is `/calibration`, `<main>` has `data-testid="calibration-dashboard"`, and the heading is `Question calibration`. The region `Calibration overview` counts the answers and reports this run made. Choose `Reported` in the group `Calibration filter`. The list shows each question that a player reported, for example after the report step in `public-room.md`.
+- **Question stats.** Run `$V open / --player prof1` and `$V click --player prof1 --role link --name "Question stats"`. The URL is `/calibration`, `<main>` has `data-testid="calibration-dashboard"`, and the heading is `Question calibration`. The region `Calibration overview` counts the answers and reports this run made. Choose `Reported` in the group `Calibration filter`. The list shows each question that a player reported, for example after the report step in `public-room.md`. Each row reads `Reported`, the count and reason (for example `1 · Unclear`) and `Open review`.
 - **Proof.** Keep the privacy snapshot and screenshot, and run `$V aria --player prof1 --out profile/calibration.aria.txt` on Question stats.
 
 ## Gotchas

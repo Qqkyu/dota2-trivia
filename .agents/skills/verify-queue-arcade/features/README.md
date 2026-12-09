@@ -14,7 +14,7 @@ This folder is the maintained source for verifying what a player can do in Queue
 
 - Start each recipe from a fresh player (a new `--player` name) unless the recipe says otherwise.
 - Use English accessible names with `--role` and `--name`. Use `data-testid` and `data-*` attributes through `--css` only where the feature file names them.
-- The public room runs on the server clock: 15 s to answer, then a 7 s reveal. Wait for a phase with `wait --phase`. Do not sleep for a fixed time.
+- The public room runs on the server clock: 15 s to answer, then a 7 s reveal. On screen, answering holds at `00` for about 1 s more, and the reveal shows for about 6 s. Wait for a phase with `wait --phase`. Do not sleep for a fixed time.
 - The server picks the next round format. A recipe that needs one format waits for it and says how.
 - Answer keys: `A` to `D` or `1` to `4` pick an answer in a four-choice round.
 
@@ -40,7 +40,7 @@ Keep implementation details out. Name only player paths, stable handles, require
 ## Features
 
 - [Lobby and settings](./lobby.md): the three entry points, the live-room card, mute, volume and language.
-- [Public room](./public-room.md): join, answer, lock, reveal, crowd split, report a question, leave, and recovery after a stalled request or a frozen tab.
+- [Public room](./public-room.md): join, answer, lock, reveal, crowd split, the gold shop, report a question, leave, and recovery after a stalled request or a frozen tab.
 - [Queue Daily](./daily.md): six rounds, clues, reveals, the share text, the day streak and a reload.
 - [Party](./party.md): create, invite by link, rename, chat, start, play and leave, with two players.
 - [Profile and privacy](./profile-privacy.md): the guest profile, the Steam sign-in entry, the privacy page and the Question stats page.
