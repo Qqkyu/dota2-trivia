@@ -272,6 +272,7 @@ export function PrivateRoomPanel({
   initialRoom = null,
   playActive,
   onStarted,
+  onEntered,
   onWaitingChange,
   onClose,
   onEnded,
@@ -285,6 +286,7 @@ export function PrivateRoomPanel({
   initialRoom?: PrivateRoomView | null;
   playActive: boolean;
   onStarted: (code: string, room: PrivateRoomView) => void;
+  onEntered?: (code: string) => void;
   onWaitingChange?: (waiting: boolean) => void;
   onClose?: () => void;
   onEnded?: () => void;
@@ -633,7 +635,7 @@ export function PrivateRoomPanel({
 
   const goToRoom = (payload: PrivateRoomPayload, code: string) => {
     applyPayload(payload);
-    window.history.pushState({ queueArcadeView: "play", privateRoom: code }, "", `/play?room=${code}`);
+    onEntered?.(code);
   };
 
   const joinRoom = async () => {

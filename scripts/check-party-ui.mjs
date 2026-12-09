@@ -955,12 +955,58 @@ async function checkPartyEnded() {
   }
 }
 
+async function checkBackLeavesWaitLobby() {
+  const { page } = await browser.newPage({ viewport: { width: 1400, height: 1000 }, isolated: true });
+  const hostId = `back-host-${randomUUID()}`;
+  const code = `B${Date.now().toString(36).slice(-6).toUpperCase()}`;
+  const hostRoster = async () => {
+    const { status, body } = await post("/api/private-rooms", { action: "touch", code, playerId: hostId });
+    if (status !== 200) throw new Error(`Back from wait lobby: host touch failed (${status}).`);
+    return (body.privateRoom?.players ?? []).length;
+  };
+  try {
+    if (
+      (await post("/api/private-rooms", { playerId: hostId, code, name: "Host", games: ["trivia"] })).status !== 200
+    ) {
+      throw new Error("Back from wait lobby: could not create party.");
+    }
+    await page.goto(`${appUrl}/party`);
+    await page.waitFor(`document.querySelector("main")?.dataset.clientReady === "true"`);
+    await clickTestId(page, "private-room-choose-join");
+    await page.waitFor(`document.querySelector('[data-testid="private-room-setup"]')?.dataset.path === "join"`);
+    await fillTestId(page, "private-room-join-code", code);
+    await clickTestId(page, "private-room-join");
+    await page.waitFor(`Boolean(document.querySelector('[data-testid="private-room-wait"]'))`, 8_000);
+    if ((await hostRoster()) !== 2) throw new Error("Back from wait lobby: guest never joined.");
+
+    await page.evaluate("history.back()");
+    await page.waitFor(
+      `location.pathname === "/party" && document.querySelector('[data-testid="private-room-setup"]')?.dataset.path === "choose" && !document.querySelector('[data-testid="private-room-wait"]')`,
+      5_000,
+    );
+    const leftBy = Date.now() + 5_000;
+    while ((await hostRoster()) !== 1) {
+      if (Date.now() > leftBy) throw new Error("Back from wait lobby kept the guest in the party.");
+      await pause(200);
+    }
+    const stayUntil = Date.now() + PRIVATE_ROOM_POLL_MS * 3;
+    while (Date.now() < stayUntil) {
+      if ((await hostRoster()) !== 1) throw new Error("Back from wait lobby: guest rejoined the party.");
+      await pause(200);
+    }
+    console.log("Validated Back from the party wait lobby leaves the party.");
+  } finally {
+    await page.close();
+  }
+}
+
 try {
   await checkPreviewsAndActivePlay();
   await checkLobbyNamesChatAndHandoff();
   await checkCrossProfileNickSync();
   await checkPartyCrowd();
   await checkPartyEnded();
+  await checkBackLeavesWaitLobby();
 } finally {
   await browser.close();
 }
