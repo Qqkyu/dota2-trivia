@@ -1,10 +1,7 @@
 import assert from "node:assert/strict";
 import net from "node:net";
 import { once } from "node:events";
-import { createRequire } from "node:module";
-import postgresEsm from "postgres";
-
-const postgres = process.env.POSTGRES_MODULE === "cjs" ? createRequire(import.meta.url)("postgres") : postgresEsm;
+import postgres from "postgres";
 assert(process.env.TEST_DATABASE_URL, "TEST_DATABASE_URL is required");
 const target = new URL(process.env.TEST_DATABASE_URL);
 assert(["127.0.0.1", "localhost", "[::1]"].includes(target.hostname), "Use a disposable loopback database");

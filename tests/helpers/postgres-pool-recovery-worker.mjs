@@ -1,9 +1,6 @@
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
-import { createRequire } from "node:module";
-import postgresEsm from "postgres";
-
-const postgres = process.env.POSTGRES_MODULE === "cjs" ? createRequire(import.meta.url)("postgres") : postgresEsm;
+import postgres from "postgres";
 assert(process.env.TEST_DATABASE_URL, "TEST_DATABASE_URL is required");
 const target = new URL(process.env.TEST_DATABASE_URL);
 assert(["postgres:", "postgresql:"].includes(target.protocol), "Use an explicit Postgres database URL");
