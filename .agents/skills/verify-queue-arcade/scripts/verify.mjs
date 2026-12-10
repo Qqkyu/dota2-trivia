@@ -10,6 +10,7 @@ import {
   readdirSync,
   readFileSync,
   realpathSync,
+  renameSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
@@ -222,8 +223,31 @@ function selectRun(flags) {
 }
 
 const readState = (run) => JSON.parse(readFileSync(statePath(run), "utf8"));
-const writeState = (state) =>
-  writeFileSync(statePath(state.run), `${JSON.stringify(state, null, 2)}\n`, { mode: 0o600 });
+function writeState(state) {
+  const temporary = `${statePath(state.run)}.${process.pid}`;
+  writeFileSync(temporary, `${JSON.stringify(state, null, 2)}\n`, { mode: 0o600 });
+  renameSync(temporary, statePath(state.run));
+}
+
+async function addPlayer(run, name, player) {
+  const lock = `${statePath(run)}.lock`;
+  for (let waited = 0; ; waited += 20) {
+    try {
+      mkdirSync(lock);
+      break;
+    } catch (error) {
+      if (error.code !== "EEXIST" || waited >= 5_000) throw error;
+      await delay(20);
+    }
+  }
+  try {
+    const current = readState(run);
+    current.players[name] = player;
+    writeState(current);
+  } finally {
+    rmSync(lock, { recursive: true, force: true });
+  }
+}
 
 function builtFingerprint() {
   const file = path.join(REPO, DIST_DIR, "verify-fingerprint");
@@ -490,7 +514,7 @@ async function startPlayer(state, name, size, lang) {
   for (let waited = 0; waited < 15_000; waited += 100) {
     if ((await fetchJson(`http://127.0.0.1:${port}/json/version`, 1_000)).status === 200) {
       state.players[name] = { pid: chrome.pid, port, size: [width, height], lang };
-      writeState(state);
+      await addPlayer(state.run, name, state.players[name]);
       return;
     }
     await delay(100);
