@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-import { spawn } from "node:child_process";
-import { randomBytes, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { createServer } from "node:net";
 import { startDisposablePostgres } from "./lib/disposable-postgres.mjs";
+import { spawnLocalProductionApp } from "./lib/local-production-app.mjs";
 
 const appUrl = (process.env.APP_URL ?? "http://localhost:3000").replace(/\/$/, "");
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -38,21 +38,12 @@ async function startServer(liveOrigin) {
   }
   const port = await freePort();
   const output = [];
-  const child = spawn(process.execPath, ["scripts/start-production.mjs", "-H", "127.0.0.1", "-p", String(port)], {
+  const child = spawnLocalProductionApp({
+    port,
+    databaseUrl,
+    appUrl: liveOrigin,
+    env: { ARCADE_DEPLOY_HANDOFF: "on" },
     stdio: ["ignore", "pipe", "inherit"],
-    env: {
-      ...process.env,
-      PORT: String(port),
-      HOSTNAME: "127.0.0.1",
-      DATABASE_URL: databaseUrl,
-      ARCADE_APP_URL: liveOrigin,
-      ARCADE_DEPLOY_HANDOFF: "on",
-      ARCADE_DATA_COUNTRIES: "temporary local verification",
-      ARCADE_VOTER_SALT: randomBytes(32).toString("hex"),
-      ARCADE_AUTH_SECRET: randomBytes(32).toString("hex"),
-      ARCADE_TRUST_PROXY: "none",
-      STEAM_WEB_API_KEY: "",
-    },
   });
   child.stdout.on("data", (chunk) => output.push(String(chunk)));
   const server = { url: `http://127.0.0.1:${port}`, child, output };

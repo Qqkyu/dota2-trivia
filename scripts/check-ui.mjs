@@ -2,8 +2,8 @@
 
 import { spawn } from "node:child_process";
 import { createServer } from "node:net";
-import { randomBytes } from "node:crypto";
 import { startDisposablePostgres } from "./lib/disposable-postgres.mjs";
+import { spawnLocalProductionApp } from "./lib/local-production-app.mjs";
 import { assertNativeAudioContainerReady } from "./lib/native-audio-container.mjs";
 
 if (process.platform === "darwin") assertNativeAudioContainerReady();
@@ -68,21 +68,7 @@ if (!(await healthy(appUrl))) {
   }
   const port = await freePort();
   appUrl = `http://127.0.0.1:${port}`;
-  server = spawn(process.execPath, ["scripts/start-production.mjs", "-H", "127.0.0.1", "-p", String(port)], {
-    stdio: ["ignore", "ignore", "inherit"],
-    env: {
-      ...process.env,
-      PORT: String(port),
-      HOSTNAME: "127.0.0.1",
-      DATABASE_URL: databaseUrl,
-      ARCADE_APP_URL: appUrl,
-      ARCADE_DATA_COUNTRIES: "temporary local verification",
-      ARCADE_VOTER_SALT: randomBytes(32).toString("hex"),
-      ARCADE_AUTH_SECRET: randomBytes(32).toString("hex"),
-      ARCADE_TRUST_PROXY: "none",
-      STEAM_WEB_API_KEY: "",
-    },
-  });
+  server = spawnLocalProductionApp({ port, databaseUrl, stdio: ["ignore", "ignore", "inherit"] });
   let startupError = null;
   server.on("error", (error) => {
     startupError = error;

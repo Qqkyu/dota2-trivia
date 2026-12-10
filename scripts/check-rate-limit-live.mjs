@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 
-import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { access } from "node:fs/promises";
 import { createServer } from "node:net";
 import path from "node:path";
 import { startDisposablePostgres } from "./lib/disposable-postgres.mjs";
+import { spawnLocalProductionApp } from "./lib/local-production-app.mjs";
 
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -46,21 +46,7 @@ if (!databaseUrl) {
   databaseUrl = postgres.url;
 }
 const logs = [];
-const server = spawn(process.execPath, ["scripts/start-production.mjs", "-H", "127.0.0.1", "-p", String(port)], {
-  stdio: ["ignore", "pipe", "pipe"],
-  env: {
-    ...process.env,
-    NODE_ENV: "production",
-    PORT: String(port),
-    HOSTNAME: "127.0.0.1",
-    ARCADE_APP_URL: appUrl,
-    ARCADE_DATA_COUNTRIES: "the rate-limit check",
-    ARCADE_VOTER_SALT: "queue-arcade-rate-limit-check-voter-salt",
-    ARCADE_AUTH_SECRET: "queue-arcade-rate-limit-check-auth-secret",
-    DATABASE_URL: databaseUrl,
-    ARCADE_TRUST_PROXY: "none",
-  },
-});
+const server = spawnLocalProductionApp({ port, databaseUrl, stdio: ["ignore", "pipe", "pipe"] });
 let startupError = null;
 server.on("error", (error) => {
   startupError = error;
