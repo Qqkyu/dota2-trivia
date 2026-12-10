@@ -91,7 +91,7 @@ describe("active party creation quotas", () => {
     expect(getPrivateRoom("QUOTA0").hostId).toBe(guestId);
     const blocked = await createParty("OVERFLOW", hostId, "198.51.100.10");
     expect(blocked.status).toBe(429);
-    expect((await blocked.json()).error).toMatch(/player/);
+    expect((await blocked.json()).error).toMatch(/You already have too many active parties/);
     expect((await leaveRoom(post({ code: "QUOTA0", playerId: guestId }))).status).toBe(200);
     expect((await createParty("RELEASED", hostId)).status).toBe(200);
   });
