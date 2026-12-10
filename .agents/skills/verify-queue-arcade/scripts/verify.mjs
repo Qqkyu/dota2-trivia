@@ -21,6 +21,7 @@ import {
   startDisposablePostgres,
   stopDisposablePostgres,
 } from "../../../../scripts/lib/disposable-postgres.mjs";
+import { spawnLocalProductionApp } from "../../../../scripts/lib/local-production-app.mjs";
 
 const { chromium } = await import("playwright").catch(() =>
   fail("playwright is not installed. Run pnpm install in the repository root, then try again."),
@@ -309,24 +310,13 @@ async function launch(flags) {
     const port = await freePort();
     const url = `http://127.0.0.1:${port}`;
     const out = openSync(serverLog, "a");
-    server = spawn(process.execPath, ["scripts/start-production.mjs", "-H", "127.0.0.1", "-p", String(port)], {
-      cwd: REPO,
+    server = spawnLocalProductionApp({
+      port,
+      databaseUrl: postgres.url,
+      voterSalt,
+      env: { QUEUE_ARCADE_DIST_DIR: DIST_DIR },
       detached: true,
       stdio: ["ignore", out, out],
-      env: {
-        ...process.env,
-        QUEUE_ARCADE_DIST_DIR: DIST_DIR,
-        NEXT_TELEMETRY_DISABLED: "1",
-        PORT: String(port),
-        HOSTNAME: "127.0.0.1",
-        DATABASE_URL: postgres.url,
-        ARCADE_APP_URL: url,
-        ARCADE_DATA_COUNTRIES: "temporary local verification",
-        ARCADE_VOTER_SALT: voterSalt,
-        ARCADE_AUTH_SECRET: randomBytes(32).toString("hex"),
-        ARCADE_TRUST_PROXY: "none",
-        STEAM_WEB_API_KEY: "",
-      },
     });
     Object.assign(state, {
       url,
