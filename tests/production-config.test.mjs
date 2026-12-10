@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { assertProductionConfig, validateProductionConfig } from "../src/lib/production-config.mjs";
@@ -145,4 +145,20 @@ it("documents only environment variables that the app, scripts, or Dockerfile re
   const declared = [...new Set([...envExampleVars, ...renderVars])];
   const unused = declared.filter((name) => !sources.some((text) => text.includes(name)));
   expect(unused).toEqual([]);
+});
+
+it("copies only build-context paths that exist into the container image", () => {
+  const root = process.cwd();
+  const missing = readFileSync(path.join(root, "Dockerfile"), "utf8")
+    .split(/\r?\n/)
+    .filter((line) => /^COPY\s/.test(line) && !/\s--from=/.test(line))
+    .flatMap((line) =>
+      line
+        .split(/\s+/)
+        .slice(1)
+        .filter((word) => !word.startsWith("--"))
+        .slice(0, -1),
+    )
+    .filter((source) => !existsSync(path.join(root, source)));
+  expect(missing).toEqual([]);
 });
