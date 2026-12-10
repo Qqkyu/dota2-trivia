@@ -195,7 +195,7 @@ export default async function OpsPage() {
           <div>
             <span>Queue Daily</span>
             <small>
-              Next-day return over 28 days. The share of yesterday&apos;s finishers who finished again today.
+              Next-day return over 28 days. The share of daily completions followed by another completion the next day.
             </small>
           </div>
           <strong data-testid="ops-daily-return">

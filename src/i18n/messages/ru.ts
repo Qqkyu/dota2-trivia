@@ -333,7 +333,7 @@ export const ru: Messages = {
   "lobby.live.publicRoom": "Общая комната",
   "lobby.live.answering": "Сейчас · Приём ответов",
   "lobby.live.reveal": "Сейчас · Результаты",
-  "lobby.live.idle": "Пока не в эфире",
+  "lobby.live.idle": "Статус комнаты",
   "lobby.live.nextRound": "Следующий раунд",
   "lobby.live.connecting": "Подключаемся к комнате…",
   "lobby.live.nextRoundIn": "Следующий раунд через",
@@ -565,7 +565,7 @@ export const ru: Messages = {
   "calibration.busy.body":
     "За последнюю минуту к этой странице поступило слишком много запросов. Попробуй через минуту.",
   "calibration.brand": "Лаборатория калибровки",
-  "calibration.opsLink": "Операции",
+  "calibration.opsLink": "Мониторинг",
   "calibration.backLink": "К играм",
   "calibration.title": "Калибровка вопросов",
   "calibration.intro":
@@ -763,7 +763,7 @@ export const ru: Messages = {
   "crash.app.eyebrow": "Игра прервалась",
   "crash.app.title": "В раунде произошёл сбой.",
   "crash.app.body":
-    "Сохранённые результаты в твоём профиле в безопасности. Попробуй загрузить экран ещё раз или вернись в лобби.",
+    "Сохранённые результаты в твоём профиле в сохранности. Попробуй загрузить экран ещё раз или вернись в лобби.",
   "crash.global.eyebrow": "Сбой в Queue Arcade",
   "crash.global.title": "Что-то сломалось.",
   "crash.global.body":
@@ -786,7 +786,7 @@ export const ru: Messages = {
   "meta.privacy.title": "Конфиденциальность",
   "meta.privacy.description":
     "Что Queue Arcade хранит при игре без аккаунта или после входа через Steam, кто обрабатывает эти данные, где и как долго они хранятся.",
-  "privacy.browser.language": "твой выбор языка, если ты его задал, в файле cookie queue_arcade_lang на 1 год;",
+  "privacy.browser.language": "твой выбор языка, если он задан, в файле cookie queue_arcade_lang на 1 год;",
   "meta.daily.title": "Задание дня",
   "daily.title": "Queue Daily #{number}",
   "daily.intro":

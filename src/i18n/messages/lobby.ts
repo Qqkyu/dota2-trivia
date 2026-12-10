@@ -58,7 +58,7 @@ export const lobby = {
   "lobby.live.publicRoom": "Public room",
   "lobby.live.answering": "Live now · Answering",
   "lobby.live.reveal": "Live now · Showing answers",
-  "lobby.live.idle": "Not live yet",
+  "lobby.live.idle": "Room status",
   "lobby.live.nextRound": "Next round",
   "lobby.live.connecting": "Connecting to the room…",
   "lobby.live.nextRoundIn": "Next round in",
