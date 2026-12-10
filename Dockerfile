@@ -3,7 +3,6 @@ FROM ${NODE_IMAGE} AS dependencies
 WORKDIR /app
 RUN corepack enable
 COPY package.json pnpm-lock.yaml ./
-COPY patches ./patches
 RUN pnpm install --frozen-lockfile
 
 FROM ${NODE_IMAGE} AS builder
