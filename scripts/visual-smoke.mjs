@@ -572,7 +572,7 @@ try {
       label: button.textContent?.trim()
     } : null;
   })(),
-  anonymousPlay: document.body.innerText.includes("Anonymous play stays available"),
+  playWithoutAccount: document.body.innerText.includes("You can still play without an account."),
   brandLeft: document.querySelector('[data-testid="site-home"]')?.getBoundingClientRect().left ?? null,
   headerLeft: document.querySelector("header")?.getBoundingClientRect().left ?? null,
   horizontalOverflow: document.documentElement.scrollWidth > document.documentElement.clientWidth
@@ -708,7 +708,7 @@ try {
   heading: document.querySelector("h1")?.innerText,
   optionalSteam: document.body.innerText.includes("You can play without an account."),
   deletion: document.body.innerText.includes("Signed-in players can delete their profile"),
-  diagnostics: document.body.innerText.includes("It does not send error text, stack traces, URL queries or any ID."),
+  diagnostics: document.body.innerText.includes("It does not send error text, stack traces, URL queries, or any ID."),
   alphaAnalytics: document.body.innerText.includes("It deletes these records after 30 days"),
   retiredSessionRating: !document.body.innerText.includes("session rating"),
   horizontalOverflow: document.documentElement.scrollWidth > document.documentElement.clientWidth
@@ -1327,7 +1327,7 @@ try {
     profile.steamButton?.label !== "Sign in with Steam" ||
     (profile.steamButton?.width ?? 999) > 160 ||
     Math.abs((profile.steamButton?.height ?? 0) - 38) > 0.5 ||
-    !profile.anonymousPlay ||
+    !profile.playWithoutAccount ||
     profile.horizontalOverflow
   ) {
     failures.push("The optional guest profile entry point is incomplete or overflows.");
