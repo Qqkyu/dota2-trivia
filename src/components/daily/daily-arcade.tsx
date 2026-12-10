@@ -306,7 +306,7 @@ function RoundBody({
       ) : null}
       {round.game === "quote-hunt" && question.detail ? (
         <blockquote className={styles.quote} data-testid="daily-quote">
-          “{question.detail}”
+          {t("round.prompt.quote.text", { quote: question.detail })}
         </blockquote>
       ) : null}
       {round.game === "quote-hunt" && question.quoteHints?.length ? (

@@ -66,7 +66,7 @@ export default function OpenGraphImage() {
             Your queue has side quests.
           </div>
           <div style={{ display: "flex", marginTop: "28px", color: "#aeb3b1", fontSize: "27px" }}>
-            Dota knowledge. One live room. Endless synchronized rounds.
+            One live Dota arcade for the seconds between Find Match and Accept.
           </div>
         </div>
         <div
@@ -84,7 +84,7 @@ export default function OpenGraphImage() {
           }}
         >
           <span style={{ display: "flex", width: "9px", height: "9px", borderRadius: "50%", background: "#79c98e" }} />
-          Public arcade live
+          Live public room
         </div>
       </div>
     ),

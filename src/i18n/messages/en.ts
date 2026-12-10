@@ -9,7 +9,7 @@ export const en = {
   "question.spellLink": "Spell Link",
   "steam.signIn": "Sign in with Steam",
   "kind.ability-damage": "ability damage",
-  "kind.aghanim-upgrade": "aghanim upgrade",
+  "kind.aghanim-upgrade": "Aghanim upgrade",
   "kind.cooldown": "cooldown",
   "kind.flashback-choice": "flashback choice",
   "kind.flashback-order": "flashback order",

@@ -368,7 +368,7 @@ async function checkLobbyNamesChatAndHandoff() {
     );
     await clickTestId(page, "private-room-create");
     await page.waitFor(
-      `document.querySelector('[data-testid="private-room-error"]')?.textContent?.trim() === "Pick at least one game."`,
+      `document.querySelector('[data-testid="private-room-error"]')?.textContent?.trim() === "Pick at least one round type."`,
       5_000,
     );
     await page.evaluate(`document.querySelector('[data-testid="private-room-setup"] [data-on="false"]')?.click()`);

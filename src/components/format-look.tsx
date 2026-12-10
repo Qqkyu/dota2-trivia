@@ -264,7 +264,7 @@ function QuestionBody({ preview, kind }: { preview?: FormatPreview | null; kind:
       <div className={clsx(arcade.questionBlock, arcade.quoteQuestion, arcade.heroPickerQuestion)}>
         <div className={arcade.quoteCard}>
           <MessageSquareQuote />
-          <blockquote>“{preview?.detail ?? preview?.prompt}”</blockquote>
+          <blockquote>{t("round.prompt.quote.text", { quote: preview?.detail ?? preview?.prompt ?? "" })}</blockquote>
         </div>
         <div className={arcade.questionCopy}>
           <h2>{t(quote.prompt)}</h2>

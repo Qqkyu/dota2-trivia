@@ -82,7 +82,7 @@ export function AudioDiagnosticsPanel({
     );
     void navigator.clipboard?.writeText(text).then(
       () => setNote("Log copied. Paste it into the chat."),
-      () => setNote("Copy failed. Select the log by hand."),
+      () => setNote("Could not copy the log. Select and copy it by hand."),
     );
   };
   const first = events[0]?.at ?? 0;

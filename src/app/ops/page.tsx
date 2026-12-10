@@ -18,8 +18,8 @@ import { firstPartyArtSrc } from "@/lib/steam-art.mjs";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Alpha Ops",
-  description: "Private Queue Arcade alpha health and player signals.",
+  title: "Operations",
+  description: "Private Queue Arcade health and player signals.",
   robots: { index: false, follow: false },
 };
 
@@ -37,20 +37,20 @@ function OpsGate({ state }: { state: "signed-out" | "denied" | "unavailable" }) 
       <main className={styles.gate} data-testid="ops-gate" data-access={state}>
         <section>
           {state === "unavailable" ? <AlertTriangle /> : <ShieldCheck />}
-          <small>Private alpha operations</small>
+          <small>Private operations</small>
           <h1>
             {state === "signed-out"
               ? "Steam sign-in required."
               : state === "denied"
                 ? "Reviewer access required."
-                : "Alpha data is temporarily unavailable."}
+                : "Operations data is temporarily unavailable."}
           </h1>
           <p>
             {state === "signed-out"
               ? "Use the Steam account allowlisted for question review."
               : state === "denied"
                 ? "This page is limited to the Queue Arcade reviewer allowlist."
-                : "The arcade is still playable; refresh this page once storage recovers."}
+                : "The arcade is still playable. Try again once storage recovers."}
           </p>
           {state === "signed-out" && <SteamSignIn returnTo="/ops" className={styles.signIn} />}
           {state === "unavailable" && <Link href="/ops">Try again</Link>}
@@ -82,13 +82,13 @@ export default async function OpsPage() {
           </span>
           <span>
             <strong>Queue Arcade</strong>
-            <small>Alpha ops</small>
+            <small>Operations</small>
           </span>
         </Link>
         <div className={styles.headerActions}>
           <Link href="/calibration">
             <BarChart3 />
-            Question lab
+            Question stats
           </Link>
           <Link href="/ops">
             <RefreshCw />
@@ -103,13 +103,13 @@ export default async function OpsPage() {
 
       <section className={styles.hero}>
         <span>
-          <Activity /> Private alpha pulse
+          <Activity /> Live activity
         </span>
         <h1>Arcade activity</h1>
         <p>Anonymous visits from the last {sessions.windowDays} days. Format health uses current question revisions.</p>
       </section>
 
-      <section className={styles.stats} aria-label="Alpha overview">
+      <section className={styles.stats} aria-label="Operations overview">
         <article>
           <Gamepad2 />
           <span>Playing now</span>
@@ -137,24 +137,25 @@ export default async function OpsPage() {
             <strong>{sessions.accuracy}% answer accuracy</strong>
           </header>
           <div className={styles.chart} role="list" aria-label="Rounds by day">
-            {sessions.daily.map((day) => (
-              <div
-                key={day.date}
-                role="listitem"
-                tabIndex={0}
-                aria-label={`${day.date}: ${day.rounds} rounds, ${day.sessions} visits`}
-                title={`${day.date}: ${day.rounds} rounds, ${day.sessions} visits`}
-              >
-                <span
-                  aria-hidden="true"
-                  style={{ "--bar-height": `${Math.max(4, (day.rounds / maxDailyRounds) * 100)}%` } as CSSProperties}
-                />
-                <small>{day.date.slice(5)}</small>
-                <strong className={styles.chartValue}>
-                  {day.rounds} rounds, {day.sessions} visits
-                </strong>
-              </div>
-            ))}
+            {sessions.daily.map((day) => {
+              const summary = `${day.rounds} ${day.rounds === 1 ? "round" : "rounds"}, ${day.sessions} ${day.sessions === 1 ? "visit" : "visits"}`;
+              return (
+                <div
+                  key={day.date}
+                  role="listitem"
+                  tabIndex={0}
+                  aria-label={`${day.date}: ${summary}`}
+                  title={`${day.date}: ${summary}`}
+                >
+                  <span
+                    aria-hidden="true"
+                    style={{ "--bar-height": `${Math.max(4, (day.rounds / maxDailyRounds) * 100)}%` } as CSSProperties}
+                  />
+                  <small>{day.date.slice(5)}</small>
+                  <strong className={styles.chartValue}>{summary}</strong>
+                </div>
+              );
+            })}
           </div>
         </article>
       </section>
@@ -193,7 +194,9 @@ export default async function OpsPage() {
         <header>
           <div>
             <span>Queue Daily</span>
-            <small>Next-day return over 28 days: finishers who also finished the day before</small>
+            <small>
+              Next-day return over 28 days. The share of daily completions followed by another completion the next day.
+            </small>
           </div>
           <strong data-testid="ops-daily-return">
             {snapshot.daily.nextDayReturn === null ? "—" : `${Math.round(snapshot.daily.nextDayReturn * 100)}%`}
@@ -226,8 +229,7 @@ export default async function OpsPage() {
 
       <footer>
         <ShieldCheck /> Session rows contain salted hashes and small aggregates only, then expire after{" "}
-        {snapshot.retentionDays}
-        days. Individual answers are not shown here.
+        {snapshot.retentionDays} days. Individual answers are not shown here.
       </footer>
       <SiteFooter current="ops" />
     </main>
