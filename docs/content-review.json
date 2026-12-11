@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "reviewedAt": "2026-12-10T10:05:55.418Z",
-  "reviewedBy": "Gemini 4 Neon + council (human-read text sweep)",
+  "reviewedAt": "2026-12-11T07:26:16.943Z",
+  "reviewedBy": "Council: Claude Opus 5.5, GPT-6.1 Sol, Gemini 4 Neon (Muerta fallback tooltips vs Valve hero data)",
   "gameplayPatch": "7.41f",
   "sourceAudit": {
     "patch": "7.41f",
@@ -27,7 +27,7 @@
     "scripts/client-constant-audit.mjs": "938288cc907708327fbae6541a6820e412e5efaf7cad2c47f767bf724d326b06",
     "scripts/client-patch-deltas.mjs": "2dba3ab7edd280bff2a884b993ce294b6750f0338476e10d28fa36b52d9ada33",
     "scripts/damage-question-facts.mjs": "6eb59e230c9357fc241467e543276d3a86da679c202b6c1e9c9689b35cac6da2",
-    "scripts/data/ability-text-overrides.json": "c67a922160843be2f70af20c5febc5078f8a27e8d16d851d77aa2f3b03d55dab",
+    "scripts/data/ability-text-overrides.json": "6632c9c7776794a16b826f06d9ecf5242eb174531171b5c570523a659478a547",
     "scripts/data/aghanim-upgrades.json": "1dff4dcee3c9214273a49fba7f53d96318dbb4a87f285634386669dbcb350665",
     "scripts/data/client-audit-snapshot.json": "3da9facb2bf97666801c319864f149bdaabeb506a11a624b3bbc1a3723993376",
     "scripts/data/client-patch-deltas.json": "04e461e885e29fe0e8b03f968b1959dff72c8b3b7ec7d1bbce0a0a342a4b21dc",
