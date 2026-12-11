@@ -57,6 +57,7 @@ Browser (each --player is its own headless, muted Chrome with its own storage; d
   open <path> [--size desktop|phone|small|tablet|WxH] [--lang en|ru]
                          Navigate. --size and --lang apply only when the player's Chrome starts.
   click <locator>        fill <locator> --value V        press <key> [<locator>]
+  back                   The browser's Back button.
   wait <locator> | --phase P | --new-round | --expr JS  [--timeout MS]
                          --new-round waits until another round than the current one is answering.
   state                  URL, title, <main> data attributes, round timer, alerts and status lines.
@@ -68,6 +69,30 @@ Locator: --role R --name N [--exact] | --label L | --text T | --css S, plus [--n
 Common: --run ID (or VERIFY_RUN; optional when only one run exists), --player NAME.
 Relative --out paths go under the run's evidence folder (${path.relative(REPO, EVIDENCE_ROOT)}/<run>/).`;
 
+const KNOWN_FLAGS = new Set([
+  "all",
+  "css",
+  "exact",
+  "expr",
+  "full",
+  "help",
+  "label",
+  "lang",
+  "name",
+  "new-round",
+  "nth",
+  "out",
+  "phase",
+  "player",
+  "rebuild",
+  "role",
+  "run",
+  "size",
+  "text",
+  "timeout",
+  "value",
+]);
+
 function parseArgs(argv) {
   const positional = [];
   const flags = {};
@@ -78,6 +103,10 @@ function parseArgs(argv) {
       continue;
     }
     const key = arg.slice(2);
+    if (!KNOWN_FLAGS.has(key))
+      fail(
+        `unknown option ${JSON.stringify(arg)}. Pass each option and its value as separate arguments. See verify.mjs help.`,
+      );
     const next = argv[index + 1];
     if (next === undefined || next.startsWith("--")) flags[key] = true;
     else {
@@ -682,6 +711,15 @@ async function browserCommand(command, positional, flags) {
         await page.screenshot({ path: file, fullPage: Boolean(flags.full) });
         print({ saved: file });
         return;
+      }
+      case "back": {
+        const response = await page.goBack({ waitUntil: "load", timeout: Math.max(timeout, 30_000) });
+        if (!response && page.url() === "about:blank")
+          fail("back left the app: this player has no earlier page. open a page first.");
+        await page
+          .waitForFunction(() => document.querySelector("main")?.dataset.clientReady !== "false", null, { timeout })
+          .catch(() => undefined);
+        break;
       }
       case "eval": {
         const expression = positional.join(" ");

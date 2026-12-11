@@ -5,6 +5,7 @@ The lobby at `/` is the start screen. It leads with Queue Daily, offers the publ
 ## Sub-features
 
 - `lobby-entries` shows the three ways to play, with the daily first.
+- `lobby-round-types` lists the ten round types.
 - `lobby-live-card` shows how many people are playing, the current format and the round clock.
 - `settings-mute` turns game sounds off and on, and the choice survives a reload.
 - `settings-volume` sets the master volume in steps of 5, and the level survives a reload.
@@ -23,7 +24,7 @@ Preconditions:
 - `$V doctor` prints `"ok": true`.
 - A fresh player name, for example `lobby1`.
 
-- **Entries.** Run `$V open / --player lobby1`, `$V wait --player lobby1 --css 'main[data-account-ready=true]'` and `$V aria --player lobby1 --out lobby/lobby.aria.txt`. The snapshot has, in this order, the link `Play today's daily`, the button `Public room`, the link `Play with friends` and the link `Sign in with Steam`. The header has the `Language` navigation with links `EN` and `RU`, the button `Mute game sounds` (pressed while sound is on) and the slider `Game volume`.
+- **Entries.** Run `$V open / --player lobby1`, `$V wait --player lobby1 --css 'main[data-account-ready=true]'` and `$V aria --player lobby1 --out lobby/lobby.aria.txt`. The snapshot has, in this order, the link `Play today's daily`, the button `Public room`, the link `Play with friends` and the link `Sign in with Steam`, then the list `Round types` with ten items (`[data-testid=round-mix]`). The header has the `Language` navigation with links `EN` and `RU`, the button `Mute game sounds` (pressed while sound is on) and the slider `Game volume`.
 - **Live card.** Run `$V state --player lobby1` and `$V eval --player lobby1 "document.querySelector('[data-testid=live-room]')?.innerText"`. The card reads `PUBLIC ROOM`, `ROOM OPEN` or `<n> PLAYING NOW`, the phase (`LIVE NOW · ANSWERING` or `LIVE NOW · SHOWING ANSWERS`), a format name such as `Order Up`, and `NEXT ROUND IN` with `00:SS`. `innerText` is upper case except the format name and the join line. The server sends the room state with the page, so the format and the clock show from the first paint.
 - **Volume.** Focus the slider and step it down. Run `$V press --player lobby1 ArrowLeft --role slider --name "Game volume"`. `aria-valuetext` on `[data-testid=game-volume]` drops by 5, for example from `70 percent` to `65 percent`.
 - **Mute.** Choose `Mute game sounds`. Run `$V click --player lobby1 --role button --name "Mute game sounds"`. The same button is now named `Enable game sounds` and is no longer pressed. `localStorage` key `queue-arcade:settings:v4` holds `"soundEnabled":false`.

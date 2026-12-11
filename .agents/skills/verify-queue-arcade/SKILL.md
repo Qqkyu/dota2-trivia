@@ -52,6 +52,7 @@ $V wait --phase answering --timeout 30000     # waits for <main data-phase="answ
 $V click --role button --name "Public room"
 $V fill --role textbox --name "Party chat" --value "gg"
 $V press Enter
+$V back                                       # the browser's Back button
 $V wait --new-round --timeout 30000                # the next round is answering
 $V wait --expr "Number(document.querySelector('[data-testid=round-timer]')?.textContent) <= 5"
 $V aria --out play/reveal.aria.txt
@@ -62,7 +63,7 @@ $V sql "select count(*) from queue_arcade_round_votes"   # one query in a read-o
 env $($V env) pnpm -s check:resume            # $V env prints APP_URL, DATABASE_URL and ARCADE_VOTER_SALT of the run
 ```
 
-Every browser command prints the page state afterwards, so you see the result of each action.
+Every browser command prints the page state afterwards, so you see the result of each action. Pass each option and its value as separate arguments. An unknown option stops the command, so a typo never drives the default player by mistake.
 
 Locators, in order of preference:
 

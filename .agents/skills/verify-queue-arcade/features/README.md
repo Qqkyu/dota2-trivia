@@ -39,7 +39,7 @@ Keep implementation details out. Name only player paths, stable handles, require
 
 ## Features
 
-- [Lobby and settings](./lobby.md): the three entry points, the live-room card, mute, volume and language.
+- [Lobby and settings](./lobby.md): the three entry points, the round types list, the live-room card, mute, volume and language.
 - [Public room](./public-room.md): join, answer, lock, reveal, crowd split, the gold shop, report a question, leave, and recovery after a stalled request or a frozen tab.
 - [Queue Daily](./daily.md): six rounds, clues, reveals, the share text, the day streak and a reload.
 - [Party](./party.md): create, invite by link, rename, chat, start, play and leave, with two players.
