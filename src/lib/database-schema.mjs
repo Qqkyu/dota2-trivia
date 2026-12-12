@@ -365,7 +365,7 @@ export async function cleanupDatabase(sql, options = {}) {
     const sessions = await transaction`DELETE FROM queue_arcade_user_sessions WHERE expires_at <= ${now}`;
     const firstWholeDay = Math.ceil(alphaBefore / DAY_MS) * DAY_MS;
     await transaction`
-      INSERT INTO queue_arcade_traffic_days (day, visits, rounds)
+      INSERT INTO queue_arcade_traffic_days AS existing (day, visits, rounds)
       SELECT (to_timestamp(days.start / 1000) AT TIME ZONE 'UTC')::date,
         COUNT(visit.session_hash), COALESCE(SUM(visit.rounds_answered), 0)
       FROM generate_series(${firstWholeDay}::bigint, ${Math.floor(now / DAY_MS) * DAY_MS}::bigint, ${DAY_MS}::bigint)
@@ -374,6 +374,7 @@ export async function cleanupDatabase(sql, options = {}) {
         ON visit.started_at >= days.start AND visit.started_at < days.start + ${DAY_MS}
       GROUP BY days.start
       ON CONFLICT (day) DO UPDATE SET visits = EXCLUDED.visits, rounds = EXCLUDED.rounds
+      WHERE (existing.visits, existing.rounds) IS DISTINCT FROM (EXCLUDED.visits, EXCLUDED.rounds)
     `;
     const alphaSessions =
       await transaction`DELETE FROM queue_arcade_alpha_sessions WHERE last_seen_at < ${alphaBefore}`;
