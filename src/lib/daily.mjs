@@ -96,7 +96,7 @@ export function estimatePoints(family, guess, value) {
   if (!config || !Number.isFinite(guess) || !Number.isFinite(value)) return 0;
   const error = Math.abs(guess - value);
   const limits = config.relative ? config.relative.map((share) => share * value) : config.absolute;
-  if (error <= limits[0]) return 3;
+  if (error <= limits[0] || (error <= config.step / 2 && (guess - config.min) % config.step === 0)) return 3;
   if (error <= limits[1]) return 2;
   if (error <= limits[2]) return 1;
   return 0;

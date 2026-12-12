@@ -106,12 +106,19 @@ describe("daily deck", () => {
     expect(gradeDailyAnswer(DAY, 0, 1, {}, NOW)).toBeNull();
   });
 
-  it("scores the estimate by closeness and rejects a guess off the slider", () => {
+  it("offers a full-score slider position for every estimate and rejects guesses beyond the slider", () => {
     const slot = DAILY_SLOTS.indexOf("estimate");
-    const round = dailyRoundPayload(DAY, slot, 1, "en", labels, true, NOW);
-    const { value } = round.estimate.reveal;
-    expect(gradeDailyAnswer(DAY, slot, 1, { value }, NOW)).toEqual({ points: 3, correct: true });
-    expect(gradeDailyAnswer(DAY, slot, 1, { value: round.estimate.slider.max + 1 }, NOW)).toBeNull();
+    const size = dailyPoolSizes()[slot];
+    const unreachable = [];
+    for (let day = 1; day <= size; day += 1) {
+      const { estimate } = dailyRoundPayload(day, slot, 1, "en", labels, false, NOW);
+      const { min, max, step } = estimate.slider;
+      const grade = (value) => gradeDailyAnswer(day, slot, 1, { value }, NOW);
+      const positions = Array.from({ length: Math.floor((max - min) / step) + 1 }, (_, index) => min + index * step);
+      if (!positions.some((value) => grade(value)?.points === 3)) unreachable.push(estimate.subject.name);
+      expect(grade(max + 1)).toBeNull();
+    }
+    expect(unreachable).toEqual([]);
   });
 
   it("scores Flashback years by closeness", () => {
