@@ -71,6 +71,42 @@ export interface DailyMove {
   result?: DailySlotResult;
 }
 
+function withDailyTransaction<T>(commit: () => T) {
+  return new Promise<T>((resolve, reject) => {
+    const request = indexedDB.open("queue-arcade-daily-lock", 1);
+    const timeout = window.setTimeout(unavailable, 2000);
+    let expired = false;
+    function unavailable() {
+      expired = true;
+      window.clearTimeout(timeout);
+      reject(new Error("Daily lock unavailable"));
+    }
+    request.onupgradeneeded = () => request.result.createObjectStore("lock");
+    request.onblocked = request.onerror = unavailable;
+    request.onsuccess = () => {
+      const database = request.result;
+      try {
+        if (expired) return;
+        const transaction = database.transaction("lock", "readwrite");
+        transaction.onabort = unavailable;
+        transaction.objectStore("lock").get(0).onsuccess = () => {
+          if (expired) return;
+          window.clearTimeout(timeout);
+          try {
+            resolve(commit());
+          } catch (error) {
+            reject(error);
+          }
+        };
+      } catch {
+        unavailable();
+      } finally {
+        database.close();
+      }
+    };
+  });
+}
+
 export async function saveDailyMove(today: number, move?: DailyMove) {
   let entered = false;
   function commit() {
@@ -113,7 +149,12 @@ export async function saveDailyMove(today: number, move?: DailyMove) {
   } catch (error) {
     if (entered || !(error instanceof DOMException) || error.name !== "SecurityError") throw error;
   }
-  return commit();
+  try {
+    return await withDailyTransaction(commit);
+  } catch (error) {
+    if (entered) throw error;
+    return commit();
+  }
 }
 
 export function msUntilLocalMidnight(now = new Date()) {
