@@ -85,14 +85,12 @@ describe.skipIf(!databaseUrl)("PostgreSQL store transactions", () => {
 
   async function alphaSessionsSince(since) {
     const rows = await sql`
-      SELECT session_hash, visitor_hash, started_at, last_seen_at, finished_at, rounds_answered, correct_answers
+      SELECT started_at, last_seen_at, finished_at, rounds_answered, correct_answers
       FROM queue_arcade_alpha_sessions
       WHERE started_at >= ${since}
       ORDER BY started_at DESC
     `;
     return rows.map((row) => ({
-      sessionHash: row.session_hash,
-      visitorHash: row.visitor_hash,
       startedAt: Number(row.started_at),
       lastSeenAt: Number(row.last_seen_at),
       finishedAt: row.finished_at === null ? null : Number(row.finished_at),
@@ -251,7 +249,7 @@ describe.skipIf(!databaseUrl)("PostgreSQL store transactions", () => {
     const now = Date.now();
     await sql`
       INSERT INTO queue_arcade_alpha_sessions(session_hash, visitor_hash, started_at, last_seen_at, finished_at, rounds_answered, correct_answers)
-      SELECT 'session-' || n, 'visitor-' || (n % 20000), ${now}::bigint - n * 1000, ${now}::bigint - n * 1000 + 60000,
+      SELECT 'session-' || n, 'session-' || n, ${now}::bigint - n * 1000, ${now}::bigint - n * 1000 + 60000,
         ${now}::bigint - n * 1000 + 60000, 2, 1 FROM generate_series(1, 50001) AS n
     `;
     const summary = await alpha.getAlphaSummary(now);

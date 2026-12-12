@@ -52,7 +52,7 @@ export async function POST(request: NextRequest) {
   if (!effectiveVoterId) return NextResponse.json({ error: "Invalid player ID." }, { status: 400 });
   const rateLimited = rateLimitRequest(request, "alpha-session", effectiveVoterId, 30);
   if (rateLimited) return rateLimited;
-  const identity = { sessionId: candidate.sessionId as string, voterId: effectiveVoterId };
+  const identity = { sessionId: candidate.sessionId as string };
   const now = Date.now();
 
   try {

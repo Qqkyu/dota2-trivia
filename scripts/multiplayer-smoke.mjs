@@ -149,16 +149,14 @@ async function seedPostgresAccount() {
   };
 }
 
+const alphaSalt = process.env.ARCADE_VOTER_SALT || "queue-arcade-local-v1";
+const alphaSessionHash = createHash("sha256")
+  .update(`${alphaSalt}:alpha-session:${alphaSessionId}`)
+  .digest("base64url");
 const smokeAccount = await seedPostgresAccount();
 try {
   const accountHeaders = smokeAccount?.headers ?? {};
   const secondAccountHeaders = smokeAccount?.secondHeaders ?? accountHeaders;
-  const alphaSalt = process.env.ARCADE_VOTER_SALT || "queue-arcade-local-v1";
-  const alphaSessionHash = createHash("sha256")
-    .update(`${alphaSalt}:alpha-session:${alphaSessionId}`)
-    .digest("base64url");
-  const alphaVisitorHash = alphaSessionHash;
-
   const guestOpsResponse = await fetch(`${appUrl}/ops`, { cache: "no-store" });
   const guestOpsPage = await guestOpsResponse.text();
   if (!guestOpsResponse.ok || !guestOpsPage.includes('data-access="signed-out"')) {
@@ -757,7 +755,7 @@ try {
       if (
         !alphaSession ||
         alphaSession.session_hash !== alphaSessionHash ||
-        alphaSession.visitor_hash !== alphaVisitorHash ||
+        alphaSession.visitor_hash !== alphaSessionHash ||
         Number(alphaSession.rounds_answered) !== 1 ||
         alphaSession.finished_at === null ||
         storedText.includes(alphaSessionId)
@@ -898,11 +896,7 @@ try {
     const { default: postgres } = await import("postgres");
     const sql = postgres(process.env.DATABASE_URL, { max: 1, idle_timeout: 2, prepare: false });
     try {
-      const salt = process.env.ARCADE_VOTER_SALT || "queue-arcade-local-v1";
-      const visitorHash = createHash("sha256")
-        .update(`${salt}:alpha-visitor:account:${smokeAccount.userId}`)
-        .digest("base64url");
-      await sql`DELETE FROM queue_arcade_alpha_sessions WHERE visitor_hash = ${visitorHash}`;
+      await sql`DELETE FROM queue_arcade_alpha_sessions WHERE session_hash = ${alphaSessionHash}`;
       await sql`DELETE FROM queue_arcade_users WHERE id = ${smokeAccount.userId}`;
     } finally {
       await sql.end({ timeout: 2 });
