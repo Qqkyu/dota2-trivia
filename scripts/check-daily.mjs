@@ -118,6 +118,13 @@ try {
   );
   if (!(await state()).worth.includes("2")) throw new Error("Opening a clue did not lower the round to 2 points.");
 
+  const other = (await browser.newPage()).page;
+  const lobbyTab = (await browser.newPage()).page;
+  await other.goto(`${appUrl}/daily`);
+  await other.waitFor(`Boolean(document.querySelector('[data-testid="daily-round"]'))`);
+  await lobbyTab.goto(`${appUrl}/`);
+  await lobbyTab.waitFor(`document.querySelector("main")?.dataset.clientReady === "true"`);
+
   const verdicts = [];
   for (let slot = 0; slot < SLOTS.length; slot += 1) {
     await page.waitFor(
@@ -186,6 +193,14 @@ try {
   if (!/^1\b/.test(finished.streak)) throw new Error(`A first daily should start a 1-day streak: ${finished.streak}`);
   if (finished.overflow) throw new Error("The end screen overflows the page width.");
   const day = Number(shareMatch.exec(finished.share)[1]);
+  await other.waitFor(
+    `document.querySelector('[data-testid="daily-share-text"]')?.textContent === ${JSON.stringify(finished.share)}`,
+    5_000,
+  );
+  await lobbyTab.waitFor(
+    `/${total} of 18/.test(document.querySelector('[data-testid="daily-start"]')?.textContent ?? "")`,
+    5_000,
+  );
 
   const summary = await fetch(`${appUrl}/api/daily/summary?day=${day}&total=${total}`).then((response) =>
     response.json(),
