@@ -279,6 +279,42 @@
   gap: 5px;
 }
 
+.dailyHeader,
+.dailyRange,
+.dailyRange label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.formatPanel > .dailyHeader small,
+.formatPanel > .dailyHeader > strong,
+.dailyRange {
+  color: var(--muted);
+}
+
+.dailyRange {
+  margin-top: 16px;
+  font-size: 13px;
+}
+
+.dailyRange input,
+.dailyRange button {
+  min-height: 36px;
+  padding: 4px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  color-scheme: dark;
+}
+
+.dailyRange button {
+  cursor: pointer;
+}
+
 .formatTable {
   margin-top: 18px;
   border: 1px solid var(--line);
