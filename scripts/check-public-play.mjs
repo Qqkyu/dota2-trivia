@@ -1,15 +1,13 @@
 #!/usr/bin/env node
 
+import { dailyNumberForDate } from "../src/lib/daily.mjs";
 import { openPlaywrightBrowser } from "./lib/playwright-browser.mjs";
 
 const appUrl = process.env.APP_URL ?? "http://localhost:3000";
 const browser = await openPlaywrightBrowser({ viewport: { width: 1400, height: 1600 } });
 const { page } = browser;
 
-try {
-  await page.goto(`${appUrl}/`);
-  await page.waitFor(`document.querySelector("main")?.dataset.clientReady === "true"`);
-  await page.waitFor(`Boolean(document.querySelector('[data-testid="start-arcade"]'))`);
+async function checkLocalPlay() {
   const volume = await page.evaluate(`(() => {
     const slider = document.querySelector('[data-testid="game-volume"]');
     if (!slider) return null;
@@ -164,25 +162,48 @@ try {
     return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
   })()`);
   if (!reason) throw new Error("Report reasons did not open.");
-  if (/^https?:\/\/(?:127\.0\.0\.1|localhost)[:/]/.test(`${appUrl}/`)) {
-    await page.send("Input.dispatchMouseEvent", {
-      type: "mousePressed",
-      x: reason.x,
-      y: reason.y,
-      button: "left",
-      clickCount: 1,
-    });
-    await page.send("Input.dispatchMouseEvent", {
-      type: "mouseReleased",
-      x: reason.x,
-      y: reason.y,
-      button: "left",
-      clickCount: 1,
-    });
-    await page.waitFor(`Boolean(document.querySelector('[data-testid="report-confirmation"]'))`, 8_000);
-  }
+  await page.send("Input.dispatchMouseEvent", {
+    type: "mousePressed",
+    x: reason.x,
+    y: reason.y,
+    button: "left",
+    clickCount: 1,
+  });
+  await page.send("Input.dispatchMouseEvent", {
+    type: "mouseReleased",
+    x: reason.x,
+    y: reason.y,
+    button: "left",
+    clickCount: 1,
+  });
+  await page.waitFor(`Boolean(document.querySelector('[data-testid="report-confirmation"]'))`, 8_000);
 
   console.log(`Validated public play lobby → answer → reveal (${answer.kind}).`);
+}
+
+try {
+  const local = ["127.0.0.1", "localhost"].includes(new URL(appUrl).hostname);
+  if (!local) {
+    await page.context.route("**/*", (route) =>
+      ["GET", "HEAD"].includes(route.request().method()) ? route.continue() : route.abort(),
+    );
+  }
+  await page.goto(`${appUrl}/`);
+  await page.waitFor(`document.querySelector("main")?.dataset.clientReady === "true"`);
+  await page.waitFor(`Boolean(document.querySelector('[data-testid="start-arcade"]'))`);
+  if (new URL(page.page.url()).origin !== new URL(appUrl).origin) throw new Error("Lobby changed origin.");
+  if (local) {
+    await checkLocalPlay();
+  } else {
+    const day = dailyNumberForDate();
+    const response = await fetch(`${appUrl}/api/daily/round?day=${day}&slot=0&stage=1`, {
+      signal: AbortSignal.timeout(10000),
+    });
+    const { round } = await response.json();
+    if (!response.ok || round?.day !== day || round.slot !== 0 || !round.question)
+      throw new Error("Daily round unavailable.");
+    console.log("Validated lobby and Daily round without playing.");
+  }
 } finally {
   await browser.close();
 }
