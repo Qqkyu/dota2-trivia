@@ -97,6 +97,9 @@ try {
     throw new Error(`The lobby does not lead with the daily: ${JSON.stringify(lobby)}`);
   }
 
+  await page.waitFor(`document.querySelector("main")?.dataset.clientReady === "true"`);
+  await click('[aria-label="Mute game sounds"]');
+  await page.waitFor(`Boolean(document.querySelector('[data-muted="true"] [data-testid="game-volume"]'))`);
   await click('[data-testid="daily-start"]');
   await page.waitFor(`document.querySelector('[data-testid="daily"]')?.dataset.state === "answering"`);
   await page.waitFor(`Boolean(document.querySelector('[data-testid="daily-round"]'))`);
@@ -136,12 +139,17 @@ try {
       }
     }
     if (SLOTS[slot] === "soundcheck" || SLOTS[slot] === "echo-hunt") {
-      const audio = await page.evaluate(`(async () => {
-        const button = document.querySelector('[data-testid="daily-play-sound"]');
-        return { button: Boolean(button) };
-      })()`);
-      if (!audio.button) throw new Error(`${SLOTS[slot]} has no play button.`);
+      await page.page.evaluate(() => {
+        const play = HTMLMediaElement.prototype.play;
+        window.cluePlayed = false;
+        HTMLMediaElement.prototype.play = async function () {
+          HTMLMediaElement.prototype.play = play;
+          await play.call(this);
+          window.cluePlayed = this.volume > 0 && !this.muted;
+        };
+      });
       await click('[data-testid="daily-play-sound"]');
+      await page.waitFor("window.cluePlayed", 5_000);
     }
     await answerCurrent(SLOTS[slot]);
     await page.waitFor(`document.querySelector('[data-testid="daily"]')?.dataset.state === "reveal"`);
@@ -198,6 +206,8 @@ try {
   if (reloaded !== finished.share) throw new Error("The finished daily changed after a reload.");
   await open("/");
   await page.waitFor(`/${total}/.test(document.querySelector('[data-testid="daily-start"]')?.textContent ?? "")`);
+
+  await page.waitFor(`Boolean(document.querySelector('[data-muted="true"] [data-testid="game-volume"]'))`);
 
   await page.send("Emulation.setDeviceMetricsOverride", {
     width: 360,

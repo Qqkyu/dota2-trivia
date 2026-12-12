@@ -802,7 +802,7 @@ export const ru: Messages = {
   "daily.points": { one: "{count} очко", few: "{count} очка", many: "{count} очков", other: "{count} очка" },
   "daily.days": { one: "{count} день", few: "{count} дня", many: "{count} дней", other: "{count} дня" },
   "daily.clue.open": "Открыть подсказку {next} (−1 очко)",
-  "daily.sound.play": "Включить звук",
+  "daily.sound.play": "Проиграть фрагмент",
   "daily.sound.playing": "Играет…",
   "daily.answer.lock": "Ответить",
   "daily.reveal.points": { one: "+{count} очко", few: "+{count} очка", many: "+{count} очков", other: "+{count} очка" },

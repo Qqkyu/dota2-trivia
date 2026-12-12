@@ -57,9 +57,10 @@ const GAME_LABELS: Record<DailyGame, MessageKey> = {
 function storedVolume() {
   try {
     const raw = safeBrowserStorage("local").getItem(SETTINGS_KEY);
-    const settings = raw ? (JSON.parse(raw) as { soundEnabled?: boolean; gameVolume?: number }) : {};
-    if (settings.soundEnabled === false) return 0;
-    return typeof settings.gameVolume === "number" ? settings.gameVolume : DEFAULT_GAME_VOLUME;
+    const settings = raw ? (JSON.parse(raw) as { gameVolume?: number }) : {};
+    return typeof settings.gameVolume === "number" && settings.gameVolume > 0
+      ? settings.gameVolume
+      : DEFAULT_GAME_VOLUME;
   } catch {
     return DEFAULT_GAME_VOLUME;
   }

@@ -10,7 +10,7 @@ export const daily = {
   "daily.points": { one: "{count} point", other: "{count} points" },
   "daily.days": { one: "{count} day", other: "{count} days" },
   "daily.clue.open": "Open clue {next} (−1 point)",
-  "daily.sound.play": "Play sound",
+  "daily.sound.play": "Play this clip",
   "daily.sound.playing": "Playing…",
   "daily.answer.lock": "Lock",
   "daily.reveal.points": { one: "+{count} point", other: "+{count} points" },
