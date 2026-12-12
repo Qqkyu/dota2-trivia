@@ -217,6 +217,7 @@ export default async function OpsPage({ searchParams }: { searchParams: Promise<
           <label>
             Four weeks from{" "}
             <input
+              key={daily.start ?? "latest"}
               type="date"
               name="from"
               min={dailyDate(1)}
@@ -241,7 +242,7 @@ export default async function OpsPage({ searchParams }: { searchParams: Promise<
             .map((day) => (
               <div className={styles.formatRow} key={day.day} role="row">
                 <strong role="cell">
-                  {dailyDate(day.day)} {day.open && <small>Open</small>}
+                  #{day.day} · {dailyDate(day.day)} {day.open && <small>Open</small>}
                 </strong>
                 <span role="cell">{day.starts.toLocaleString("en-US")}</span>
                 <span role="cell">{day.finishes.toLocaleString("en-US")}</span>
