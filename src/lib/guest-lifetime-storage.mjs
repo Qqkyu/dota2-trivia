@@ -1,10 +1,11 @@
-import { readGuestLifetimeStats } from "./guest-accuracy.mjs";
+import { GUEST_RUN_SCORES_KEY, readGuestLifetimeStats } from "./guest-accuracy.mjs";
 
 const DATABASE_NAME = "queue-arcade-guest-v1";
 const STORE_NAME = "state";
 const RECORD_KEY = "lifetime";
 const STATS_KEY = "queue-arcade:stats:v2";
-const KEYS = [STATS_KEY, "queue-arcade:settled-rounds:v2", "queue-arcade:run-scores:v1"];
+const LEGACY_RUN_SCORES = "queue-arcade:run-scores:v1";
+const KEYS = [STATS_KEY, "queue-arcade:settled-rounds:v2", GUEST_RUN_SCORES_KEY];
 let databasePromise;
 let unavailable = false;
 let latestRevision = -1;
@@ -66,6 +67,7 @@ function openDatabase() {
 }
 
 async function accessLifetime(storage, apply, change) {
+  storage.removeItem(LEGACY_RUN_SCORES);
   let callbackError;
   let callbackFailed = false;
   try {
@@ -89,9 +91,11 @@ async function accessLifetime(storage, apply, change) {
         try {
           const existing = request.result;
           const values = existing?.values ?? importedValues(storage);
+          const writeRequired = change || !existing || LEGACY_RUN_SCORES in values;
+          delete values[LEGACY_RUN_SCORES];
           fallbackValues = { ...values };
           committedValues = values;
-          revision = (existing?.revision ?? 0) + (change || !existing ? 1 : 0);
+          revision = (existing?.revision ?? 0) + (writeRequired ? 1 : 0);
           try {
             value = apply(storageAdapter(values));
           } catch (error) {
@@ -105,7 +109,7 @@ async function accessLifetime(storage, apply, change) {
               if (values[key] !== undefined) storage.setItem(key, values[key]);
             }
           };
-          if (change || !existing) {
+          if (writeRequired) {
             const write = store.put({ revision, values }, RECORD_KEY);
             write.onsuccess = mirror;
           } else {

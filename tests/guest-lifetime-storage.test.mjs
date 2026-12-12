@@ -3,7 +3,11 @@ import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 const STATS_KEY = "queue-arcade:stats:v2";
 function legacyStorage() {
   const values = new Map([[STATS_KEY, JSON.stringify({ runs: 1, answered: 4, correct: 2, bestScore: 300 })]]);
-  return { getItem: (key) => values.get(key) ?? null, setItem: vi.fn((key, value) => values.set(key, value)) };
+  return {
+    getItem: (key) => values.get(key) ?? null,
+    setItem: vi.fn((key, value) => values.set(key, value)),
+    removeItem: (key) => values.delete(key),
+  };
 }
 
 beforeEach(() => {
@@ -56,8 +60,7 @@ describe("guest lifetime fallback", () => {
   });
 });
 
-function controlledIndexedDB() {
-  let record;
+function controlledIndexedDB(record) {
   const transactions = [];
   const database = {
     transaction() {
@@ -98,6 +101,26 @@ function controlledIndexedDB() {
 }
 
 describe("guest lifetime storage shared by game tabs", () => {
+  it("forgets old visit IDs in both stores while retaining the guest best", async () => {
+    const key = "queue-arcade:run-scores:v1";
+    const storage = legacyStorage();
+    storage.setItem(key, JSON.stringify({ runs: [{ id: "visit", score: 300 }] }));
+    const database = controlledIndexedDB({
+      revision: 1,
+      values: { [key]: storage.getItem(key), [STATS_KEY]: storage.getItem(STATS_KEY) },
+    });
+    vi.stubGlobal("indexedDB", database.indexedDB);
+    const { loadGuestLifetimeStats } = await import("../src/lib/guest-lifetime-storage.mjs");
+    const result = loadGuestLifetimeStats(storage);
+    await vi.waitFor(() => expect(database.transactions).toHaveLength(1));
+    const [transaction] = database.transactions;
+    database.runUntilWritten(transaction);
+    transaction.oncomplete();
+    expect((await result).value.bestScore).toBe(300);
+    expect(transaction.write.value.values[key]).toBeUndefined();
+    expect(storage.getItem(key)).toBeNull();
+  });
+
   it("publishes each update to page storage before its transaction ends, in transaction order", async () => {
     const database = controlledIndexedDB();
     vi.stubGlobal("indexedDB", database.indexedDB);

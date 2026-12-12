@@ -317,12 +317,12 @@ export function useArcadeRoom({
     history,
     setHistory,
     sessionResultsRef,
-    runSavedRef,
+    guestRunIdRef,
     creditRound,
     shop,
     buyShopItem,
     resetShop,
-  } = useSessionScore({ playerIdentityRef, alphaSessionIdRef, setLifetimeStats });
+  } = useSessionScore({ playerIdentityRef, setLifetimeStats });
 
   const adoptPlayerIdentity = useCallback(
     (identity: PlayerIdentity | null) => {
@@ -350,7 +350,7 @@ export function useArcadeRoom({
         setRoundAward(null);
         roundIndexRef.current = 0;
         setRoundIndex(0);
-        runSavedRef.current = false;
+        guestRunIdRef.current = "";
         finalizedRef.current = false;
         voteRequestSettledRef.current = false;
         selectedIndexRef.current = null;
@@ -376,7 +376,7 @@ export function useArcadeRoom({
       loadAccount,
       reportFocusRef,
       resetShop,
-      runSavedRef,
+      guestRunIdRef,
       scoreRef,
       sendAlphaSessionEvent,
       sessionResultsRef,
@@ -786,7 +786,7 @@ export function useArcadeRoom({
         prewarmedAfterRoundIdRef.current = "";
         currentQuestionRef.current = null;
         roundIndexRef.current = 0;
-        runSavedRef.current = false;
+        guestRunIdRef.current = "";
         sessionResultsRef.current = [];
         finalizedRef.current = false;
         participatedRef.current = false;
@@ -843,7 +843,7 @@ export function useArcadeRoom({
       requestRoomSnapshot,
       resetShop,
       roundIdRef,
-      runSavedRef,
+      guestRunIdRef,
       scoreRef,
       sendAlphaSessionEvent,
       sessionResultsRef,
