@@ -71,9 +71,12 @@ export interface DailyMove {
   result?: DailySlotResult;
 }
 
-export function saveDailyMove(today: number, move?: DailyMove) {
+export async function saveDailyMove(today: number, move?: DailyMove) {
+  let entered = false;
   function commit() {
-    if (dailyNumberForDate() !== today) return null;
+    entered = true;
+    const currentDay = dailyNumberForDate();
+    if (currentDay !== today && !(move?.result && currentDay === today + 1)) return null;
     const state = readDailyState();
     const day = state.days[today] ?? emptyDay();
     if (day.finished) return null;
@@ -91,7 +94,7 @@ export function saveDailyMove(today: number, move?: DailyMove) {
     }
     state.days[today] = day;
     for (const key of Object.keys(state.days)) {
-      if (Number(key) <= today - KEPT_DAYS) delete state.days[key];
+      if (Number(key) <= currentDay - KEPT_DAYS) delete state.days[key];
     }
     safeBrowserStorage("local").setItem(DAILY_STORAGE_KEY, JSON.stringify(state));
     const finish = day.finished
@@ -105,7 +108,12 @@ export function saveDailyMove(today: number, move?: DailyMove) {
     return { finish };
   }
 
-  return navigator.locks ? navigator.locks.request(DAILY_STORAGE_KEY, commit) : Promise.resolve(commit());
+  try {
+    if (navigator.locks) return await navigator.locks.request(DAILY_STORAGE_KEY, commit);
+  } catch (error) {
+    if (entered || !(error instanceof DOMException) || error.name !== "SecurityError") throw error;
+  }
+  return commit();
 }
 
 export function msUntilLocalMidnight(now = new Date()) {

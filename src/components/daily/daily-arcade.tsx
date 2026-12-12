@@ -12,6 +12,7 @@ import {
   DAILY_ROUND_MAX_POINTS,
   DAILY_SLOTS,
   currentDailyStreak,
+  dailyNumberForDate,
   dailyShareText,
   dailyTotal,
 } from "@/lib/daily.mjs";
@@ -460,6 +461,7 @@ function DailyRun({
 
   const submit = async (answer: DailyAnswer) => {
     if (busy || result || nextSlot < 0) return;
+    if (dailyNumberForDate() !== today) return refresh();
     setBusy(true);
     try {
       const body = await requestJson<{ points: number; correct: boolean; round: DailyRoundPayload }>(
