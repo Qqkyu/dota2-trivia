@@ -265,6 +265,10 @@ describe.skipIf(!databaseUrl)("PostgreSQL schema and cleanup", () => {
     ];
     expect(await totals()).toEqual(expected);
     expect(await sql`SELECT COUNT(*)::int AS days FROM queue_arcade_traffic_days`).toEqual([{ days: 30 }]);
+    const versions = () => sql`SELECT day::text, xmin::text FROM queue_arcade_traffic_days ORDER BY day`;
+    const before = await versions();
+    await cleanupDatabase(sql, { now: noon });
+    expect(await versions()).toEqual(before);
     await sql`
       INSERT INTO queue_arcade_alpha_sessions (session_hash, visitor_hash, started_at, last_seen_at, rounds_answered)
       VALUES ('later-today', 'later-today', ${noon + hour}, ${noon + hour}, 2)
