@@ -4,7 +4,7 @@ const PENDING_VOTE_MAX_AGE_MS = 48 * 60 * 60 * 1000;
 const MAX_PENDING = 24;
 const MAX_SETTLED = 200;
 const MAX_ROUND_ID_LENGTH = 512;
-const GUEST_RUN_SCORES_KEY = "queue-arcade:run-scores:v1";
+export const GUEST_RUN_SCORES_KEY = "queue-arcade:run-scores:v2";
 
 function readList(storage, key) {
   if (!storage) return [];

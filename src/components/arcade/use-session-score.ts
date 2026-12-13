@@ -27,11 +27,9 @@ import type { RefObject } from "react";
 
 export function useSessionScore({
   playerIdentityRef,
-  alphaSessionIdRef,
   setLifetimeStats,
 }: {
   playerIdentityRef: RefObject<PlayerIdentity | null>;
-  alphaSessionIdRef: RefObject<string>;
   setLifetimeStats: ReturnType<typeof usePlayerSettings>["setLifetimeStats"];
 }) {
   const [score, setScore] = useState(0);
@@ -75,7 +73,7 @@ export function useSessionScore({
     setShop(EMPTY_SHOP);
   }, []);
 
-  const runSavedRef = useRef(false);
+  const guestRunIdRef = useRef("");
 
   const creditRound = useCallback(
     (
@@ -114,9 +112,9 @@ export function useSessionScore({
         records.filter((record): record is SessionRoundResult & RoundRecord => Boolean(record.category && record.game)),
       );
       if (result.accepted !== false && result.identity?.kind === "guest") {
-        const startedRun = !runSavedRef.current;
-        runSavedRef.current = true;
-        const runId = alphaSessionIdRef.current;
+        const startedRun = !guestRunIdRef.current;
+        if (startedRun) guestRunIdRef.current = window.crypto.randomUUID();
+        const runId = guestRunIdRef.current;
         const persistLifetime = (storage: {
           getItem: (key: string) => string | null;
           setItem: (key: string, value: string) => void;
@@ -126,7 +124,7 @@ export function useSessionScore({
           const nextStats = firstSettlement
             ? applyGuestLifetimeStats(latest, { correct: result.correct, startedRun, nextScore })
             : latest;
-          if (runId) nextStats.bestScore = reconcileGuestRunBest(storage, runId, nextScore, latest.bestScore);
+          nextStats.bestScore = reconcileGuestRunBest(storage, runId, nextScore, latest.bestScore);
           storage.setItem(STORAGE_KEY, JSON.stringify(nextStats));
           return nextStats;
         };
@@ -139,7 +137,7 @@ export function useSessionScore({
       }
       return true;
     },
-    [alphaSessionIdRef, playerIdentityRef, refreshShop, setLifetimeStats],
+    [playerIdentityRef, refreshShop, setLifetimeStats],
   );
 
   return {
@@ -153,7 +151,7 @@ export function useSessionScore({
     history,
     setHistory,
     sessionResultsRef,
-    runSavedRef,
+    guestRunIdRef,
     creditRound,
     shop,
     buyShopItem,
