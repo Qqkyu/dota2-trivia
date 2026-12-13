@@ -132,7 +132,8 @@ if (!flag("skip-gate-check")) {
 }
 
 const before = await live("/api/health");
-if (!before) fail(`${APP_URL}/api/health is not answering; use the Render dashboard for a broken service.`);
+if (before?.status !== "ready" || !before.instance)
+  fail(`${APP_URL}/api/health is not ready. Use the Render dashboard for a broken service.`);
 say(
   `Live: release ${before.release ?? "?"}, instance ${before.instance ?? "?"}, open parties ${before.parties?.open ?? "unknown"}.`,
 );
@@ -166,15 +167,21 @@ while (status !== "live" && !FAILED.has(status)) {
 if (status !== "live") fail(`Render reports ${status}. The previous version keeps serving.`);
 await reportHandoff(deployStartedAt);
 
+const expected = commit.slice(0, 12);
+function isNewRelease(health) {
+  return (
+    health?.status === "ready" && health.instance && health.instance !== before.instance && health.release === expected
+  );
+}
 let after = await live("/api/health");
-for (let tries = 0; tries < 20 && (!after?.instance || after.instance === before.instance); tries += 1) {
+for (let tries = 0; tries < 20 && !isNewRelease(after); tries += 1) {
   await delay(3_000);
   after = await live("/api/health");
 }
-if (after?.instance && after.instance === before.instance) fail("the live instance did not change within a minute.");
-const expected = commit.slice(0, 12);
-if (after?.release && after.release !== "local" && after.release !== expected) {
-  fail(`live release is ${after.release}, expected ${expected}.`);
+if (!isNewRelease(after)) {
+  fail(
+    `expected release ${expected} on a new ready instance. Got ${after?.status ?? "no health"}, release ${after?.release ?? "?"}, instance ${after?.instance ?? "?"}.`,
+  );
 }
 say(
   `Live: release ${after?.release ?? "?"}, instance ${after?.instance ?? "?"}, open parties ${after?.parties?.open ?? "?"}.`,
