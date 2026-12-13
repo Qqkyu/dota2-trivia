@@ -25,12 +25,12 @@ import { FlashbackOrderBoard, FlashbackYearBoard } from "../arcade/flashback-boa
 import { ShopkeeperStore } from "../arcade/shopkeeper-store";
 import { DEFAULT_GAME_VOLUME, EMPTY_CROWD, SETTINGS_KEY } from "../arcade/shared";
 import {
-  type DailyDayState,
+  type DailyMove,
   type DailyState,
   emptyDay,
-  finishDay,
-  readDailyState,
-  writeDailyState,
+  msUntilLocalMidnight,
+  saveDailyMove,
+  useDailyProgress,
 } from "./daily-storage";
 import styles from "./daily-arcade.module.css";
 
@@ -70,11 +70,6 @@ async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
   const response = await fetch(url, { cache: "no-store", ...init });
   if (!response.ok) throw new Error(`Daily request failed with ${response.status}.`);
   return (await response.json()) as T;
-}
-
-function msUntilLocalMidnight(now = new Date()) {
-  const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
-  return midnight.getTime() - now.getTime();
 }
 
 function formatCountdown(milliseconds: number) {
@@ -364,9 +359,23 @@ function RoundBody({
 }
 
 export function DailyArcade({ siteUrl }: { siteUrl: string }) {
+  const { progress, refresh } = useDailyProgress();
+  if (!progress) return <section className={styles.shell} data-testid="daily" data-state="loading" aria-busy="true" />;
+  return <DailyRun key={progress.today} siteUrl={siteUrl} {...progress} refresh={refresh} />;
+}
+
+function DailyRun({
+  siteUrl,
+  today,
+  state,
+  refresh,
+}: {
+  siteUrl: string;
+  today: number;
+  state: DailyState;
+  refresh: () => void;
+}) {
   const { t, number } = useLocale();
-  const [today, setToday] = useState<number | null>(null);
-  const [state, setState] = useState<DailyState | null>(null);
   const [round, setRound] = useState<DailyRoundPayload | null>(null);
   const [revealSlot, setRevealSlot] = useState<number | null>(null);
   const [failed, setFailed] = useState(false);
@@ -384,53 +393,38 @@ export function DailyArcade({ siteUrl }: { siteUrl: string }) {
       .catch(() => setSummaryState({ status: "failed" }));
   }, []);
 
-  const finishToday = useCallback(
-    (current: DailyState, dayNumber: number) => {
-      const points = (current.days[dayNumber]?.results ?? []).map((result) => result?.points ?? 0);
-      const playedYesterday = current.streak?.lastDay === dayNumber - 1;
-      const next = finishDay(current, dayNumber);
-      settleSummary(
-        requestJson("/api/daily/finish", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ day: dayNumber, points, playedYesterday, streak: next.streak?.streak ?? 1 }),
-        }),
-      );
-      return next;
-    },
-    [settleSummary],
-  );
-
-  useEffect(() => {
-    const load = window.setTimeout(() => {
-      const dayNumber = dailyNumberForDate();
-      const stored = readDailyState();
-      const storedDay = stored.days[dayNumber];
-      const unfinished = storedDay && !storedDay.finished && storedDay.results.every(Boolean);
-      const loaded = unfinished ? finishToday(stored, dayNumber) : stored;
-      if (unfinished) writeDailyState(loaded, dayNumber);
-      setToday(dayNumber);
-      setState(loaded);
-    }, 0);
-    return () => window.clearTimeout(load);
-  }, [finishToday]);
-
-  const day: DailyDayState | null = state && today ? (state.days[today] ?? emptyDay()) : null;
-  const nextSlot = day ? day.results.findIndex((result) => result === null) : -1;
-  const activeSlot = revealSlot ?? nextSlot;
-  const stage = day && activeSlot >= 0 ? day.stages[activeSlot] : 1;
-  const finishedAll = Boolean(day) && nextSlot === -1 && revealSlot === null;
-
   const save = useCallback(
-    (next: DailyState) => {
-      setState(next);
-      if (today) writeDailyState(next, today);
+    async (move?: DailyMove) => {
+      const saved = await saveDailyMove(today, move);
+      if (saved?.finish) {
+        settleSummary(
+          requestJson("/api/daily/finish", {
+            method: "POST",
+            keepalive: true,
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(saved.finish),
+          }),
+        );
+      }
+      refresh();
+      return Boolean(saved);
     },
-    [today],
+    [today, refresh, settleSummary],
   );
 
+  const day = state.days[today] ?? emptyDay();
+  const nextSlot = day.results.indexOf(null);
+  const result = revealSlot !== null ? day.results[revealSlot] : null;
+  const activeSlot = result ? revealSlot! : nextSlot;
+  const stage = day.stages[activeSlot] ?? 1;
+  const finishedAll = day.finished && nextSlot === -1 && !result;
+
   useEffect(() => {
-    if (!today || !day || revealSlot !== null || nextSlot < 0) return;
+    if (nextSlot === -1 && !day.finished) void save();
+  }, [day.finished, nextSlot, save]);
+
+  useEffect(() => {
+    if (result || nextSlot < 0) return;
     const controller = new AbortController();
     requestJson<{ round: DailyRoundPayload }>(`/api/daily/round?day=${today}&slot=${nextSlot}&stage=${stage}`, {
       signal: controller.signal,
@@ -446,11 +440,10 @@ export function DailyArcade({ siteUrl }: { siteUrl: string }) {
         }
       });
     return () => controller.abort();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [today, nextSlot, stage, revealSlot, attempt]);
+  }, [today, nextSlot, stage, result, attempt]);
 
   useEffect(() => {
-    if (!finishedAll || !today || !day || summaryRequestedRef.current) return;
+    if (!finishedAll || summaryRequestedRef.current) return;
     const points = day.results.map((result) => result?.points ?? 0);
     settleSummary(requestJson(`/api/daily/summary?day=${today}&total=${dailyTotal(points)}`));
   }, [finishedAll, today, day, settleSummary]);
@@ -464,14 +457,12 @@ export function DailyArcade({ siteUrl }: { siteUrl: string }) {
   }, [finishedAll]);
 
   const openClue = () => {
-    if (!state || !today || !day || activeSlot < 0 || stage >= 3) return;
-    const stages = [...day.stages];
-    stages[activeSlot] = stage + 1;
-    save({ ...state, days: { ...state.days, [today]: { ...day, stages } } });
+    if (!busy && activeSlot >= 0 && stage < 3) void save({ slot: activeSlot, stage });
   };
 
   const submit = async (answer: DailyAnswer) => {
-    if (!state || !today || !day || busy || revealSlot !== null || nextSlot < 0) return;
+    if (busy || result || nextSlot < 0) return;
+    if (dailyNumberForDate() !== today) return refresh();
     setBusy(true);
     try {
       const body = await requestJson<{ points: number; correct: boolean; round: DailyRoundPayload }>(
@@ -482,11 +473,12 @@ export function DailyArcade({ siteUrl }: { siteUrl: string }) {
           body: JSON.stringify({ day: today, slot: nextSlot, stage, ...answer }),
         },
       );
-      const results = [...day.results];
-      results[nextSlot] = { points: body.points, correct: body.correct, answer, round: body.round };
-      const answered = { ...state, days: { ...state.days, [today]: { ...day, results } } };
-      save(results.every(Boolean) ? finishToday(answered, today) : answered);
-      setRevealSlot(nextSlot);
+      const accepted = await save({
+        slot: nextSlot,
+        stage,
+        result: { points: body.points, correct: body.correct, answer, round: body.round },
+      });
+      if (accepted) setRevealSlot(nextSlot);
       setFailed(false);
     } catch (error) {
       console.warn("Daily answer failed.", error);
@@ -496,7 +488,7 @@ export function DailyArcade({ siteUrl }: { siteUrl: string }) {
     }
   };
 
-  if (!today || !state || !day) {
+  if (nextSlot < 0 && !day.finished) {
     return <section className={styles.shell} data-testid="daily" data-state="loading" aria-busy="true" />;
   }
 
@@ -582,8 +574,11 @@ export function DailyArcade({ siteUrl }: { siteUrl: string }) {
     );
   }
 
-  const result = revealSlot !== null ? day.results[revealSlot] : null;
-  const shown = result ? result.round : round && round.slot === activeSlot && round.day === today ? round : null;
+  const shown = result
+    ? result.round
+    : round && round.slot === activeSlot && round.day === today && round.stage === stage
+      ? round
+      : null;
   const game = DAILY_SLOTS[activeSlot] as DailyGame;
   const worth = stage <= 3 && shown?.maxStage === 3 ? DAILY_ROUND_MAX_POINTS + 1 - stage : DAILY_ROUND_MAX_POINTS;
 

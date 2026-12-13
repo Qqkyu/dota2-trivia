@@ -1,22 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { useLocale } from "@/i18n/provider";
 import { DAILY_ARCADE_PATH } from "@/lib/arcade-navigation.mjs";
-import { DAILY_MAX_POINTS, dailyNumberForDate, dailyTotal } from "@/lib/daily.mjs";
-import { readDailyState } from "./daily-storage";
+import { DAILY_MAX_POINTS, dailyTotal } from "@/lib/daily.mjs";
+import { useDailyProgress } from "./daily-storage";
 
 export function DailyLobbyLink({ className }: { className: string }) {
   const { t } = useLocale();
-  const [doneTotal, setDoneTotal] = useState<number | null>(null);
-
-  useEffect(() => {
-    const load = window.setTimeout(() => {
-      const today = readDailyState().days[dailyNumberForDate()];
-      setDoneTotal(today?.finished ? dailyTotal(today.results.map((result) => result?.points ?? 0)) : null);
-    }, 0);
-    return () => window.clearTimeout(load);
-  }, []);
+  const { progress } = useDailyProgress();
+  const today = progress?.state.days[progress.today];
+  const doneTotal = today?.finished ? dailyTotal(today.results.map((result) => result?.points ?? 0)) : null;
 
   return (
     <a href={DAILY_ARCADE_PATH} className={className} data-testid="daily-start">
