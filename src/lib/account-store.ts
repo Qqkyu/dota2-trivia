@@ -198,11 +198,9 @@ export async function withExistingAccount<T>(userId: string, operation: () => Pr
 }
 
 export async function deleteAccountData(userId: string) {
-  const { deleteAlphaVisitor } = await import("@/lib/alpha-store");
   return databaseTransaction(async (sql) => {
     if (!(await accountExists(userId))) return;
     return withExistingAccount(userId, async () => {
-      await deleteAlphaVisitor(`account:${userId}`);
       await sql`DELETE FROM queue_arcade_users WHERE id = ${userId}`;
     });
   });

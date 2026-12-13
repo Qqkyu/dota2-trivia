@@ -13,10 +13,9 @@ describe("alpha sessions", () => {
     expect(isAlphaSessionId("predictable-session")).toBe(false);
   });
 
-  it("summarizes visits, returns, rounds, and time inside the retention window", () => {
+  it("summarizes visits, rounds, and time inside the retention window", () => {
     const sessions = [
       {
-        visitorHash: "player-a",
         startedAt: now - 3 * day,
         lastSeenAt: now - 3 * day + 5 * 60_000,
         finishedAt: now - 3 * day + 60_000,
@@ -24,7 +23,6 @@ describe("alpha sessions", () => {
         correctAnswers: 1,
       },
       {
-        visitorHash: "player-a",
         startedAt: now - day,
         lastSeenAt: now - day + 8 * 60_000,
         finishedAt: null,
@@ -32,7 +30,6 @@ describe("alpha sessions", () => {
         correctAnswers: 3,
       },
       {
-        visitorHash: "player-b",
         startedAt: now - 60_000,
         lastSeenAt: now - 30_000,
         finishedAt: null,
@@ -40,7 +37,6 @@ describe("alpha sessions", () => {
         correctAnswers: 0,
       },
       {
-        visitorHash: "expired-player",
         startedAt: now - 31 * day,
         lastSeenAt: now - 31 * day,
         finishedAt: null,
@@ -51,9 +47,6 @@ describe("alpha sessions", () => {
     const summary = summarizeAlphaSessions(sessions, { now, windowDays: 30, dailyDays: 14 });
     expect(summary).toMatchObject({
       sessions: 3,
-      players: 2,
-      returningPlayers: 1,
-      returnRate: 50,
       rounds: 5,
       correct: 4,
       accuracy: 80,

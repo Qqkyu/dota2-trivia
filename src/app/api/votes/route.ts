@@ -145,7 +145,7 @@ export async function POST(request: NextRequest) {
       };
     }
     if (typeof sessionId === "string") {
-      effects.alpha = { key: alphaSessionKey({ sessionId, voterId: effectiveVoterId }), correct: isCorrect };
+      effects.alpha = { key: alphaSessionKey({ sessionId }), correct: isCorrect };
     }
     const result = await recordRoundOutcome(
       {

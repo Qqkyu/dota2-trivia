@@ -436,9 +436,7 @@ export async function recordRoundOutcome(
   effects: RoundOutcomeEffects,
 ): Promise<Omit<VoteResult, "playerIdentity">> {
   const userId =
-    effects.account?.userId ??
-    effects.alpha?.key.userId ??
-    (input.voterId.startsWith("account:") ? input.voterId.slice("account:".length) : null);
+    effects.account?.userId ?? (input.voterId.startsWith("account:") ? input.voterId.slice("account:".length) : null);
   const operation = async () => {
     const result = await recordRoundVote(input);
     if (result.accepted) {

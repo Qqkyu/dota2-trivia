@@ -16,19 +16,13 @@ export function summarizeAlphaSessions(sessions, options = {}) {
   const dailyDays = Number.isInteger(options.dailyDays) && options.dailyDays > 0 ? options.dailyDays : 14;
   const since = now - windowDays * 24 * 60 * 60 * 1_000;
   const eligible = sessions.filter(
-    (session) =>
-      typeof session.visitorHash === "string" &&
-      Number.isFinite(session.startedAt) &&
-      session.startedAt >= since &&
-      session.startedAt <= now + 60_000,
+    (session) => Number.isFinite(session.startedAt) && session.startedAt >= since && session.startedAt <= now + 60_000,
   );
-  const visitsByPlayer = new Map();
   let rounds = 0;
   let correct = 0;
   let totalDurationMs = 0;
 
   for (const session of eligible) {
-    visitsByPlayer.set(session.visitorHash, (visitsByPlayer.get(session.visitorHash) ?? 0) + 1);
     rounds += Math.max(0, Number(session.roundsAnswered) || 0);
     correct += Math.max(0, Number(session.correctAnswers) || 0);
     const end = Math.max(
@@ -38,14 +32,12 @@ export function summarizeAlphaSessions(sessions, options = {}) {
     totalDurationMs += Math.max(0, Math.min(24 * 60 * 60 * 1_000, end - session.startedAt));
   }
 
-  const players = visitsByPlayer.size;
-  const returningPlayers = [...visitsByPlayer.values()].filter((visits) => visits > 1).length;
   const dailyStart = new Date(now);
   dailyStart.setUTCHours(0, 0, 0, 0);
   dailyStart.setUTCDate(dailyStart.getUTCDate() - dailyDays + 1);
   const daily = Array.from({ length: dailyDays }, (_, index) => {
     const timestamp = dailyStart.getTime() + index * 24 * 60 * 60 * 1_000;
-    return { date: utcDay(timestamp), sessions: 0, players: 0, rounds: 0, playerHashes: new Set() };
+    return { date: utcDay(timestamp), sessions: 0, rounds: 0 };
   });
   const dailyByDate = new Map(daily.map((day) => [day.date, day]));
   for (const session of eligible) {
@@ -53,20 +45,16 @@ export function summarizeAlphaSessions(sessions, options = {}) {
     if (!day) continue;
     day.sessions += 1;
     day.rounds += Math.max(0, Number(session.roundsAnswered) || 0);
-    day.playerHashes.add(session.visitorHash);
   }
 
   return {
     windowDays,
     sessions: eligible.length,
-    players,
-    returningPlayers,
-    returnRate: players ? Math.round((returningPlayers / players) * 100) : 0,
     rounds,
     correct,
     accuracy: rounds ? Math.round((correct / rounds) * 100) : 0,
     roundsPerSession: eligible.length ? Math.round((rounds / eligible.length) * 10) / 10 : 0,
     averageMinutes: eligible.length ? Math.round((totalDurationMs / eligible.length / 60_000) * 10) / 10 : 0,
-    daily: daily.map(({ playerHashes, ...day }) => ({ ...day, players: playerHashes.size })),
+    daily,
   };
 }
