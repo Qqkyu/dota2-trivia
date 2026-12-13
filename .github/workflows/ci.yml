@@ -3,6 +3,8 @@ name: Queue Arcade CI
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - ".agents/skills/verify-queue-arcade/**/*.md"
   workflow_dispatch:
 
 permissions:
