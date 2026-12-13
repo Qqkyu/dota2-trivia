@@ -713,9 +713,13 @@ async function browserCommand(command, positional, flags) {
         return;
       }
       case "back": {
-        const response = await page.goBack({ waitUntil: "load", timeout: Math.max(timeout, 30_000) });
-        if (!response && page.url() === "about:blank")
-          fail("back left the app: this player has no earlier page. open a page first.");
+        const session = await page.context().newCDPSession(page);
+        const { currentIndex, entries } = await session.send("Page.getNavigationHistory");
+        await session.detach();
+        const previous = entries[currentIndex - 1];
+        if (!previous || previous.url === "about:blank")
+          fail("back has no earlier page in this player's Chrome, so it stays put. open a page first.");
+        await page.goBack({ waitUntil: "load", timeout: Math.max(timeout, 30_000) });
         await page
           .waitForFunction(() => document.querySelector("main")?.dataset.clientReady !== "false", null, { timeout })
           .catch(() => undefined);
