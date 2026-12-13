@@ -52,7 +52,7 @@ $V wait --phase answering --timeout 30000     # waits for <main data-phase="answ
 $V click --role button --name "Public room"
 $V fill --role textbox --name "Party chat" --value "gg"
 $V press Enter
-$V back                                       # the browser's Back button; refuses without an earlier page
+$V back                                       # the browser's Back button
 $V wait --new-round --timeout 30000                # the next round is answering
 $V wait --expr "Number(document.querySelector('[data-testid=round-timer]')?.textContent) <= 5"
 $V aria --out play/reveal.aria.txt
