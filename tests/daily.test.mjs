@@ -186,7 +186,7 @@ describe("daily counters", () => {
 });
 
 describe("daily figures for /ops", async () => {
-  const { summarizeDailyFigures } = await import("../src/lib/alpha-ops");
+  const { dailyWindow, summarizeDailyFigures } = await import("../src/lib/alpha-ops");
   it("divides next-day finishers by the day before's finishers", () => {
     const counts = {
       1: { start: 12, finish: 10, "score:9": 10 },
@@ -199,5 +199,51 @@ describe("daily figures for /ops", async () => {
     expect(figures.days[1].averageScore).toBe(12);
     expect(figures.days[2].nextDayReturn).toBeNull();
     expect(figures.nextDayReturn).toBe(6 / 16);
+  });
+  it("keeps open dates out of the denominator as the next Daily opens", () => {
+    const counts = { 35: { finish: 10 }, 36: { finish: 10, "finish:yesterday": 2 }, 37: { finish: 10 } };
+    for (const minute of ["09:59", "10:00"]) {
+      const now = Date.parse(`2027-01-03T${minute}:00Z`);
+      const range = dailyWindow(now);
+      expect(range).toMatchObject({ firstDay: 9, closedThrough: 36 });
+      const figures = summarizeDailyFigures(counts, range.firstDay, range.lastDay, range.closedThrough);
+      expect(figures).toMatchObject({ returns: 2, previousFinishes: 10, nextDayReturn: 0.2 });
+      expect(figures.days.find((day) => day.day === 37)).toMatchObject({ open: true, nextDayReturn: null });
+    }
+  });
+
+  it("uses only pairs inside the selected four weeks, including the first day", () => {
+    const now = Date.parse("2027-01-20T13:00:00Z");
+    const range = dailyWindow(now, "2026-12-01");
+    expect(range).toMatchObject({ firstDay: 5, closedThrough: 32, lastDay: 32 });
+    const counts = {
+      4: { finish: 5 },
+      5: { finish: 3, "finish:yesterday": 3 },
+      6: { finish: 1, "finish:yesterday": 1 },
+      31: { finish: 5 },
+      32: { finish: 3, "finish:yesterday": 2 },
+      33: { finish: 2, "finish:yesterday": 2 },
+    };
+    expect(summarizeDailyFigures(counts, 5, 32)).toMatchObject({
+      returns: 3,
+      previousFinishes: 9,
+      nextDayReturn: 3 / 9,
+    });
+    for (const invalid of ["2026-11-26", "2026-12-32", "2030-01-01", "oops"]) {
+      expect(dailyWindow(now, invalid)).toEqual(dailyWindow(now));
+    }
+  });
+
+  it("shows impossible counts without turning them into a rate or discarding them", () => {
+    for (const finish of [0, 1]) {
+      const figures = summarizeDailyFigures({ 1: { finish }, 2: { finish: 3, "finish:yesterday": 2 } }, 1, 3);
+      expect(figures).toMatchObject({
+        returns: 2,
+        previousFinishes: finish + 3,
+        inconsistent: true,
+        nextDayReturn: null,
+      });
+      expect(figures.days[1]).toMatchObject({ inconsistent: true, nextDayReturn: null });
+    }
   });
 });

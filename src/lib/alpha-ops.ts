@@ -1,6 +1,6 @@
 import { ALPHA_SESSION_RETENTION_DAYS, summarizeAlphaSessions } from "@/lib/alpha-analytics.mjs";
 import { getAlphaSummary, getDailyCounts } from "@/lib/alpha-store";
-import { DAILY_MAX_POINTS, openDailyNumbers } from "@/lib/daily.mjs";
+import { DAILY_MAX_POINTS, dailyDate, dailyNumberForDate, openDailyNumbers } from "@/lib/daily.mjs";
 import { PUBLIC_ARCADE_MODE, PUBLIC_ROUND_FORMATS, roundFormatForQuestion } from "@/lib/arcade-games.mjs";
 import { getCalibrationSnapshot } from "@/lib/calibration-data";
 import { DEFAULT_GAME_ID } from "@/lib/game-catalogs";
@@ -36,52 +36,64 @@ interface AlphaFormatHealth {
   signal: AlphaFormatSignal;
 }
 
-interface DailyDayFigures {
-  day: number;
-  starts: number;
-  finishes: number;
-  backFromYesterday: number;
-  nextDayReturn: number | null;
-  averageScore: number | null;
-}
-
-interface DailyFigures {
-  days: DailyDayFigures[];
-  nextDayReturn: number | null;
-}
-
 const DAILY_OPS_WINDOW_DAYS = 28;
+
+export function dailyWindow(now: number, from?: string) {
+  const { earliest, latest } = openDailyNumbers(now);
+  const selected =
+    typeof from === "string" && /^\d{4}-\d{2}-\d{2}$/.test(from) ? dailyNumberForDate(new Date(`${from}T12:00:00`)) : 0;
+  const start = selected >= 1 && selected <= latest && dailyDate(selected) === from ? selected : null;
+  const firstDay = start ?? Math.max(1, earliest - DAILY_OPS_WINDOW_DAYS);
+  const lastDay = start ? Math.min(latest, firstDay + DAILY_OPS_WINDOW_DAYS - 1) : latest;
+  return { firstDay, lastDay, closedThrough: Math.min(lastDay, earliest - 1), start };
+}
 
 export function summarizeDailyFigures(
   counts: Record<number, Record<string, number>>,
   firstDay: number,
   lastDay: number,
+  closedThrough = lastDay,
 ) {
-  const days: DailyDayFigures[] = [];
+  const days = [];
   let returns = 0;
   let previousFinishes = 0;
+  let inconsistent = false;
   for (let day = lastDay; day >= firstDay; day -= 1) {
     const today = counts[day] ?? {};
-    const yesterday = counts[day - 1];
     const finishes = today.finish ?? 0;
     const backFromYesterday = today["finish:yesterday"] ?? 0;
     let scored = 0;
     for (let score = 0; score <= DAILY_MAX_POINTS; score += 1) scored += score * (today[`score:${score}`] ?? 0);
-    const yesterdayFinishes = yesterday?.finish ?? 0;
-    if (day > firstDay && yesterdayFinishes) {
+    const open = day > closedThrough;
+    const yesterdayFinishes = day > firstDay ? (counts[day - 1]?.finish ?? 0) : null;
+    const invalid = yesterdayFinishes !== null && backFromYesterday > Math.min(yesterdayFinishes, finishes);
+    if (!open && yesterdayFinishes !== null) {
       returns += backFromYesterday;
       previousFinishes += yesterdayFinishes;
+      inconsistent ||= invalid;
     }
     days.push({
       day,
       starts: today.start ?? 0,
       finishes,
+      open,
       backFromYesterday,
-      nextDayReturn: yesterdayFinishes ? backFromYesterday / yesterdayFinishes : null,
+      yesterdayFinishes,
+      inconsistent: invalid,
+      nextDayReturn: !open && !invalid && yesterdayFinishes ? backFromYesterday / yesterdayFinishes : null,
       averageScore: finishes ? scored / finishes : null,
     });
   }
-  return { days, nextDayReturn: previousFinishes ? returns / previousFinishes : null } satisfies DailyFigures;
+  return {
+    days,
+    firstDay,
+    closedThrough,
+    returns,
+    previousFinishes,
+    inconsistent,
+    completeDays: Math.max(0, closedThrough - firstDay + 1),
+    nextDayReturn: !inconsistent && previousFinishes ? returns / previousFinishes : null,
+  };
 }
 
 export interface AlphaOpsSnapshot {
@@ -90,7 +102,7 @@ export interface AlphaOpsSnapshot {
   activePlayers: number;
   sessions: ReturnType<typeof summarizeAlphaSessions>;
   formats: AlphaFormatHealth[];
-  daily: DailyFigures;
+  daily: ReturnType<typeof summarizeDailyFigures> & { start: number | null };
 }
 
 function formatSignal(answers: number, accuracy: number, reports: number, reportRate: number): AlphaFormatSignal {
@@ -101,7 +113,8 @@ function formatSignal(answers: number, accuracy: number, reports: number, report
   return "healthy";
 }
 
-export async function getAlphaOpsSnapshot(now = Date.now()): Promise<AlphaOpsSnapshot> {
+export async function getAlphaOpsSnapshot(from?: string): Promise<AlphaOpsSnapshot> {
+  const now = Date.now();
   const [sessions, calibration] = await Promise.all([getAlphaSummary(now), getCalibrationSnapshot(DEFAULT_GAME_ID)]);
   const grouped = new Map(
     PUBLIC_ROUND_FORMATS.map((format) => [
@@ -132,15 +145,14 @@ export async function getAlphaOpsSnapshot(now = Date.now()): Promise<AlphaOpsSna
   });
 
   const room = publicRoomFor({ gameId: DEFAULT_GAME_ID, mode: PUBLIC_ARCADE_MODE, filter: "Mixed" });
-  const lastDay = openDailyNumbers(now).latest;
-  const firstDay = Math.max(1, lastDay - DAILY_OPS_WINDOW_DAYS + 1);
-  const dailyCounts = await getDailyCounts(Math.max(1, firstDay - 1), lastDay);
+  const { firstDay, lastDay, closedThrough, start } = dailyWindow(now, from);
+  const dailyCounts = await getDailyCounts(firstDay, lastDay);
   return {
     generatedAt: now,
     retentionDays: ALPHA_SESSION_RETENTION_DAYS,
     activePlayers: getRoomPresence(room.id, now),
     sessions,
     formats,
-    daily: summarizeDailyFigures(dailyCounts, firstDay, lastDay),
+    daily: { ...summarizeDailyFigures(dailyCounts, firstDay, lastDay, closedThrough), start },
   };
 }

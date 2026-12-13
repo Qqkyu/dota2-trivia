@@ -8,6 +8,7 @@ import { SiteChrome } from "@/components/site-chrome";
 import { SiteFooter } from "@/components/site-footer";
 import { SteamSignIn } from "@/components/steam-sign-in";
 import { getAlphaOpsSnapshot, type AlphaFormatSignal } from "@/lib/alpha-ops";
+import { dailyDate, openDailyNumbers } from "@/lib/daily.mjs";
 import { getUserBySession } from "@/lib/account-store";
 import { DEFAULT_GAME_ID, GAME_CATALOGS } from "@/lib/game-catalogs";
 import { isQuestionReviewer } from "@/lib/question-review";
@@ -60,16 +61,17 @@ function OpsGate({ state }: { state: "signed-out" | "denied" | "unavailable" }) 
   );
 }
 
-export default async function OpsPage() {
+export default async function OpsPage({ searchParams }: { searchParams: Promise<{ from?: string }> }) {
   const cookieStore = await cookies();
   const token = cookieStore.get(ACCOUNT_SESSION_COOKIE)?.value;
   const user = token ? await getUserBySession(sessionTokenHash(token)).catch(() => null) : null;
   if (!user) return <OpsGate state="signed-out" />;
   if (!isQuestionReviewer(user)) return <OpsGate state="denied" />;
 
-  const snapshot = await getAlphaOpsSnapshot().catch(() => null);
+  const { from } = await searchParams;
+  const snapshot = await getAlphaOpsSnapshot(from).catch(() => null);
   if (!snapshot) return <OpsGate state="unavailable" />;
-  const { sessions } = snapshot;
+  const { sessions, daily } = snapshot;
   const maxDailyRounds = Math.max(1, ...sessions.daily.map((day) => day.rounds));
   const catalog = GAME_CATALOGS[DEFAULT_GAME_ID];
 
@@ -191,35 +193,68 @@ export default async function OpsPage() {
       </section>
 
       <section className={styles.formatPanel} data-testid="ops-daily">
-        <header>
+        <header className={styles.dailyHeader}>
           <div>
             <span>Queue Daily</span>
             <small>
-              Next-day return over 28 days. The share of daily completions followed by another completion the next day.
+              Browsers reporting a finish two days in a row, divided by finishes on the first day of each pair.
+            </small>
+            <small>
+              {daily.completeDays ? `${dailyDate(daily.firstDay)} to ${dailyDate(daily.closedThrough)} · ` : ""}
+              {daily.completeDays} of 28 days closed. Open days are excluded.
             </small>
           </div>
           <strong data-testid="ops-daily-return">
-            {snapshot.daily.nextDayReturn === null ? "—" : `${Math.round(snapshot.daily.nextDayReturn * 100)}%`}
+            {daily.returns} / {daily.previousFinishes} ·{" "}
+            {daily.inconsistent
+              ? "Inconsistent counts"
+              : daily.nextDayReturn === null
+                ? "—"
+                : `${Math.round(daily.nextDayReturn * 100)}%`}
           </strong>
         </header>
+        <form action="/ops" className={styles.dailyRange}>
+          <label>
+            Four weeks from{" "}
+            <input
+              key={daily.start ?? "latest"}
+              type="date"
+              name="from"
+              min={dailyDate(1)}
+              max={dailyDate(openDailyNumbers(snapshot.generatedAt).latest)}
+              defaultValue={daily.start ? dailyDate(daily.start) : ""}
+              required
+            />
+          </label>
+          <button type="submit">Show range</button>
+          {daily.start && <Link href="/ops">Latest 28 days</Link>}
+        </form>
         <div className={styles.formatTable} role="table" aria-label="Queue Daily by day" tabIndex={0}>
           <div className={styles.formatHeader} role="row">
             <span role="columnheader">Daily</span>
             <span role="columnheader">Started</span>
             <span role="columnheader">Finished</span>
-            <span role="columnheader">Back next day</span>
+            <span role="columnheader">Previous-day returns</span>
             <span role="columnheader">Average score</span>
           </div>
-          {snapshot.daily.days
-            .filter((day) => day.starts || day.finishes)
+          {daily.days
+            .filter((day) => day.starts || day.finishes || day.backFromYesterday || day.yesterdayFinishes)
             .map((day) => (
               <div className={styles.formatRow} key={day.day} role="row">
-                <strong role="cell">#{day.day}</strong>
+                <strong role="cell">
+                  #{day.day} · {dailyDate(day.day)} {day.open && <small>Open</small>}
+                </strong>
                 <span role="cell">{day.starts.toLocaleString("en-US")}</span>
                 <span role="cell">{day.finishes.toLocaleString("en-US")}</span>
                 <span role="cell">
-                  {day.backFromYesterday}{" "}
-                  <small>{day.nextDayReturn === null ? "" : `· ${Math.round(day.nextDayReturn * 100)}%`}</small>
+                  {day.yesterdayFinishes === null ? "—" : `${day.backFromYesterday} / ${day.yesterdayFinishes}`}
+                  <small>
+                    {day.inconsistent
+                      ? " · Inconsistent"
+                      : day.nextDayReturn === null
+                        ? ""
+                        : ` · ${Math.round(day.nextDayReturn * 100)}%`}
+                  </small>
                 </span>
                 <em role="cell">{day.averageScore === null ? "—" : `${day.averageScore.toFixed(1)} / 18`}</em>
               </div>
