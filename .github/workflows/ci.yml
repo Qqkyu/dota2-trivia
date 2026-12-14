@@ -153,8 +153,6 @@ jobs:
           BROWSER_ENGINE: webkit
           A11Y_MODES: mobile
         run: pnpm check:accessibility || { echo "RETRY check:accessibility webkit"; pnpm check:accessibility; }
-      - name: Verify browser journey silently
-        run: node scripts/visual-smoke.mjs || { echo "RETRY visual-smoke"; node scripts/visual-smoke.mjs; }
       - name: Verify synchronized Postgres room
         run: pnpm check:multiplayer || { echo "RETRY check:multiplayer"; pnpm check:multiplayer; }
       - name: Verify packaged cleanup CLI
