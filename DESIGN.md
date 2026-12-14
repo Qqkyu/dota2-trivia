@@ -30,4 +30,4 @@ Approved visual and interaction rules for Queue Arcade.
 ## Entry wait and hard boundaries
 
 - When entry-wait polling fails, replace the numeric countdown with unknown-time dashes. Restore timing only from the next server response, and keep practice available.
-- Preserve server-owned timing, hidden answers until reveal, scoring formulas, and the feedback-sound contract in ADR 0001.
+- Preserve server-owned timing, hidden answers until reveal, scoring formulas, and the [feedback sound contract](docs/feedback-sounds.md).
