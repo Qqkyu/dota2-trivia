@@ -126,7 +126,7 @@ Undecided product facts:
   Social description: "One live Dota arcade for the seconds between Find Match and Accept."
 - Unofficial fan project. Not affiliated with or endorsed by Valve. Dota 2 and its assets
   are trademarks of Valve Corporation. Attribution to OpenDota and Dotabase stays in the
-  README and `THIRD_PARTY_NOTICES.md`.
+  README and [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
 - Steam sign-in uses Valve's OpenID provider and an inline Steam brand mark. Queue Arcade
   never receives a Steam password.
 - Every audible UI cue is a real Dota client sound sourced through Dotabase; the runtime

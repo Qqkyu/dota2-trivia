@@ -54,10 +54,10 @@ On Linux the check runs directly. An unpacked PulseAudio package tree can be sup
 with `SOUND_PULSE_ROOT`, or placed in `~/.cache/queue-arcade/sound-tools`.
 
 On macOS, Chrome plays through Core Audio, so the same check runs in a Linux container
-with Google Chrome and PulseAudio (`scripts/native-audio/`). It needs a running Docker
+with Google Chrome and PulseAudio ([`scripts/native-audio/`](../scripts/native-audio/)). It needs a running Docker
 engine, for example `colima start`, and fails without one. The first run builds the
 image. A new month or a changed Dockerfile builds it again, so Chrome stays current.
-The container sees only `scripts`, `src` and `public`, read-only, and reaches the app
+The container sees only [`scripts`](../scripts/), [`src`](../src/) and [`public`](../public/), read-only, and reaches the app
 on the same `127.0.0.1` address. `CHROME_BIN` has no effect there.
 
 The native check covers cold first picks in separate browser profiles, first

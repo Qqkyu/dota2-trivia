@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "reviewedAt": "2026-12-11T07:26:16.943Z",
-  "reviewedBy": "Council: Claude Opus 5.5, GPT-6.1 Sol, Gemini 4 Neon (Muerta fallback tooltips vs Valve hero data)",
+  "reviewedAt": "2026-12-14T08:05:29.937Z",
+  "reviewedBy": "Codex (evidence links only, all 64 file hashes unchanged since the Muerta review at ad4d5c6)",
   "gameplayPatch": "7.41f",
   "sourceAudit": {
     "patch": "7.41f",
@@ -14,7 +14,7 @@
   },
   "evidence": {
     "path": "docs/content-sources.md",
-    "sha256": "e51e25bc94bc77b92c53eb680e65233e2bddf7796a6350e2f1d46c317a756a55"
+    "sha256": "1403598d32972b42f527d5e8530ed39c8dcacc2370613b855a6a6eacad72f095"
   },
   "scope": "Committed runtime catalogs (src/data), build-time content inputs (scripts/data), and allowlisted content sync, generation, audit, and validation scripts plus their relative imports. Database, ops, browser check, smoke, and visual scripts are out of scope. Original upstream downloads are not pinned by this record.",
   "files": {

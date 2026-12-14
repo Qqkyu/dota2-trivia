@@ -51,19 +51,19 @@ Render keeps environment variables a Blueprint does not mention, so `DATABASE_UR
 `ARCADE_AUTH_SECRET`, `ARCADE_VOTER_SALT`, `STEAM_WEB_API_KEY` and `ARCADE_REVIEWER_STEAM_IDS`
 stay as set in the dashboard. Applying the Blueprint is a purchase; the maintainer applies it.
 
-Keep Blueprint Auto Sync set to No so later edits to `render.yaml` apply only on a manual sync,
+Keep Blueprint Auto Sync set to No so later edits to [`render.yaml`](../render.yaml) apply only on a manual sync,
 and confirm the preview updates the existing `queue-arcade` service rather than creating a new
 resource with a suffixed name. A sync overwrites conflicting dashboard settings, so keep
-`render.yaml` in step with the dashboard.
+[`render.yaml`](../render.yaml) in step with the dashboard.
 
 The public address is `https://queuearcade.com`. Its DNS is at Cloudflare: CNAME records for
 `@` and `www` to `queue-arcade.onrender.com`, proxy status DNS only. Render issues the
 certificate and redirects `www` to the root. `ARCADE_APP_URL` must equal that origin: votes,
-sessions, reports and private-room actions are accepted only from it, and `src/proxy.ts` sends
+sessions, reports and private-room actions are accepted only from it, and [`src/proxy.ts`](../src/proxy.ts) sends
 page requests on `*.onrender.com` there with a 308. Change `ARCADE_APP_URL` and `domains` in
-`render.yaml` together with the dashboard.
+[`render.yaml`](../render.yaml) together with the dashboard.
 
-Render's edge cache serves `/api/art` images and `/_next/static` files. `render.yaml` has no
+Render's edge cache serves `/api/art` images and `/_next/static` files. [`render.yaml`](../render.yaml) has no
 field for it. In the service settings, under Edge Caching, set Cacheable file types to Common
 static files (`serviceDetails.cache.profile = origin-controlled`). Never choose All files,
 because API routes without `Cache-Control` would be cached across players. Every deploy purges
@@ -81,7 +81,7 @@ Sources: [Render Blueprints](https://render.com/docs/blueprint-spec),
 
 ## Release checks
 
-`pnpm check` runs the full local release gate; `.github/workflows/ci.yml` additionally builds
+`pnpm check` runs the full local release gate; [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) additionally builds
 and scans the non-root container image against disposable Postgres. Require `verify` before
 releasing. Follow [content sources and review](content-sources.md) after a data or supporting
 script change, and never run `--record-review` in CI.
@@ -124,8 +124,8 @@ not healthy within 15 minutes; the handoff stops waiting after 12. Every decisio
 as `[queue-arcade:handoff]` in the Render logs. If a deploy misbehaves, roll back to the
 previous deploy in the Render dashboard; that switch is also zero-downtime.
 
-`scripts/check-deploy-handoff.mjs` (in `check:ui`) starts two extra servers to prove the
-party wait and the reveal window; `scripts/check-party-ui.mjs` covers the tab side.
+[`scripts/check-deploy-handoff.mjs`](../scripts/check-deploy-handoff.mjs) (in `check:ui`) starts two extra servers to prove the
+party wait and the reveal window; [`scripts/check-party-ui.mjs`](../scripts/check-party-ui.mjs) covers the tab side.
 
 ## Migrations, rollback, and backups
 
