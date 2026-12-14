@@ -13,11 +13,11 @@ Run the check when the diff touches any of these:
 
 | Code | Model |
 | --- | --- |
-| `src/lib/room-sync.mjs`: `roomSyncForceReplaceAfter`, `roomSyncAttemptAction` | `ReplaceAfter`, `Action`. The runner builds their tables from the real functions. |
-| `src/lib/room-sync.mjs`: `createRoomSyncGate` (`begin`, `observe`, `isCurrent`, `finish`) | `Sync`, `Answer`, the `forced` counter |
-| `src/lib/room-sync.mjs`: the `ROOM_SYNC_*_MS` constants | `TimeoutTicks`, `FloorTicks`, `RetryTicks`, `HeartbeatTicks` in the two current configs |
-| `src/components/arcade/use-room-polling.ts`: heartbeat, focus/visibility/online/resume wakes, the deadline effect and its overdue loop | `Heartbeat`, `FocusWake`, `DeadlineWake`, the `overdueAt` reset in `Answer` |
-| `src/components/arcade/use-arcade-room.ts`: `syncRoom` | `Sync` and `Answer` |
+| [`src/lib/room-sync.mjs`](../../../src/lib/room-sync.mjs): `roomSyncForceReplaceAfter`, `roomSyncAttemptAction` | `ReplaceAfter`, `Action`. The runner builds their tables from the real functions. |
+| [`src/lib/room-sync.mjs`](../../../src/lib/room-sync.mjs): `createRoomSyncGate` (`begin`, `observe`, `isCurrent`, `finish`) | `Sync`, `Answer`, the `forced` counter |
+| [`src/lib/room-sync.mjs`](../../../src/lib/room-sync.mjs): the `ROOM_SYNC_*_MS` constants | `TimeoutTicks`, `FloorTicks`, `RetryTicks`, `HeartbeatTicks` in the two current configs |
+| [`src/components/arcade/use-room-polling.ts`](../../../src/components/arcade/use-room-polling.ts): heartbeat, focus/visibility/online/resume wakes, the deadline effect and its overdue loop | `Heartbeat`, `FocusWake`, `DeadlineWake`, the `overdueAt` reset in `Answer` |
+| [`src/components/arcade/use-arcade-room.ts`](../../../src/components/arcade/use-arcade-room.ts): `syncRoom` | `Sync` and `Answer` |
 
 ## Run it
 
@@ -27,9 +27,9 @@ pnpm check:models
 
 It needs Java 11 or later. If `java -version` fails, run `mise install java@temurin-25`. The script downloads `tla2tools.jar` 1.7.4 to `~/.cache/tla2tools/` and checks its SHA-256. `node scripts/check-formal-models.mjs room-sync` runs only this model, in about 25 s.
 
-Each line of output is one config in `verification/room-sync/checks.json`:
+Each line of output is one config in [`verification/room-sync/checks.json`](../../../verification/room-sync/checks.json):
 
-- `StalledDeadlinePoll.cfg` and `SlowLink.cfg` model the current code and must hold.
+- [`StalledDeadlinePoll.cfg`](../../../verification/room-sync/StalledDeadlinePoll.cfg) and [`SlowLink.cfg`](../../../verification/room-sync/SlowLink.cfg) model the current code and must hold.
 - `Bug70-…`, `Bug42-…` and `NoBackoff-…` model past or broken code and must fail on `FreshByBound`. They prove that the model can still see those bugs.
 
 The runner also fails when a `ROOM_SYNC_*_MS` constant no longer matches the current configs.
@@ -49,7 +49,7 @@ One tick is 250 ms. `Bound = 16` is 4 s. The slow-link bound is 80 ticks (20 s, 
 - One tab and one room. The server, the round clock and party rooms are not in the model.
 - A request with a latency in `Latencies` (250 to 500 ms on the fast link, 3 or 6 s on the slow link), or a stall. Other latencies are not checked.
 - `requestRoomSnapshot` errors other than a stall, `identityGeneration` changes, and progressive clue wakes.
-- The `createRoomSyncGate` abort and generation behavior that the model relies on is tested in `tests/room-sync.test.mjs`.
+- The `createRoomSyncGate` abort and generation behavior that the model relies on is tested in [`tests/room-sync.test.mjs`](../../../tests/room-sync.test.mjs).
 
 ## Keep it in step
 

@@ -52,7 +52,7 @@ You don't need one. Without an account, your stats stay in your browser. Sign in
 - Answers stay on the server until the reveal. During a question the browser gets only the prompt, the choices and the clues that have unlocked. The server makes each fog stage and sound cut itself, so file names give nothing away.
 - Your browser talks only to queuearcade.com. Valve's art comes through the site's own `/api/art` route, so a player's IP address never reaches Valve.
 - Deploys do not stop the game. A new server waits up to 10 minutes for open parties to finish, then takes over during a reveal. See [deploys without disruption](docs/operations.md#deploys-without-disruption).
-- Names and artwork come from [OpenDota](https://www.opendota.com/), voice lines and sounds through [Dotabase](https://github.com/mdiller/dotabase). Scripts in `scripts/` rebuild the question data and check it against an extract of the Dota client.
+- Names and artwork come from [OpenDota](https://www.opendota.com/), voice lines and sounds through [Dotabase](https://github.com/mdiller/dotabase). Scripts in [`scripts/`](scripts/) rebuild the question data and check it against an extract of the Dota client.
 
 The app is built with Next.js 16, React 19, TypeScript and Postgres. It runs as one Docker container on Render.
 

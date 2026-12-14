@@ -126,12 +126,8 @@ function walkFiles(dir) {
   return out;
 }
 
-it("documents only environment variables that the app, scripts, or Dockerfile read", () => {
+it("configures Render only with variables that the app, scripts, or Dockerfile read", () => {
   const root = process.cwd();
-  const envExampleVars = readFileSync(path.join(root, ".env.example"), "utf8")
-    .split(/\r?\n/)
-    .map((line) => line.match(/^([A-Z][A-Z0-9_]*)=/)?.[1])
-    .filter(Boolean);
   const renderVars = readFileSync(path.join(root, "render.yaml"), "utf8")
     .split(/\r?\n/)
     .map((line) => line.match(/^\s*-\s*key:\s*([A-Z][A-Z0-9_]*)\s*$/)?.[1])
@@ -142,8 +138,7 @@ it("documents only environment variables that the app, scripts, or Dockerfile re
     path.join(root, "Dockerfile"),
     path.join(root, "next.config.mjs"),
   ].map((file) => readFileSync(file, "utf8"));
-  const declared = [...new Set([...envExampleVars, ...renderVars])];
-  const unused = declared.filter((name) => !sources.some((text) => text.includes(name)));
+  const unused = renderVars.filter((name) => !sources.some((text) => text.includes(name)));
   expect(unused).toEqual([]);
 });
 

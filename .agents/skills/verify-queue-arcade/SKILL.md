@@ -5,9 +5,9 @@ description: Drive the Queue Arcade web app (dota2-trivia) like a player in isol
 
 # Verify Queue Arcade
 
-Queue Arcade is a Next.js web game. Players answer Dota 2 trivia in one shared public room (`/play`), play six rounds of Queue Daily (`/daily`) or host a private party (`/party`). The only surface is the browser. This skill starts your own production build with a throwaway PostgreSQL database and drives it with Playwright through `scripts/verify.mjs`.
+Queue Arcade is a Next.js web game. Players answer Dota 2 trivia in one shared public room (`/play`), play six rounds of Queue Daily (`/daily`) or host a private party (`/party`). The only surface is the browser. This skill starts your own production build with a throwaway PostgreSQL database and drives it with Playwright through [`scripts/verify.mjs`](scripts/verify.mjs).
 
-`pnpm check` is the deterministic gate: unit tests, data validation, a build and about 30 scripted browser checks. This skill covers the other part: drive the real paths in `features/`, vary them, and keep proof. Run both before a deploy.
+`pnpm check` is the deterministic gate: unit tests, data validation, a build and scripted browser checks. This skill covers the other part: drive the real paths in [`features/`](features/), vary them, and keep proof. Run both before a deploy.
 
 All commands run from the repository root. Set a short alias first:
 
@@ -21,10 +21,10 @@ V=.agents/skills/verify-queue-arcade/scripts/verify.mjs
 $V launch            # prints {run, url, evidenceDir, runDir}
 ```
 
-- The first launch builds into `.next-verify` (under a minute on this Mac, log in `<runDir>/build.log`). Later launches reuse that build while the code on disk is the same. Edits under `.agents/` and `docs/` do not trigger a rebuild. Pass `--rebuild` to force a build.
+- The first launch builds into `.next-verify` (under a minute on this Mac, log in `<runDir>/build.log`). Later launches reuse that build while the code on disk is the same. Edits under [`.agents/`](../../) and [`docs/`](../../../docs/) do not trigger a rebuild. Pass `--rebuild` to force a build.
 - In a new checkout or worktree, run `pnpm install` first. Without it, launch stops with `Cannot find package 'postgres'`.
 - Launch needs PostgreSQL 17 binaries in `/opt/homebrew/opt/postgresql@17/bin` (`brew install postgresql@17`), or `PG_BIN_DIR` set to another PostgreSQL 17 `bin` folder.
-- Each run starts its own PostgreSQL 17 on a free port, with its data and log in `<runDir>/postgres`, and applies the schema. The app then starts with `scripts/start-production.mjs` on another free port, with that database and random secrets. Steam keys are empty, so Steam sign-in cannot complete.
+- Each run starts its own PostgreSQL 17 on a free port, with its data and log in `<runDir>/postgres`, and applies the schema. The app then starts with [`scripts/start-production.mjs`](../../../scripts/start-production.mjs) on another free port, with that database and random secrets. Steam keys are empty, so Steam sign-in cannot complete.
 - Launch returns only when `/api/health` reports `ready` and `/play` answers 200.
 - `.next` is untouched, so `pnpm dev` keeps working beside a run. `pnpm check` launches, checks and cleans up one run of its own (`pnpm check:verify-launch`), so it fails while another live run serves an older `.next-verify`.
 - Several runs can share one build. A run that needs a rebuild refuses while another live run serves `.next-verify`. To verify two versions at once, use a second git worktree.
@@ -74,7 +74,7 @@ Locators, in order of preference:
 
 Do not use coordinates or DOM position. Add `--nth I` only when several equal controls are expected, such as four answer cards.
 
-Rounds run on a 22 second server clock: 15 seconds to answer, then a 7 second reveal. On screen the answering phase holds at `00` for about one more second, so the reveal shows for about 6 seconds. Act inside one phase, and wait for the next phase with `wait --phase` instead of a fixed sleep. Which format comes next is set by the server, so a journey that needs one format waits for it (see `features/public-room.md`).
+Rounds run on a 22 second server clock: 15 seconds to answer, then a 7 second reveal. On screen the answering phase holds at `00` for about one more second, so the reveal shows for about 6 seconds. Act inside one phase, and wait for the next phase with `wait --phase` instead of a fixed sleep. Which format comes next is set by the server, so a journey that needs one format waits for it (see [`features/public-room.md`](features/public-room.md)).
 
 ## Evidence
 
@@ -99,8 +99,8 @@ Cleanup stops only the processes this run started: Chrome and the server by thei
 
 ## Helpers
 
-- `scripts/verify.mjs`: the only helper. `$V help` prints all commands and options.
+- [`scripts/verify.mjs`](scripts/verify.mjs): the only helper. `$V help` prints all commands and options.
 
 ## Feature map
 
-`features/README.md` indexes one file per user-facing feature. Each file says how a player reaches the feature, how to drive it with `verify.mjs`, and which end state proves it works. Read the matching file before you drive. When a route, accessible name, data attribute or the round cadence changes, update the feature file in the same change.
+[`features/README.md`](features/README.md) indexes one file per user-facing feature. Each file says how a player reaches the feature, how to drive it with [`verify.mjs`](scripts/verify.mjs), and which end state proves it works. Read the matching file before you drive. When a route, accessible name, data attribute or the round cadence changes, update the feature file in the same change.

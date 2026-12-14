@@ -14,6 +14,7 @@
     "scripts/check-ui-recovery.mjs",
     "scripts/native-audio/entry.mjs",
     "scripts/party-bots.mjs",
+    "scripts/visual-smoke.mjs",
     "src/lib/*.d.mts",
     "verification/*/code-tables.mjs"
   ],

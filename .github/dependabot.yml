@@ -6,8 +6,6 @@ updates:
       interval: monthly
     open-pull-requests-limit: 5
     ignore:
-      # Major jumps (TypeScript, ESLint, @types/node, icon sets) need the full
-      # local gate and a human decision; take them by hand.
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
     groups:

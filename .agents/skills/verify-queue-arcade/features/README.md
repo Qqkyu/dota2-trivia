@@ -1,6 +1,6 @@
 # Queue Arcade verification map
 
-This folder is the maintained source for verifying what a player can do in Queue Arcade. Read this index, then use the matching feature file as the recipe. `$V` below means `.agents/skills/verify-queue-arcade/scripts/verify.mjs`, run from the repository root.
+This folder is the maintained source for verifying what a player can do in Queue Arcade. Read this index, then use the matching feature file as the recipe. `$V` below means [`.agents/skills/verify-queue-arcade/scripts/verify.mjs`](../scripts/verify.mjs), run from the repository root.
 
 ## Baseline preconditions
 
@@ -47,4 +47,4 @@ Keep implementation details out. Name only player paths, stable handles, require
 
 ## Deterministic checks for the same features
 
-`pnpm check:ui`, part of `pnpm check`, runs scripted browser checks for most of these paths. The list is in `scripts/check-ui.mjs`. Use them as a baseline. The map covers what they do not: real server rounds, varied paths and proof that a person can read.
+`pnpm check:ui`, part of `pnpm check`, runs scripted browser checks for most of these paths. The list is in [`scripts/check-ui.mjs`](../../../../scripts/check-ui.mjs). Use them as a baseline. The map covers what they do not: real server rounds, varied paths and proof that a person can read.

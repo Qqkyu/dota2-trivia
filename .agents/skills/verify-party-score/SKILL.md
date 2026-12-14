@@ -11,10 +11,10 @@ The promise: once a party is quiet and one later poll ran, each player holds the
 
 | Code | Model |
 | --- | --- |
-| `src/app/api/votes/route.ts`: `recordRoundOutcome`, then `addPrivateRoomScore` | `Send`, `Store`, `AddAward` |
-| `src/app/api/rounds/route.ts`: `privateRoomAwardVersion`, `getRoundCrowd`, `applyPrivateRoomCrowdBonus`, `pendingPrivateRoomRoundIds`, and the second version capture | `Start`, `Read`, `ApplyCurrent`, `ReadPending`, `ApplyPending` |
-| `src/lib/private-rooms.mjs`: `applyPrivateRoomCrowdBonus` and `pendingPrivateRoomRoundIds` | `ApplyVersioned`, `Pending`. The runner builds their decision tables by calling the real functions. |
-| `src/lib/scoring.mjs`: `crowdScoreMultiplier` | `CodeMult`, built from the real function |
+| [`src/app/api/votes/route.ts`](../../../src/app/api/votes/route.ts): `recordRoundOutcome`, then `addPrivateRoomScore` | `Send`, `Store`, `AddAward` |
+| [`src/app/api/rounds/route.ts`](../../../src/app/api/rounds/route.ts): `privateRoomAwardVersion`, `getRoundCrowd`, `applyPrivateRoomCrowdBonus`, `pendingPrivateRoomRoundIds`, and the second version capture | `Start`, `Read`, `ApplyCurrent`, `ReadPending`, `ApplyPending` |
+| [`src/lib/private-rooms.mjs`](../../../src/lib/private-rooms.mjs): `applyPrivateRoomCrowdBonus` and `pendingPrivateRoomRoundIds` | `ApplyVersioned`, `Pending`. The runner builds their decision tables by calling the real functions. |
+| [`src/lib/scoring.mjs`](../../../src/lib/scoring.mjs): `crowdScoreMultiplier` | `CodeMult`, built from the real function |
 
 Each model step is one synchronous stretch of JavaScript between two `await`s. If you add or move an `await` in either route, the steps change. Update the model before you trust a pass.
 
@@ -26,7 +26,7 @@ pnpm check:models
 
 Or run only this model with `node scripts/check-formal-models.mjs party-score`. It needs Java 11 or later; if `java -version` fails, run `mise install java@temurin-25`. This model takes about 30 s.
 
-- `LateVote.cfg` (three players, one round, two concurrent polls) and `NextRound.cfg` (two players, two rounds, one poll) model the current code and must hold.
+- [`LateVote.cfg`](../../../verification/party-score/LateVote.cfg) (three players, one round, two concurrent polls) and [`NextRound.cfg`](../../../verification/party-score/NextRound.cfg) (two players, two rounds, one poll) model the current code and must hold.
 - `Bug810ae0f-…`, `Bug19a544c-…` and `Bug8e8e411-…` model the earlier settlement code and must fail on `ScoresSettle`. They prove that the model still sees those bugs.
 
 ## Read a failure

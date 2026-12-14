@@ -6,7 +6,7 @@ Queue Arcade uses data derived from OpenDota constants and Dotabase. Their MIT n
 
 Dota 2 is a trademark of Valve Corporation. Game artwork and audio belong to Valve and their respective rights holders. Queue Arcade is an independent fan project and is not affiliated with or endorsed by Valve. The published-terms review (archived on Git tag `launch-evidence-20261010`) records the applicable source pages and limits. These notices do not claim a separate asset redistribution license.
 
-The SVG cards in `public/arcade/flashback/originals/` were created for Queue Arcade from basic geometry and plain text. They do not contain event photographs, team logos, third-party vectors or embedded fonts. Team and event names identify the historical subjects; they do not imply endorsement. The replacement record (archived on Git tag `launch-evidence-20261010`) and [quarantine manifest](tests/fixtures/flashback-quarantine-manifest.json) list the original graphics and retired assets.
+The SVG cards in [`public/arcade/flashback/originals/`](public/arcade/flashback/originals/) were created for Queue Arcade from basic geometry and plain text. They do not contain event photographs, team logos, third-party vectors or embedded fonts. Team and event names identify the historical subjects; they do not imply endorsement. The replacement record (archived on Git tag `launch-evidence-20261010`) and [quarantine manifest](tests/fixtures/flashback-quarantine-manifest.json) list the original graphics and retired assets.
 
 ## OpenDota constants
 
@@ -70,7 +70,7 @@ SOFTWARE.
 
 ## Geist and Geist Mono
 
-The bundled WOFF files are Geist 1.200 from the official Create Next App 14.2.15 templates. They match the Geist 1.2.0 release content. Source and exact hash comparisons are in the font review archived on Git tag `launch-evidence-20261010`. The following notice is the unmodified [historical upstream license](https://raw.githubusercontent.com/vercel/geist-font/63b548e95d4821c66fb74f9f93c7c8a693d48301/LICENSE.txt). A separate copy is available at `public/fonts/OFL-Geist.txt`.
+The bundled WOFF files are Geist 1.200 from the official Create Next App 14.2.15 templates. They match the Geist 1.2.0 release content. Source and exact hash comparisons are in the font review archived on Git tag `launch-evidence-20261010`. The following notice is the unmodified [historical upstream license](https://raw.githubusercontent.com/vercel/geist-font/63b548e95d4821c66fb74f9f93c7c8a693d48301/LICENSE.txt). A separate copy is available at [`public/fonts/OFL-Geist.txt`](public/fonts/OFL-Geist.txt).
 
 ```text
 Copyright (c) 2023 Vercel, in collaboration with basement.studio

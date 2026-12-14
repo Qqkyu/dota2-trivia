@@ -1,28 +1,3 @@
-# Blueprint for the existing `queue-arcade` web service.
-#
-# Applying it changes one thing on the live service: the instance plan, from
-# `free` to `0.5c-512mb` ($7 a month, 512 MB, never sleeps). Every other field
-# below matches the live service as read from the Render API on 2026-11-01.
-#
-# STOP CHECK. Before you click "Deploy Blueprint", the review screen must show
-# `queue-arcade` as a change to the existing service (plan free -> 0.5c-512mb).
-# If it says it will create `queue-arcade`, or shows a notice that the Blueprint
-# matches existing resources and adds a suffix to the name, cancel: that path
-# makes a second paid service with no secrets. See docs/operations.md.
-#
-# Secrets are left out on purpose. Render keeps environment variables a
-# Blueprint does not mention, while a `sync: false` entry is prompted for at
-# creation and could replace DATABASE_URL, ARCADE_AUTH_SECRET, ARCADE_VOTER_SALT,
-# STEAM_WEB_API_KEY or ARCADE_REVIEWER_STEAM_IDS. Manage those in the dashboard.
-#
-# The database `queue-arcade-db` (0.1c-256mb, PostgreSQL 17) is not managed here
-# on purpose, so no Blueprint sync can resize or recreate it.
-#
-# The public address is the custom domain queuearcade.com (Cloudflare DNS, two
-# CNAMEs to queue-arcade.onrender.com, DNS only). Render redirects www to the root.
-# Change ARCADE_APP_URL and `domains` together, or the next sync puts the old
-# address back. Each custom domain beyond the workspace's included two costs
-# $0.25 a month; adding one is the maintainer's purchase.
 services:
   - type: web
     name: queue-arcade

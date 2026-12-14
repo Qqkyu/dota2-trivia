@@ -2,9 +2,6 @@
 
 <!-- impeccable:product-schema 1 -->
 
-Captured 20 October 2026 from the repository and one interview with the maintainer.
-Facts marked "current state" describe the app today and are not binding commitments.
-
 ## Platform
 
 web
@@ -54,10 +51,6 @@ costs a point. The day ends with a spoiler-free share text, a day streak and tod
 The maintainer chose it as one more try before deciding whether to keep the project: four
 weeks after the launch post, they judge it on next-day return (`/ops`).
 
-Neighbours serve different loops: Dotadle is a daily hero guess, Dota2Quiz recreates
-Shopkeeper item modes, Dota 2 IQ trains itemization and awareness, Rift Oracle is an offline
-mobile ten-question quiz, and Dota Slash is not a dependable replacement.
-
 ## Operating Context
 
 - The Dota client is open on the same machine. Its audio and the Accept prompt compete with
@@ -68,14 +61,9 @@ mobile ten-question quiz, and Dota Slash is not a dependable replacement.
   only Leave removes anyone (maintainer rule).
 - Anonymous play works immediately with browser-local lifetime stats. Steam OpenID is
   optional and only verifies the SteamID; it adds cross-browser records.
-- Content is patch-stamped (currently Dota 7.41f) and shown as such in the UI. The data
+- Content is patch-stamped and shown as such in the UI. The data
   pipeline reads OpenDota, Dotabase, and an audited decompiled client, then validates every
   question, asset, clue leak, and answer-slot balance before release.
-- Hosting is one Render free-plan instance in Frankfurt with Postgres. The service sleeps;
-  the first visitor after idle waits about 17 seconds. Private rooms, chat, and presence
-  live in process memory and end on restart. Live app: <https://queue-arcade.onrender.com>.
-- Issues live in Linear (team `QQK`, project `Queue Arcade`). Domain decisions live in
-  `docs/adr/`.
 
 ## Capabilities and Constraints
 
@@ -103,10 +91,6 @@ Technical constraints:
 
 - Next.js 16, React 19, TypeScript, CSS Modules, Postgres in production. One instance only
   until private rooms, presence, and rate limits use shared storage.
-- Every UI change must pass `pnpm check`: data validators, unit tests, lint, strict
-  TypeScript, a production build, a client-bundle leak check, and headless-browser
-  click-throughs for every format.
-- Feedback sounds follow ADR 0001 and the `pnpm check:sounds` gate.
 
 Terminology:
 
@@ -142,31 +126,11 @@ Undecided product facts:
   Social description: "One live Dota arcade for the seconds between Find Match and Accept."
 - Unofficial fan project. Not affiliated with or endorsed by Valve. Dota 2 and its assets
   are trademarks of Valve Corporation. Attribution to OpenDota and Dotabase stays in the
-  README and `THIRD_PARTY_NOTICES.md`.
+  README and [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
 - Steam sign-in uses Valve's OpenID provider and an inline Steam brand mark. Queue Arcade
   never receives a Steam password.
 - Every audible UI cue is a real Dota client sound sourced through Dotabase; the runtime
   synthesizes no substitute tones.
-- Interface language: English.
-
-## Evidence on Hand
-
-- 1,517 live prompts for Dota 7.41f: all 127 enabled heroes in Fogged Vision, 102
-  Shopkeeper rounds, 96 Soundcheck rounds, 84 Aghanim's Lab upgrades, 80 Order Up rounds,
-  191 sourced Flashback prompts, 123 verified Echo Hunt clips, 245 Quote Hunt lines.
-  Generated decks live under `src/data/`.
-- October 2026 audit evidence is archived on Git tag `launch-evidence-20261010` and in Git
-  history.
-- Capacity: a 466-player synthetic run kept all votes but missed the one-second response
-  target. It does not prove live load on the free plan.
-- Assets: hero, item, and ability artwork from public Dota hosts; local artwork and
-  Flashback images under `public/arcade/` and `public/assets/dota2/`; splash
-  `public/arcade/first-blood-splash.png`; `public/assets/steam-sign-in.png`; app icon
-  `src/app/icon.png`; a generated social preview at `src/app/opengraph-image.tsx`; fonts
-  Geist, Geist Mono, and Radiance Bold under `src/app/fonts/`.
-- Absent, do not fabricate: real-session player counts (the public soft launch has not
-  run), testimonials, press, community quotes, a completed interactive hosted Steam login,
-  physical iPhone or screen-reader results, pricing.
 
 ## Product Principles
 
@@ -191,7 +155,5 @@ No formal standard is declared. Established needs and limits:
 
 - Full keyboard play; persistent mute and master volume; three timed audio cuts per audio
   round so one missed clip does not end the round.
-- CI runs axe accessibility checks in Chromium, Firefox, and WebKit, 54 player journeys,
-  and 31 answer variants at 11 sizes from 320 px to 4K.
 - Untested: physical iPhone, VoiceOver and other screen readers, and full native mobile
   gameplay. Treat screen-reader support as unverified.

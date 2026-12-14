@@ -88,6 +88,7 @@ if (!(await healthy(appUrl))) {
 
 try {
   for (const script of [
+    "visual-smoke.mjs",
     "check-deploy-handoff.mjs",
     "check-pages.mjs",
     "check-party-ui.mjs",
