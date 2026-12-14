@@ -28,8 +28,8 @@ Preconditions:
 - **Clue.** Choose the clue button. Run `$V click --player daily1 --role button --name "Open clue"`. The name is `Open clue <n> (−1 point)`, and `<n>` starts at 2 when the round opens with its first clue shown. The worth drops by 1, for example to `Worth 2 points`. In the first round, the fogged portrait gets clearer.
 - **Answer.** The six slots always come in this order. The board can change from day to day inside a slot. Read the snapshot first. Seen on 2026-11-30 and 2026-12-01:
   1. Fogged Vision: a hero grid. Run `$V click --player daily1 --role button --name "Axe"`.
-  2. Soundcheck: `Play sound`, then the shop board with buttons named `<item>, <gold> gold`, or the `A <answer>` to `D <answer>` choice board for ability sounds and some item sounds. Run `$V click --player daily1 --role button --name "Play sound"`, then `$V click --player daily1 --role button --name "Magic Wand, 460 gold"`.
-  3. Echo Hunt: `Play sound`, then the hero grid. The searchbox `Filter heroes` narrows the grid. Click the hero by name.
+  2. Soundcheck: `Play this clip`, then the shop board with buttons named `<item>, <gold> gold`, or the `A <answer>` to `D <answer>` choice board for ability sounds and some item sounds. Run `$V click --player daily1 --role button --name "Play this clip"`, then `$V click --player daily1 --role button --name "Magic Wand, 460 gold"`.
+  3. Echo Hunt: `Play this clip`, then the hero grid. The searchbox `Filter heroes` narrows the grid. Click the hero by name.
   4. Quote Hunt: the quote and the hero grid. Each opened clue adds one hint to `[data-testid=daily-hints]`, up to two.
   5. Flashback: one of three boards. Choice rounds have buttons `[data-testid=daily-choice]` named `A <answer>` to `D <answer>`. Run `$V click --player daily1 --role button --name "B Invoker"` with the real answer text. Year rounds have the slider `Year` and `Lock`. Order rounds have the groups `Your order` and `Events to order`.
   6. Estimate: the slider `Your estimate` and `Lock`. The range depends on the question: item price 0 to 7000 in steps of 25, hero move speed 270 to 340 in steps of 5, attack range 100 to 700 in steps of 25. The slider starts in the middle. `PageDown` and `PageUp` move it by a tenth of the range, rounded to a step (attack range 400 goes to 350), and the arrow keys by one step. Read the value with `eval "document.querySelector('input[type=range]').value"`, then run `$V click --player daily1 --role button --name "Lock"`.
@@ -47,10 +47,11 @@ Preconditions:
 - The estimate slider moves only by keyboard here. Each `press` takes about a second, so move with `PageDown` or `PageUp` first, then with the arrow keys.
 - After a finish, the lobby link is no longer named `Play today's daily`. Use `--css '[data-testid=daily-start]'`.
 - The daily number `#<n>` comes from the browser's local date (day 1 is 2026-11-27). The run's Chrome uses the Mac's time zone, so `#<n>` can differ from the UTC date near midnight. The server accepts any day that is open somewhere from UTC-12 to UTC+14.
-- A reload during a reveal skips that reveal and opens the next round. After the sixth round it opens the finished screen. Reload only while a round is being answered.
+- A reload while a round is being answered keeps its opened clues and the lower worth. A reload during a reveal skips that reveal and opens the next round. After the sixth round it opens the finished screen. Reload only while a round is being answered.
 - The finish is stored in the browser's `localStorage`, so each player can finish a day once. The server counts every finish it gets. Use a fresh player to replay.
 - The first four slots each have two clues. After both are open, the worth is 1 and there is no clue button.
-- While the sound plays, `Play sound` is named `Playing…`. A second click on `Play sound` then finds nothing, so answer instead of replaying.
+- While the sound plays, `Play this clip` is named `Playing…`. A second click on `Play this clip` then finds nothing, so answer instead of replaying.
+- `Play this clip` plays even after `Mute game sounds` in the lobby. Chrome is muted, so read `data-playing="true"` on `[data-testid=daily-play-sound]` right after the click.
 - The clue button name has a real minus sign (`−`, U+2212), not a hyphen.
 - `Copy result` writes to the clipboard, which headless Chrome may refuse. Read `[data-testid=daily-share-text]` instead.
 - `pnpm check` already plays all six rounds in `check-daily`. Here, vary the path: open no clue, open every clue, use a phone size, or reload in the middle of a round.
