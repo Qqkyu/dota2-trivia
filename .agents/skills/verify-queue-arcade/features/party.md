@@ -1,6 +1,6 @@
 # Party
 
-A party at `/party` is a private room for friends. The host picks a party code and the round types, and shares a link. Friends join, rename themselves and chat in the wait lobby. The host starts a three-second countdown, and the party plays its own rounds with an in-game ranking. Leave removes a player, and the host role passes to the next player. Parties live in server memory and end when the server restarts.
+A party at `/party` is a private room for friends. The host picks a party code and the round types, and shares a link. Friends join, rename themselves and chat in the wait lobby. The host starts a three-second countdown, and the party plays its own rounds with an in-game ranking. Leave removes a player, and the host role passes to the player who joined earliest. Parties live in server memory and end when the server restarts.
 
 ## Sub-features
 
@@ -47,5 +47,5 @@ Preconditions:
 - The name a player commits is saved in the browser: a rename, leaving the `Your name` field even without a change, or the `Guest-<id>` name a host still has when it presses `Start`. That `--player` joins its next party under the saved name.
 - A player whose tab goes silent for 90 s is tagged `Away` but keeps the seat. If the host goes Away, the host role moves to the first active player. Only `Leave`, the home link or the browser's Back (`$V back --player <name>`) removes a player. Back needs an earlier page in that player's Chrome: join through `/party` first, or `back` refuses. Back returns to `/party` with the `Create party` and `Join party` doors, and within about 2 s the player is gone from the other lists. A player who pressed Back in the wait lobby stays on `/party` when the host starts. A Back or `open` that loads a new page keeps the seat until the player goes Away.
 - Parties are in server memory. `cleanup` and any server restart end them.
-- An invite link to a party that has ended opens the `Play with friends` screen with the alert `Party not found.`
+- An invite link to a party that has ended opens the `Play with friends` screen with the alert `Party not found.` `Join party` with an unknown code stays on the join screen with the alert `No party with that code.`
 - `Copy link` writes to the clipboard. On success the check icon `[data-testid=private-room-copied]` replaces the copy icon for about 1.6 s, so check that it exists right after the click. It has no text. If the clipboard refuses, the link `<run url>/play?room=<CODE>` shows in `[data-testid=private-room-error]`.
