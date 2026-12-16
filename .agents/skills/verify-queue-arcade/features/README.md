@@ -35,7 +35,7 @@ Each feature file starts with an H1 title and one paragraph on the behavior a pl
 3. `Driving it with verify.mjs`: starts with `Preconditions:`, then labeled steps that pair a player action with an exact command and the observable result.
 4. `Gotchas`: traps that waste or invalidate a run.
 
-Keep implementation details out. Name only player paths, stable handles, required state, commands and observable proof.
+Keep implementation details out. State what holds on every run; a value one run observed (a count, timing, version, run ID, or date) is run evidence for the PR, not the map. Name only player paths, stable handles, required state, commands and observable proof.
 
 ## Features
 
