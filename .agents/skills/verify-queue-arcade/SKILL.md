@@ -21,7 +21,7 @@ V=.agents/skills/verify-queue-arcade/scripts/verify.mjs
 $V launch            # prints {run, url, evidenceDir, runDir}
 ```
 
-- The first launch builds into `.next-verify` (under a minute on this Mac, log in `<runDir>/build.log`). Later launches reuse that build while the code on disk is the same. Edits under [`.agents/`](../../) and [`docs/`](../../../docs/) do not trigger a rebuild. Pass `--rebuild` to force a build.
+- The first launch builds into `.next-verify` (log in `<runDir>/build.log`). Later launches reuse that build while the code on disk is the same. Edits under [`.agents/`](../../) and [`docs/`](../../../docs/) do not trigger a rebuild. Pass `--rebuild` to force a build.
 - In a new checkout or worktree, run `pnpm install` first. Without it, launch stops with `Cannot find package 'postgres'`.
 - Launch needs PostgreSQL 17 binaries in `/opt/homebrew/opt/postgresql@17/bin` (`brew install postgresql@17`), or `PG_BIN_DIR` set to another PostgreSQL 17 `bin` folder.
 - Each run starts its own PostgreSQL 17 on a free port, with its data and log in `<runDir>/postgres`, and applies the schema. The app then starts with [`scripts/start-production.mjs`](../../../scripts/start-production.mjs) on another free port, with that database and random secrets. Steam keys are empty, so Steam sign-in cannot complete.
