@@ -15,7 +15,7 @@ The lobby at `/` is the start screen. It leads with Queue Daily, offers the publ
 
 - Open `/`.
 - Choose `Queue Arcade home` in the header of `/play` or `/party`. On `/daily`, `/profile`, `/privacy` and the `/ops` sign-in gate the home link has the name `Queue Arcade Dota 2 trivia`. Use `--css '[data-testid=site-home]'` there.
-- For mute and volume: the header on `/`, `/play` and `/party`. For language: the header on every app page but two. The reviewer's `/ops` dashboard has its own header without them, and a guest only reaches the `/ops` sign-in gate. The Question stats dashboard at `/calibration` has its own header with the links `Queue Arcade Calibration lab` and `Back to arcade`, and no language links. Its busy page has them. The 404 and error pages have no language links.
+- For mute and volume: the header on `/`, `/play` and `/party`. For language: the header on every app page except these. The reviewer's `/ops` dashboard has its own header without them, and a guest only reaches the `/ops` sign-in gate. The Question stats dashboard at `/calibration` has its own header with the links `Queue Arcade Calibration lab` and `Back to arcade`, and no language links. Its busy page has them. The 404 and error pages have no language links.
 
 ## Driving it with verify.mjs
 
