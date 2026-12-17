@@ -74,7 +74,7 @@ Locators, in order of preference:
 
 Do not use coordinates or DOM position. Add `--nth I` only when several equal controls are expected, such as four answer cards.
 
-Rounds run on a 22 second server clock: 15 seconds to answer, then a 7 second reveal. On screen the answering phase holds at `00` for about one more second, so the reveal shows for about 6 seconds. Act inside one phase, and wait for the next phase with `wait --phase` instead of a fixed sleep. Which format comes next is set by the server, so a journey that needs one format waits for it (see [`features/public-room.md`](features/public-room.md)).
+Rounds run on a 22 second server clock: 15 seconds to answer, then a 7 second reveal. On screen the answering phase holds at `00` for about one more second, so the reveal shows for about 6 seconds. Act inside one phase, and wait for the next phase with `wait --phase` instead of a fixed sleep. Your own pause between two tool calls can outlast a reveal, so the next command lands in a later round. Put the steps that must land in one phase, such as the answers, the reveal checks, a report or a purchase, in one shell command. Which format comes next is set by the server, so a journey that needs one format waits for it (see [`features/public-room.md`](features/public-room.md)).
 
 ## Evidence
 
