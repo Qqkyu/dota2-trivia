@@ -28,7 +28,7 @@ export function containsAbilityLeak(text, abilityName) {
   return abilityPattern(abilityName).test(text);
 }
 
-export function trimToSentenceBudget(text, maxWords) {
+function trimToSentenceBudget(text, maxWords) {
   const sentences = text.split(/(?<=[.!?])\s+/);
   const kept = [];
   let used = 0;
@@ -51,12 +51,7 @@ export function containsFullNameLeak(text, name) {
   return [name, collapsed].filter(Boolean).some((term) => termPattern(term).test(text));
 }
 
-export function buildSpellHint(
-  description,
-  ownerName,
-  abilityName,
-  { redactAbility = true, fullDescription = false, maxWords = 22, maxCharacters = 145, fullMaxWords = 60 } = {},
-) {
+export function buildSpellHint(description, ownerName, abilityName) {
   let hint = String(description ?? "")
     .replace(/\s+/g, " ")
     .replace(/\s*DISPEL TYPE:.*$/i, "")
@@ -64,15 +59,13 @@ export function buildSpellHint(
 
   if (!hint) return GENERIC_HINT;
 
-  if (redactAbility) {
-    hint = hint.replace(abilityPattern(abilityName), (match, name, suffix = "") => {
-      const lower = String(suffix).toLowerCase();
-      if (lower === "s") return "copies";
-      if (lower === "ed" || lower === "d") return "affected";
-      if (lower === "ing") return "using this ability";
-      return "this ability";
-    });
-  }
+  hint = hint.replace(abilityPattern(abilityName), (match, name, suffix = "") => {
+    const lower = String(suffix).toLowerCase();
+    if (lower === "s") return "copies";
+    if (lower === "ed" || lower === "d") return "affected";
+    if (lower === "ing") return "using this ability";
+    return "this ability";
+  });
 
   for (const term of answerLeakTerms(ownerName)) {
     hint = hint.replace(termPattern(term, term === ownerName), (match) => {
@@ -84,9 +77,7 @@ export function buildSpellHint(
     });
   }
 
-  if (!fullDescription) hint = hint.split(/(?<=[.!?])\s+/)[0]?.trim() ?? "";
-  else hint = trimToSentenceBudget(hint, fullMaxWords);
-  hint = hint
+  hint = trimToSentenceBudget(hint, 60)
     .replace(/\b(?:a|an|the) this ability\b/gi, "this ability")
     .replace(/\b(?:a|an|the) the caster\b/gi, "the caster")
     .replace(/\banother the caster\b/gi, "another copy")
@@ -110,18 +101,6 @@ export function buildSpellHint(
       (_, lead, subject) => `${lead}${subject[0].toUpperCase()}${subject.slice(1)}`,
     )
     .replace(/^[a-z]/, (letter) => letter.toUpperCase());
-
-  const words = hint.split(/\s+/);
-  if (!fullDescription && (hint.length > maxCharacters || words.length > maxWords)) {
-    let shortened = words
-      .slice(0, maxWords)
-      .join(" ")
-      .slice(0, Math.max(1, maxCharacters - 3));
-    const clauseEnd = shortened.lastIndexOf(",");
-    if (clauseEnd >= 55) shortened = shortened.slice(0, clauseEnd);
-    else shortened = shortened.slice(0, shortened.lastIndexOf(" "));
-    hint = `${shortened.replace(/[,:;]+$/, "")}…`;
-  }
 
   return hint && !containsAnswerLeak(hint, ownerName) ? hint : GENERIC_HINT;
 }
