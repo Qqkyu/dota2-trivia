@@ -20,9 +20,7 @@ for (const question of questions) {
     ? question.explanation.slice(explanationPrefix.length)
     : question.explanation.split(". ").slice(1).join(". ");
 
-  const nextHint = buildSpellHint(description, ownerName, question.eyebrow, {
-    fullDescription: true,
-  });
+  const nextHint = buildSpellHint(description, ownerName, question.eyebrow);
   const currentField = `"hint": ${JSON.stringify(question.hint)}`;
   const nextField = `"hint": ${JSON.stringify(nextHint)}`;
   if (!source.includes(currentField)) {

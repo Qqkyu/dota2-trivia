@@ -162,9 +162,7 @@ for (const [index, question] of questions.entries()) {
     const fullDescription = question.explanation?.startsWith(explanationPrefix)
       ? question.explanation.slice(explanationPrefix.length)
       : question.explanation?.split(". ").slice(1).join(". ");
-    const expectedHint = buildSpellHint(fullDescription, correctAnswer, question.eyebrow, {
-      fullDescription: true,
-    });
+    const expectedHint = buildSpellHint(fullDescription, correctAnswer, question.eyebrow);
     if (question.hint !== expectedHint) {
       failures.push(`${label}: Spell Link must expose the complete answer-safe ability description.`);
     }

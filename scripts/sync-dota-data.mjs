@@ -521,9 +521,7 @@ const spellOwnerCandidates = abilities
   .filter((ability) => !NON_TRIVIA_SPELL_OWNER_KEYS.includes(ability.key))
   .map((ability) => ({
     ...ability,
-    spellHint: buildSpellHint(ability.desc, ability.owner.localized_name, ability.dname, {
-      fullDescription: true,
-    }),
+    spellHint: buildSpellHint(ability.desc, ability.owner.localized_name, ability.dname),
   }))
   .filter(
     (ability) => ability.spellHint.length >= 18 && !ability.spellHint.startsWith("No additional mechanical clue"),

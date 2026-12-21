@@ -42,7 +42,7 @@ describe("ability text overrides", () => {
       const [ownerSlug, ...abilitySlug] = key.split("_");
       const owner = titleCase(ownerSlug);
       const abilityName = titleCase(abilitySlug.join("_"));
-      const hint = buildSpellHint(overrides[key], owner, abilityName, { fullDescription: true });
+      const hint = buildSpellHint(overrides[key], owner, abilityName);
       expect(hint.length).toBeGreaterThanOrEqual(18);
       expect(hint.startsWith("No additional mechanical clue")).toBe(false);
       expect(hint.toLowerCase()).not.toContain(owner.toLowerCase());

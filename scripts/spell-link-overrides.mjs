@@ -33,7 +33,7 @@ export function applySpellLinkOverride(question, overrides, patch = question.pat
   return {
     ...question,
     explanation: `${reviewed.abilityName} belongs to ${reviewed.heroName}. ${reviewed.description}`,
-    hint: buildSpellHint(reviewed.description, reviewed.heroName, reviewed.abilityName, { fullDescription: true }),
+    hint: buildSpellHint(reviewed.description, reviewed.heroName, reviewed.abilityName),
     source: { ...reviewed.source },
   };
 }
