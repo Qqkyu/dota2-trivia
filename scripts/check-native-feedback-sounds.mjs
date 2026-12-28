@@ -144,7 +144,8 @@ async function measure(label, page, kinds, act, duration = 2_100) {
   const mark = output.mark();
   const callsBefore = await page.evaluate("window.__nativeAudioCalls.length");
   await act();
-  const channels = await output.capture(mark, duration);
+  await output.waitForAudio(duration);
+  const channels = output.read(mark);
   const volume = await page.evaluate('Number(document.querySelector("[data-testid=game-volume]").value) / 100');
   const clips = kinds
     .flatMap((kind) => references[kind])
@@ -210,24 +211,25 @@ try {
     try {
       const pickOld = await open(client.page, cases[2]);
       await pickOld();
-      await output.capture(output.mark(), 1_000);
+      await output.waitForAudio(1_000);
       const second = await client.newPage();
       const pickNew = await open(second.page, cases[2]);
-      await output.capture(output.mark(), 1_400);
+      await output.waitForAudio(1_400);
       await pickNew();
-      await output.capture(output.mark(), 1_000);
+      await output.waitForAudio(1_000);
       await client.page.waitFor("document.hidden === true");
       await measure("wrong result with two game tabs", second.page, ["wrong"], async () => {
         await second.page.evaluate("window.__soundFixture.reveal()");
         await second.page.waitFor('document.querySelector("main")?.dataset.phase === "reveal"');
-        await output.capture(output.mark(), 75);
+        await output.waitForAudio(75);
         await client.page.evaluate("window.__soundFixture.reveal()");
       });
       if (!fault) {
         const mark = output.mark();
         await client.browser.send("Target.activateTarget", { targetId: client.targetId });
         await client.page.waitFor("document.hidden === false");
-        const silentChannels = await output.capture(mark, 500);
+        await output.waitForAudio(500);
+        const silentChannels = output.read(mark);
         assert(
           silentChannels.every((channel) => sampleEnergy(channel) < 0.5),
           "Returning to the older tab replayed a stale result",
