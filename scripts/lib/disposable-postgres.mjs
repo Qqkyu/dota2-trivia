@@ -2,13 +2,13 @@ import { execFile, execFileSync, spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { mkdir, mkdtemp, open, readFile, rm, writeFile } from "node:fs/promises";
-import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { promisify } from "node:util";
 import postgres from "postgres";
 import { migrateDatabase } from "../../src/lib/database-schema.mjs";
+import { freePort } from "./free-port.mjs";
 
 const HOMEBREW_PG_BIN_DIR = "/opt/homebrew/opt/postgresql@17/bin";
 const PG_SETUP_FIX =
@@ -23,14 +23,6 @@ function runChild(command, args, options) {
     });
     child.once("exit", (code, signal) => resolve({ code, signal }));
   });
-}
-
-async function freePort() {
-  const probe = createServer();
-  await new Promise((resolve, reject) => probe.once("error", reject).listen(0, "127.0.0.1", resolve));
-  const { port } = probe.address();
-  await new Promise((resolve) => probe.close(resolve));
-  return port;
 }
 
 function running(pid) {

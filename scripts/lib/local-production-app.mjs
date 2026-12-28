@@ -32,3 +32,24 @@ export function spawnLocalProductionApp({
     },
   });
 }
+
+export async function appIsHealthy(url) {
+  try {
+    const response = await fetch(`${url.replace(/\/$/, "")}/api/health`, {
+      cache: "no-store",
+      signal: AbortSignal.timeout(3_000),
+    });
+    return response.ok;
+  } catch {
+    return false;
+  }
+}
+
+export async function stopLocalProductionApp(server) {
+  if (!server?.pid || server.exitCode !== null || server.signalCode !== null) return;
+  const stopped = new Promise((resolve) => server.once("exit", resolve));
+  server.kill("SIGTERM");
+  const timeout = setTimeout(() => server.kill("SIGKILL"), 5_000);
+  await stopped;
+  clearTimeout(timeout);
+}

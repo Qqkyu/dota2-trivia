@@ -1,38 +1,14 @@
 #!/usr/bin/env node
 
 import { spawn } from "node:child_process";
-import { createServer } from "node:net";
 import { startDisposablePostgres } from "./lib/disposable-postgres.mjs";
-import { spawnLocalProductionApp } from "./lib/local-production-app.mjs";
+import { appIsHealthy, spawnLocalProductionApp, stopLocalProductionApp } from "./lib/local-production-app.mjs";
 import { assertNativeAudioContainerReady } from "./lib/native-audio-container.mjs";
+import { freePort } from "./lib/free-port.mjs";
 
 if (process.platform === "darwin") assertNativeAudioContainerReady();
 
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-
-function freePort() {
-  return new Promise((resolve, reject) => {
-    const server = createServer();
-    server.listen(0, "127.0.0.1", () => {
-      const address = server.address();
-      const port = typeof address === "object" && address ? address.port : 0;
-      server.close((error) => (error ? reject(error) : resolve(port)));
-    });
-    server.on("error", reject);
-  });
-}
-
-async function healthy(url) {
-  try {
-    const response = await fetch(`${url.replace(/\/$/, "")}/api/health`, {
-      cache: "no-store",
-      signal: AbortSignal.timeout(3_000),
-    });
-    return response.ok;
-  } catch {
-    return false;
-  }
-}
 
 function run(entry, appUrl, databaseUrl) {
   const [script, locale] = entry.split(" ");
@@ -60,7 +36,7 @@ let server = null;
 let postgres = null;
 let databaseUrl = process.env.DATABASE_URL?.trim() || "";
 
-if (!(await healthy(appUrl))) {
+if (!(await appIsHealthy(appUrl))) {
   if (!databaseUrl) {
     postgres = await startDisposablePostgres({ prefix: "queue-arcade-ui-pg-", migrate: true });
     databaseUrl = postgres.url;
@@ -76,11 +52,11 @@ if (!(await healthy(appUrl))) {
   const startedAt = Date.now();
   while (Date.now() - startedAt < 60_000) {
     if (startupError || server.exitCode !== null) break;
-    if (await healthy(appUrl)) break;
+    if (await appIsHealthy(appUrl)) break;
     await delay(250);
   }
-  if (!(await healthy(appUrl))) {
-    server.kill("SIGKILL");
+  if (!(await appIsHealthy(appUrl))) {
+    await stopLocalProductionApp(server);
     if (postgres) await postgres.stop();
     throw startupError ?? new Error("Could not start the app for UI checks. Run pnpm dev or pnpm build first.");
   }
@@ -117,12 +93,6 @@ try {
     await run(script, appUrl, databaseUrl);
   }
 } finally {
-  if (server && server.exitCode === null) {
-    const stopped = new Promise((resolve) => server.once("exit", resolve));
-    server.kill("SIGTERM");
-    const timeout = setTimeout(() => server.kill("SIGKILL"), 5_000);
-    await stopped;
-    clearTimeout(timeout);
-  }
+  await stopLocalProductionApp(server);
   if (postgres) await postgres.stop();
 }
