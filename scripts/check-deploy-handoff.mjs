@@ -1,25 +1,14 @@
 #!/usr/bin/env node
 import { randomUUID } from "node:crypto";
-import { createServer } from "node:net";
 import { startDisposablePostgres } from "./lib/disposable-postgres.mjs";
-import { spawnLocalProductionApp } from "./lib/local-production-app.mjs";
+import { spawnLocalProductionApp, stopLocalProductionApp } from "./lib/local-production-app.mjs";
+import { freePort } from "./lib/free-port.mjs";
 
 const appUrl = (process.env.APP_URL ?? "http://localhost:3000").replace(/\/$/, "");
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const json = { "Content-Type": "application/json", Origin: new URL(appUrl).origin };
 let postgres = null;
 let databaseUrl = process.env.DATABASE_URL?.trim() || "";
-
-function freePort() {
-  return new Promise((resolve, reject) => {
-    const server = createServer();
-    server.listen(0, "127.0.0.1", () => {
-      const { port } = server.address();
-      server.close((error) => (error ? reject(error) : resolve(port)));
-    });
-    server.on("error", reject);
-  });
-}
 
 async function health(url) {
   try {
@@ -143,14 +132,6 @@ try {
   );
 } finally {
   if (touching) clearInterval(touching);
-  for (const server of started) {
-    if (server.child.exitCode === null) {
-      const stopped = new Promise((resolve) => server.child.once("exit", resolve));
-      server.child.kill("SIGTERM");
-      const timeout = setTimeout(() => server.child.kill("SIGKILL"), 5_000);
-      await stopped;
-      clearTimeout(timeout);
-    }
-  }
+  for (const server of started) await stopLocalProductionApp(server.child);
   if (postgres) await postgres.stop();
 }

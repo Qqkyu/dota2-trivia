@@ -2,33 +2,12 @@
 
 import { randomUUID } from "node:crypto";
 import { access } from "node:fs/promises";
-import { createServer } from "node:net";
 import path from "node:path";
 import { startDisposablePostgres } from "./lib/disposable-postgres.mjs";
-import { spawnLocalProductionApp } from "./lib/local-production-app.mjs";
+import { appIsHealthy, spawnLocalProductionApp, stopLocalProductionApp } from "./lib/local-production-app.mjs";
+import { freePort } from "./lib/free-port.mjs";
 
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-
-function freePort() {
-  return new Promise((resolve, reject) => {
-    const server = createServer();
-    server.listen(0, "127.0.0.1", () => {
-      const address = server.address();
-      const port = typeof address === "object" && address ? address.port : 0;
-      server.close((error) => (error ? reject(error) : resolve(port)));
-    });
-    server.on("error", reject);
-  });
-}
-
-async function healthy(url) {
-  try {
-    const response = await fetch(`${url}/api/health`, { cache: "no-store", signal: AbortSignal.timeout(3_000) });
-    return response.ok;
-  } catch {
-    return false;
-  }
-}
 
 const distDir = process.env.QUEUE_ARCADE_DIST_DIR || ".next";
 try {
@@ -65,10 +44,10 @@ try {
     if (server.exitCode != null) {
       throw new Error(`Production server exited (${server.exitCode}).\n${logs.join("")}`);
     }
-    if (await healthy(appUrl)) break;
+    if (await appIsHealthy(appUrl)) break;
     await delay(250);
   }
-  if (!(await healthy(appUrl))) {
+  if (!(await appIsHealthy(appUrl))) {
     throw new Error(`Production server did not start for the rate-limit check.\n${logs.join("")}`);
   }
 
@@ -107,12 +86,6 @@ try {
   }
   console.log("Validated production vote rate limit (12 then 429).");
 } finally {
-  if (server.exitCode === null) {
-    const stopped = new Promise((resolve) => server.once("exit", resolve));
-    server.kill("SIGTERM");
-    const timeout = setTimeout(() => server.kill("SIGKILL"), 5_000);
-    await stopped;
-    clearTimeout(timeout);
-  }
+  await stopLocalProductionApp(server);
   if (postgres) await postgres.stop();
 }

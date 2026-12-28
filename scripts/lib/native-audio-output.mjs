@@ -121,7 +121,8 @@ export async function nativeAudioOutput() {
     return {
       env,
       mark: () => bytes - (bytes % 8),
-      async capture(mark, durationMs) {
+      async waitForAudio(durationMs) {
+        const mark = this.mark();
         const targetBytes = mark + Math.ceil((durationMs / 1_000) * SAMPLE_RATE) * 8;
         const captureDeadline = Date.now() + durationMs + 10_000;
         while (bytes < targetBytes) {
@@ -130,7 +131,6 @@ export async function nativeAudioOutput() {
           }
           await delay(25);
         }
-        return this.read(mark);
       },
       read(mark) {
         const buffer = Buffer.concat(chunks).subarray(mark);
