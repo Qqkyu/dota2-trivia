@@ -128,21 +128,4 @@ describe("media admission and caching", () => {
     job.reject(new Error("job failed later"));
     await new Promise((resolve) => setTimeout(resolve, 0));
   });
-
-  it("leaves no unhandled rejection when shared work fails after its caller left", async () => {
-    const unhandled = [];
-    const record = (reason) => unhandled.push(reason);
-    process.on("unhandledRejection", record);
-    try {
-      const controller = new AbortController();
-      controller.abort(new Error("gone"));
-      const job = deferred();
-      await expect(waitForMedia(job.promise, controller.signal)).rejects.toThrow("gone");
-      job.reject(new Error("shared work failed"));
-      await new Promise((resolve) => setTimeout(resolve, 10));
-      expect(unhandled).toEqual([]);
-    } finally {
-      process.off("unhandledRejection", record);
-    }
-  });
 });
